@@ -3,6 +3,7 @@ import { JobStatusDataError, saveStatus } from '@/features/job-actions/server/jo
 import { jobStatusInputSchema } from '@/features/job-actions/schema';
 import { getCandidateProfileById } from '@/features/profiles/server/candidate-profiles';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
+import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { AuthorizationError, requireCurrentUser } from '@/features/auth/server/auth';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import type { JobStatusActionState } from '@/features/job-actions/action-state';
@@ -23,7 +24,7 @@ export async function saveJobStatusAction(
       getCandidateProfileById(parsed.data.profileId),
       getPersistedJobById(parsed.data.jobId),
     ]);
-    if (!profile || !job)
+    if (!profile || !job || !isJobVisibleToProfile(job, profile.id))
       return { status: 'error', message: 'O perfil ou a vaga não foi encontrado.' };
     const ownership = await getSupabaseServerClient()
       .from('candidate_profiles')

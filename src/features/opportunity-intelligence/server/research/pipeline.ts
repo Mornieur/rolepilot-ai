@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
+import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { getCandidateProfileById } from '@/features/profiles/server/candidate-profiles';
 import {
   getLatestResearchDossier,
@@ -254,7 +255,8 @@ export async function researchOpportunity(
       throw new OpportunityResearchError('data_access');
     }
     if (!profile) throw new OpportunityResearchError('profile_not_found');
-    if (!job) throw new OpportunityResearchError('job_not_found');
+    if (!job || !isJobVisibleToProfile(job, profileId))
+      throw new OpportunityResearchError('job_not_found');
     logOpportunityResearch({
       execution,
       stage: 'data_load',
@@ -303,7 +305,10 @@ export async function researchOpportunity(
     let companyName: string;
     try {
       const { getTargetCompanyById } = await import('@/features/companies/server/target-companies');
-      companyName = (await getTargetCompanyById(job.targetCompanyId))?.name ?? 'Empresa';
+      companyName =
+        job.companyName ??
+        (job.targetCompanyId ? (await getTargetCompanyById(job.targetCompanyId))?.name : null) ??
+        'Empresa';
     } catch {
       throw new OpportunityResearchError('company_load');
     }

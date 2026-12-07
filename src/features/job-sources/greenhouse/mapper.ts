@@ -42,9 +42,12 @@ export function mapGreenhouseResponse(
   const jobs = parsedJobs
     .filter((job) => job.success)
     .map((job) => mapGreenhouseJob(job.data, company));
+  const skippedJobs = parsedJobs.length - jobs.length;
+  const total = response.data.meta?.total ?? parsedJobs.length;
   return {
     jobs,
-    total: response.data.meta?.total ?? jobs.length,
-    skippedJobs: parsedJobs.length - jobs.length,
+    total,
+    skippedJobs,
+    complete: skippedJobs === 0 && total === parsedJobs.length,
   };
 }

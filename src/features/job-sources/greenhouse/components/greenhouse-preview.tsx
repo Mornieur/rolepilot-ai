@@ -15,6 +15,7 @@ import {
 import { shortenPreview } from '@/features/job-sources/greenhouse/description';
 import type { ExternalJobPreview } from '@/features/job-sources/greenhouse/types';
 import type { TargetCompany } from '@/types/domain';
+import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
 import { Button, Card, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
 
@@ -27,12 +28,12 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
     saveGreenhouseJobsAction,
     initialGreenhouseCollectionState,
   );
-  const unavailableReason =
-    company.provider !== 'greenhouse'
-      ? 'A prévia para Lever está planejada, mas ainda não está disponível.'
-      : !company.enabled
-        ? 'Marque a empresa para monitoramento futuro antes de solicitar uma prévia manual.'
-        : null;
+  const sourceLabel = providerLabels[company.provider];
+  const unavailableReason = !isCollectableProvider(company.provider)
+    ? `A prévia para ${sourceLabel} está planejada, mas ainda não está disponível.`
+    : !company.enabled
+      ? 'Marque a empresa para monitoramento futuro antes de solicitar uma prévia manual.'
+      : null;
   return (
     <PageContainer>
       <PageContent>
@@ -48,7 +49,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
               RolePilot AI
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-              Prévia de vagas Greenhouse
+              Prévia de vagas {sourceLabel}
             </h1>
             <p className="mt-2 text-slate-600 dark:text-slate-300">
               {company.name} · {company.boardIdentifier}
@@ -62,7 +63,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
               Coleta manual
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Solicite vagas publicadas atualmente pela API pública oficial do Greenhouse.
+              Solicite vagas publicadas atualmente pela API pública oficial do {sourceLabel}.
             </p>
             <form action={formAction} className="mt-4">
               <input type="hidden" name="companyId" value={company.id} />
@@ -73,7 +74,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
             {unavailableReason && (
               <p className="mt-3 text-sm text-amber-800 dark:text-amber-200">{unavailableReason}</p>
             )}
-            <PreviewStatus state={state} loading={pending} />
+            <PreviewStatus state={state} loading={pending} sourceLabel={sourceLabel} />
           </section>
           {state.status === 'success' && state.jobs && (
             <>
@@ -86,7 +87,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
               <form action={collectionAction} className="mt-6">
                 <input type="hidden" name="companyId" value={company.id} />
                 <p className="mb-2 text-sm text-slate-600 dark:text-slate-300">
-                  Salvar consulta o Greenhouse novamente no servidor; os dados da prévia não são
+                  Salvar consulta o {sourceLabel} novamente no servidor; os dados da prévia não são
                   enviados pelo navegador.
                 </p>
                 <Button type="submit" disabled={saving}>
@@ -116,14 +117,16 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
 function PreviewStatus({
   state,
   loading,
+  sourceLabel,
 }: {
   state: GreenhousePreviewActionState;
   loading: boolean;
+  sourceLabel: string;
 }) {
   if (loading)
     return (
       <p role="status" className="mt-3 text-sm text-slate-600">
-        Solicitando vagas publicadas no Greenhouse…
+        Solicitando vagas publicadas no {sourceLabel}…
       </p>
     );
   if (state.status === 'idle')

@@ -2,6 +2,7 @@ import 'server-only';
 import { GoogleGenAI } from '@google/genai';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
+import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { getCandidateProfileById } from '@/features/profiles/server/candidate-profiles';
 import { aiError, AiJobAnalysisError } from '@/features/ai-job-analysis/errors';
 import { AI_JOB_ANALYSIS_INSTRUCTIONS } from '@/features/ai-job-analysis/prompt';
@@ -87,7 +88,7 @@ export async function generateEligibleJobAnalysis(
     getPersistedJobById(jobId),
   ]);
   if (!profile) throw aiError.profile();
-  if (!job) throw aiError.job();
+  if (!job || !isJobVisibleToProfile(job, profileId)) throw aiError.job();
   const evaluation = evaluateJob(profile, job);
   if (!evaluation.eligible) throw aiError.ineligible();
   const input = shapeAiJobRequest(profile, job, evaluation);

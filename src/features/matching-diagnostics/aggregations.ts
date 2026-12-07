@@ -1,3 +1,4 @@
+import { jobCompanyName } from '@/features/jobs/server/job-mapper';
 import { evaluateJob, sortEvaluations } from '@/features/job-evaluation/evaluate';
 import type { CandidateProfile, JobUserStatus, PersistedJob } from '@/types/domain';
 import type { DiagnosticJob, MatchingDiagnostics } from './types';
@@ -82,7 +83,7 @@ export function buildMatchingDiagnostics({
         .map((reason) => reason.code);
       return {
         ...evaluation,
-        companyName: companyNames.get(evaluation.job.targetCompanyId) ?? 'Empresa desconhecida',
+        companyName: jobCompanyName(evaluation.job, companyNames, 'Empresa desconhecida'),
         decision: statuses[evaluation.job.id] ?? 'new',
         hardReasonCodes,
         warningCodes: warningCodes(evaluation),

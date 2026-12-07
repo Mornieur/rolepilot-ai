@@ -21,6 +21,14 @@
   - DoD verde com a 16.5.1 (340/340 testes; build OK).
   - Workflow agendado reativado; o primeiro run novo está pendente.
   - Pendentes: MCP Supabase/GitHub (aprovação; `GITHUB_PAT`); template de reset (exige SMTP grátis e depende do deploy com `token_hash`); teste com e-mail real (adiado para depois do deploy).
+- **E1 (2026-12-07, branch `feat/e1-job-discovery`; PR pendente de revisão):**
+  - **Greenhouse:** nenhum código de fonte novo. O cadastro agora aceita a URL do board (`boards.greenhouse.io/<board>`, `job-boards.greenhouse.io/<board>`, `boards-api…/v1/boards/<board>`) ou o identificador puro. Lista verificada de empresas-alvo em `docs/INTEGRATIONS.md`; nenhuma empresa foi cadastrada em produção.
+  - **InHire:** adaptador implementado (`src/features/job-sources/inhire/`) com host fixo `api.inhire.app`, tenant validado, timeout de 10 s, `redirect: 'error'`, limite de 150 vagas e detalhe por vaga. Uma resposta incompleta (detalhe falho, item malformado ou lista truncada) nunca conta como ausência confirmada: a coleta não avança o fechamento nesses casos. Entra na prévia, na coleta manual e na agendada. Leitura real pelo adaptador: `cora`, 5/5 vagas, completa.
+  - **Captura manual (LinkedIn/Indeed/outros):** página `/jobs/manual`. A pessoa cola link e texto; o RolePilot não faz requisição a esses sites. A vaga pertence a um perfil (`owner_profile_id`), fica fora da coleta e do fechamento por ausência, e aparece em avaliação, insights, caixa, oportunidade e decisões só para esse perfil. Reenviar o mesmo link atualiza a mesma vaga.
+  - **Migration `202612070001_job_sources_and_manual_jobs.sql`:** validada num Postgres descartável (PGlite 0.6.2, todas as 13 migrations em ordem, sobre uma vaga Greenhouse já existente): 19/19 verificações de restrição, índice único, RLS por usuário/admin e cascata. **Não aplicada no remoto.** O código desta branch exige a migration antes do deploy.
+  - Validação: format (exceto o `.claude/settings.local.json` local e ignorado), 417/417 testes em 85 arquivos, typecheck, lint, build (18 rotas) e diff-check verdes.
+  - `npm audit`: 19 alertas (9 altos), todos publicados depois da E0; o lockfile não mudou. Inclui dependências diretas (`zod <4.6.6`, `vitest <=4.1.10`, `styled-components`). Correção (`npm audit fix` ou upgrades) ainda não autorizada.
+  - Cron: nenhum run agendado após a reativação (último em 2026-10-18T01:09Z; conferido em 2026-12-07T23:17Z).
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository
@@ -60,7 +68,7 @@ The scheduler workflow supports `workflow_dispatch` and uses only the repository
 
 ## Migrations
 
-`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, and `202608100003_expand_notification_error_classifications.sql`.
+`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1; local only, not applied remotely).
 
 ## Notification foundation
 
@@ -72,7 +80,7 @@ All persisted profiles are evaluated because this personal MVP has no active/ena
 
 ## External integrations
 
-Greenhouse é manual e somente leitura até o salvamento explícito. A prévia normaliza descrições como texto simples; registros antigos que preservaram marcação precisam ser coletados novamente para ficar limpos. A coleta importa o painel publicado inteiro e a compatibilidade é calculada depois para cada perfil. Supabase stores product data. Gemini analysis is manual and advisory.
+Greenhouse e InHire são somente leitura até o salvamento explícito e entram na coleta agendada; Lever é ignorado. Vagas do LinkedIn, do Indeed ou de outros sites só entram por captura manual. A prévia normaliza descrições como texto simples; registros antigos que preservaram marcação precisam ser coletados novamente para ficar limpos. A coleta importa o painel publicado inteiro e a compatibilidade é calculada depois para cada perfil. Supabase stores product data. Gemini analysis is manual and advisory.
 
 ## Current milestone
 

@@ -15,7 +15,10 @@ export class OpportunityInboxDataError extends Error {
 /** Exactly three bounded batch reads: jobs, companies, and statuses for the selected profile. */
 export async function loadOpportunityInbox(profile: CandidateProfile, now = new Date()) {
   try {
-    const [jobs, companies] = await Promise.all([listPersistedJobs(), listTargetCompanies()]);
+    const [jobs, companies] = await Promise.all([
+      listPersistedJobs({ profileId: profile.id }),
+      listTargetCompanies(),
+    ]);
     const statuses = await listStatusesForJobs(
       profile.id,
       jobs.map((job) => job.id),

@@ -1,3 +1,4 @@
+import { jobCompanyName } from '@/features/jobs/server/job-mapper';
 import type { JobUserStatus, PersistedJob } from '@/types/domain';
 import { periodStart } from './periods';
 import type { InsightInput, JobInsightResult, RankedInsight } from './types';
@@ -91,9 +92,7 @@ export function buildJobInsights(input: InsightInput): JobInsightResult {
     saveRate: explicit ? statuses.saved / explicit : 0,
     applicationRate: explicit ? statuses.applied / explicit : 0,
     providers: rank(jobs.map((job) => job.provider)),
-    companies: rank(
-      jobs.map((job) => input.companies.get(job.targetCompanyId) ?? 'Unknown company'),
-    ),
+    companies: rank(jobs.map((job) => jobCompanyName(job, input.companies, 'Unknown company'))),
     titles: rank(jobs.map((job) => job.title)),
     locations: rank(jobs.map((job) => job.location ?? 'Unknown')),
     workModels: rank(jobs.map(workModel)),

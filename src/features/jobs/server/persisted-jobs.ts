@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { PersistedJob } from '@/types/domain';
-import type { ExternalJobPreview } from '@/features/job-sources/greenhouse/types';
+import type { CollectedJobProvider, ExternalJobPreview } from '@/features/job-sources/types';
 import { collectionStatus, type CollectionStatus } from '@/features/jobs/collection';
 import { previewToJobFields, toPersistedJob } from '@/features/jobs/server/job-mapper';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
@@ -18,7 +18,7 @@ const fail = (operation: string): never => {
 
 export type JobCollectionResult = {
   companyId: string;
-  provider: 'greenhouse';
+  provider: CollectedJobProvider;
   startedAt: string;
   completedAt: string;
   discovered: number;
@@ -30,12 +30,36 @@ export type JobCollectionResult = {
   jobs: { externalId: string; title: string; status: CollectionStatus; persistedJobId: string }[];
 };
 
-export async function listPersistedJobs(): Promise<PersistedJob[]> {
-  const { data, error } = await getSupabaseServerClient()
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Lists jobs visible in a context. Without a profile only shared (collected) jobs are returned;
+ * with an authorized profile id, that profile's manual jobs are included as well. Manual jobs
+ * of other profiles are never returned.
+ */
+export async function listPersistedJobs(
+  options: { profileId?: string } = {},
+): Promise<PersistedJob[]> {
+  const query = getSupabaseServerClient()
     .from('jobs')
     .select('*')
     .order('last_seen_at', { ascending: false });
+  if (options.profileId !== undefined && !uuidPattern.test(options.profileId)) fail('list');
+  const { data, error } = options.profileId
+    ? await query.or(`owner_profile_id.is.null,owner_profile_id.eq.${options.profileId}`)
+    : await query.is('owner_profile_id', null);
   if (error) fail('list');
+  return (data ?? []).map(toPersistedJob);
+}
+export async function listManualJobsForProfile(profileId: string): Promise<PersistedJob[]> {
+  if (!uuidPattern.test(profileId)) fail('list manual');
+  const { data, error } = await getSupabaseServerClient()
+    .from('jobs')
+    .select('*')
+    .eq('provider', 'manual')
+    .eq('owner_profile_id', profileId)
+    .order('created_at', { ascending: false });
+  if (error) fail('list manual');
   return (data ?? []).map(toPersistedJob);
 }
 export async function getPersistedJobById(id: string): Promise<PersistedJob | null> {
@@ -47,11 +71,15 @@ export async function getPersistedJobById(id: string): Promise<PersistedJob | nu
   if (error) fail('lookup');
   return data ? toPersistedJob(data) : null;
 }
-export async function listPersistedJobsByCompany(companyId: string): Promise<PersistedJob[]> {
+export async function listPersistedJobsByCompany(
+  companyId: string,
+  provider: CollectedJobProvider,
+): Promise<PersistedJob[]> {
   const { data, error } = await getSupabaseServerClient()
     .from('jobs')
     .select('*')
-    .eq('target_company_id', companyId);
+    .eq('target_company_id', companyId)
+    .eq('provider', provider);
   if (error) fail('list');
   return (data ?? []).map(toPersistedJob);
 }
@@ -62,19 +90,26 @@ export async function listPersistedJobsByIds(ids: string[]): Promise<PersistedJo
   return (data ?? []).map(toPersistedJob);
 }
 
+/**
+ * Persists one company's collected jobs. Jobs not seen in this run move toward closure only
+ * when `confirmAbsence` is true, i.e. the source returned a complete, fully parsed listing.
+ */
 export async function persistCollectedJobs(
   companyId: string,
   previews: ExternalJobPreview[],
   malformed: number,
   startedAt: string,
+  options: { provider?: CollectedJobProvider; confirmAbsence?: boolean } = {},
 ): Promise<JobCollectionResult> {
-  const existing = await listPersistedJobsByCompany(companyId);
+  const provider = options.provider ?? 'greenhouse';
+  const confirmAbsence = options.confirmAbsence ?? true;
+  const existing = await listPersistedJobsByCompany(companyId, provider);
   const byIdentity = new Map(
-    existing.map((job) => [`greenhouse:${job.targetCompanyId}:${job.externalId}`, job]),
+    existing.map((job) => [`${job.provider}:${job.targetCompanyId}:${job.externalId}`, job]),
   );
   const result: JobCollectionResult = {
     companyId,
-    provider: 'greenhouse',
+    provider,
     startedAt,
     completedAt: startedAt,
     discovered: previews.length,
@@ -88,7 +123,9 @@ export async function persistCollectedJobs(
   const client = getSupabaseServerClient();
   const seen = new Set<string>();
   for (const preview of previews) {
-    const identity = `greenhouse:${companyId}:${preview.externalId}`;
+    if (preview.provider !== provider || preview.companyId !== companyId)
+      throw new PersistedJobDataError();
+    const identity = `${provider}:${companyId}:${preview.externalId}`;
     if (seen.has(identity)) {
       result.skipped += 1;
       continue;
@@ -139,7 +176,7 @@ export async function persistCollectedJobs(
     });
   }
   const seenIds = new Set(result.jobs.map((job) => job.persistedJobId));
-  for (const job of existing) {
+  for (const job of confirmAbsence ? existing : []) {
     if (seenIds.has(job.id)) continue;
     const missing = (job.missingSuccessfulRuns ?? 0) + 1;
     const closed = missing >= 3;

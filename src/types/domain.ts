@@ -7,7 +7,7 @@ export type Seniority = (typeof seniorities)[number];
 export const recommendations = ['recommended', 'consider', 'skipped'] as const;
 export type Recommendation = (typeof recommendations)[number];
 
-export const jobSourceProviders = ['greenhouse', 'lever'] as const;
+export const jobSourceProviders = ['greenhouse', 'inhire', 'lever'] as const;
 export type JobSourceProvider = (typeof jobSourceProviders)[number];
 
 export const companyPriorities = ['normal', 'high'] as const;
@@ -37,10 +37,20 @@ export type TargetCompany = {
   updatedAt: string;
 };
 
+export const manualJobPlatforms = ['linkedin', 'indeed', 'other'] as const;
+export type ManualJobPlatform = (typeof manualJobPlatforms)[number];
+export type PersistedJobProvider = 'greenhouse' | 'inhire' | 'manual';
+
 export type PersistedJob = {
   id: string;
-  provider: 'greenhouse';
-  targetCompanyId: string;
+  provider: PersistedJobProvider;
+  /** Set for collected jobs; null for manual jobs, which carry their own company name. */
+  targetCompanyId: string | null;
+  /** Company name entered by the person for a manual job; null for collected jobs. */
+  companyName?: string | null;
+  /** Profile that owns a manual job; null means a shared, collected job. */
+  ownerProfileId?: string | null;
+  sourcePlatform?: ManualJobPlatform | null;
   externalId: string;
   title: string;
   location: string | null;

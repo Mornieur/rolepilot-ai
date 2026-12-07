@@ -1,5 +1,6 @@
-export type GreenhouseErrorCode =
-  'invalid-board' | 'not-found' | 'timeout' | 'unavailable' | 'invalid-response';
+import { JobSourceError, type JobSourceErrorCode } from '@/features/job-sources/errors';
+
+export type GreenhouseErrorCode = JobSourceErrorCode;
 
 const messages: Record<GreenhouseErrorCode, string> = {
   'invalid-board':
@@ -11,8 +12,8 @@ const messages: Record<GreenhouseErrorCode, string> = {
   'invalid-response': 'Greenhouse returned an unexpected response. Please try again later.',
 };
 
-export class GreenhouseError extends Error {
-  constructor(public readonly code: GreenhouseErrorCode) {
-    super(messages[code]);
+export class GreenhouseError extends JobSourceError {
+  constructor(code: GreenhouseErrorCode) {
+    super(code, messages[code]);
   }
 }

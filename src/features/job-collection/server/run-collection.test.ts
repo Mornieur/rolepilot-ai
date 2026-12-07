@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const deps = vi.hoisted(() => ({
   companies: vi.fn(),
   fetch: vi.fn(),
+  fetchInhire: vi.fn(),
   persist: vi.fn(),
   notifications: vi.fn(),
   start: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock('@/features/companies/server/target-companies', () => ({
   listTargetCompanies: deps.companies,
 }));
 vi.mock('@/features/job-sources/greenhouse/client', () => ({ fetchGreenhouseJobs: deps.fetch }));
+vi.mock('@/features/job-sources/inhire/client', () => ({ fetchInhireJobs: deps.fetchInhire }));
 vi.mock('@/features/jobs/server/persisted-jobs', () => ({ persistCollectedJobs: deps.persist }));
 vi.mock('@/features/job-notifications/server/job-notification-events', () => ({
   createNewEligibleJobNotificationEvents: deps.notifications,
@@ -51,7 +53,8 @@ describe('runCollection', () => {
     deps.notifications.mockReset().mockResolvedValue({});
     deps.start.mockReset().mockResolvedValue({ id: 'run-1' });
     deps.finish.mockReset().mockResolvedValue(undefined);
-    deps.fetch.mockResolvedValue({ jobs: [], skippedJobs: 0 });
+    deps.fetch.mockResolvedValue({ jobs: [], skippedJobs: 0, complete: true });
+    deps.fetchInhire.mockReset().mockResolvedValue({ jobs: [], skippedJobs: 0, complete: true });
     deps.persist.mockResolvedValue(saved);
   });
   it('records a successful scheduled run and aggregates counts without AI or decisions', async () => {
@@ -167,6 +170,30 @@ describe('runCollection', () => {
     expect(deps.finish).toHaveBeenCalledWith(
       'run-1',
       expect.objectContaining({ created: 0, updated: 0, unchanged: 253, malformed: 0 }),
+    );
+  });
+  it('collects an InHire company through its own adapter and provider identity', async () => {
+    const inhire = { id: 'company-2', name: 'Olist', provider: 'inhire' as const, enabled: true };
+    deps.companies.mockResolvedValue([inhire]);
+    await expect(runCollection('scheduled')).resolves.toMatchObject({ status: 'success' });
+    expect(deps.fetch).not.toHaveBeenCalled();
+    expect(deps.fetchInhire).toHaveBeenCalledWith(inhire);
+    expect(deps.persist).toHaveBeenCalledWith('company-2', [], 0, expect.any(String), {
+      provider: 'inhire',
+      confirmAbsence: true,
+    });
+  });
+  it('never confirms absence from an incomplete source response', async () => {
+    const inhire = { id: 'company-2', name: 'Olist', provider: 'inhire' as const, enabled: true };
+    deps.companies.mockResolvedValue([inhire]);
+    deps.fetchInhire.mockResolvedValue({ jobs: [], skippedJobs: 2, complete: false });
+    await runCollection('scheduled');
+    expect(deps.persist).toHaveBeenCalledWith(
+      'company-2',
+      [],
+      2,
+      expect.any(String),
+      expect.objectContaining({ confirmAbsence: false }),
     );
   });
 });

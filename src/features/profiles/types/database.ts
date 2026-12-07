@@ -35,7 +35,10 @@ export type TargetCompanyRow = {
 export type PersistedJobRow = {
   id: string;
   provider: string;
-  target_company_id: string;
+  target_company_id: string | null;
+  owner_profile_id?: string | null;
+  company_name?: string | null;
+  source_platform?: string | null;
   external_id: string;
   title: string;
   location: string | null;
