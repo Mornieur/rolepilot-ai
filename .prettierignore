@@ -5,3 +5,6 @@ dist
 build
 supabase/.temp
 package-lock.json
+test-results
+playwright-report
+blob-report
