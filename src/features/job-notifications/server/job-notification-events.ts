@@ -4,6 +4,7 @@ import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { listStatusesForJobs } from '@/features/job-actions/server/job-statuses';
 import { listCandidateProfiles } from '@/features/profiles/server/candidate-profiles';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
+import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { listPersistedJobsByIds } from '@/features/jobs/server/persisted-jobs';
 import type {
   JobNotificationErrorClassification,
@@ -72,7 +73,7 @@ export async function createNewEligibleJobNotificationEvents(
       jobs.map((job) => job.id),
     );
     for (const job of jobs) {
-      if (!job.isActive) continue;
+      if (!job.isActive || !isJobVisibleToProfile(job, profile.id)) continue;
       const evaluation = evaluateJob(profile, job);
       if (!evaluation.eligible) continue;
       result.eligible += 1;

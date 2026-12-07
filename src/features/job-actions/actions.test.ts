@@ -71,4 +71,25 @@ describe('save job status action', () => {
     ).resolves.toMatchObject({ status: 'error' });
     expect(dependencies.save).not.toHaveBeenCalled();
   });
+  it.each(['saved', 'ignored', 'applied'])(
+    'records %s on a manual job owned by the same profile',
+    async (status) => {
+      dependencies.job.mockResolvedValue({ id: jobId, ownerProfileId: profileId });
+      dependencies.save.mockResolvedValue({ status, notes: null });
+      await expect(
+        saveJobStatusAction(initialJobStatusActionState, form({ profileId, jobId, status })),
+      ).resolves.toMatchObject({ status: 'success', current: status });
+      expect(dependencies.save).toHaveBeenCalledWith(profileId, jobId, status, null);
+    },
+  );
+  it('refuses a decision on a manual job captured by another profile', async () => {
+    dependencies.job.mockResolvedValue({
+      id: jobId,
+      ownerProfileId: '33333333-3333-4333-8333-333333333333',
+    });
+    await expect(
+      saveJobStatusAction(initialJobStatusActionState, form({ profileId, jobId, status: 'saved' })),
+    ).resolves.toMatchObject({ status: 'error' });
+    expect(dependencies.save).not.toHaveBeenCalled();
+  });
 });

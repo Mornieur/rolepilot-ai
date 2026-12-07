@@ -15,31 +15,34 @@ vi.mock('@/features/profiles/server/supabase', () => ({
   getSupabaseServerClient: () => ({
     from: () => ({
       select: () => ({
-        eq: () =>
-          Promise.resolve({
-            data: database.jobs.map((job) => ({
-              id: job.id,
-              provider: job.provider,
-              target_company_id: job.targetCompanyId,
-              external_id: job.externalId,
-              title: job.title,
-              location: job.location,
-              description_text: job.descriptionText,
-              original_url: job.originalUrl,
-              source_updated_at: job.sourceUpdatedAt,
-              language: job.language,
-              departments: job.departments,
-              offices: job.offices,
-              first_seen_at: job.firstSeenAt,
-              last_seen_at: job.lastSeenAt,
-              created_at: job.createdAt,
-              updated_at: job.updatedAt,
-              is_active: job.isActive,
-              missing_successful_runs: job.missingSuccessfulRuns,
-              closed_at: job.closedAt,
-            })),
-            error: null,
-          }),
+        // listPersistedJobsByCompany filters by company and then by provider.
+        eq: () => ({
+          eq: () =>
+            Promise.resolve({
+              data: database.jobs.map((job) => ({
+                id: job.id,
+                provider: job.provider,
+                target_company_id: job.targetCompanyId,
+                external_id: job.externalId,
+                title: job.title,
+                location: job.location,
+                description_text: job.descriptionText,
+                original_url: job.originalUrl,
+                source_updated_at: job.sourceUpdatedAt,
+                language: job.language,
+                departments: job.departments,
+                offices: job.offices,
+                first_seen_at: job.firstSeenAt,
+                last_seen_at: job.lastSeenAt,
+                created_at: job.createdAt,
+                updated_at: job.updatedAt,
+                is_active: job.isActive,
+                missing_successful_runs: job.missingSuccessfulRuns,
+                closed_at: job.closedAt,
+              })),
+              error: null,
+            }),
+        }),
       }),
       update: (values: Record<string, unknown>) => ({
         eq: (_column: string, id: string) => {
@@ -229,5 +232,40 @@ describe('persistCollectedJobs lifecycle persistence', () => {
       missing_successful_runs: 0,
       closed_at: null,
     });
+  });
+
+  it('does not advance absence or close jobs when the source response was incomplete', async () => {
+    database.jobs = [existingJob(2)];
+
+    await persistCollectedJobs('company-1', [], 1, '2026-08-10T00:00:00.000Z', {
+      confirmAbsence: false,
+    });
+
+    expect(database.updates).toHaveLength(0);
+  });
+
+  it('rejects previews from another provider or company instead of mixing identities', async () => {
+    await expect(
+      persistCollectedJobs('company-1', [{ ...preview, provider: 'inhire' }], 0, 'now'),
+    ).rejects.toThrow();
+    await expect(
+      persistCollectedJobs('company-1', [{ ...preview, companyId: 'company-2' }], 0, 'now'),
+    ).rejects.toThrow();
+    expect(database.inserts).toBe(0);
+  });
+
+  it('keeps InHire identity separate from a Greenhouse job with the same external id', async () => {
+    database.jobs = [existingJob(0)];
+
+    const result = await persistCollectedJobs(
+      'company-1',
+      [{ ...preview, provider: 'inhire' }],
+      0,
+      '2026-08-10T00:00:00.000Z',
+      { provider: 'inhire' },
+    );
+
+    expect(result).toMatchObject({ created: 1 });
+    expect(database.inserts).toBe(1);
   });
 });

@@ -1,3 +1,4 @@
+import { jobCompanyName } from '@/features/jobs/server/job-mapper';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import type { CandidateProfile, PersistedJob, JobUserStatus } from '@/types/domain';
 import type { InboxOpportunity, InboxSummary, OpportunityPriority } from './types';
@@ -39,7 +40,7 @@ export function buildInboxOpportunities({
       const decision = statuses[evaluation.job.id] ?? 'new';
       return {
         ...evaluation,
-        companyName: companyNames.get(evaluation.job.targetCompanyId) ?? 'Empresa não identificada',
+        companyName: jobCompanyName(evaluation.job, companyNames, 'Empresa não identificada'),
         decision,
         priority: priorityForScore(evaluation.score),
         isNew: isNewOpportunity(evaluation.job, now),

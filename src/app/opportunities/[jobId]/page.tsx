@@ -5,6 +5,7 @@ import { requirePageUser } from '@/features/auth/server/auth';
 import { selectAccessibleProfile } from '@/features/auth/policy';
 import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
+import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { getTargetCompanyById } from '@/features/companies/server/target-companies';
 import { getStatus } from '@/features/job-actions/server/job-statuses';
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
@@ -43,7 +44,8 @@ export default async function OpportunityPage({
         </Alert>
       </PageContainer>
     );
-  const job = await getPersistedJobById(jobId);
+  const found = await getPersistedJobById(jobId);
+  const job = found && isJobVisibleToProfile(found, profile.id) ? found : null;
   if (!job)
     return (
       <PageContainer>
@@ -54,7 +56,7 @@ export default async function OpportunityPage({
       </PageContainer>
     );
   const [company, decision, dossier] = await Promise.all([
-    getTargetCompanyById(job.targetCompanyId),
+    job.targetCompanyId ? getTargetCompanyById(job.targetCompanyId) : Promise.resolve(null),
     getStatus(profile.id, job.id),
     getLatestResearchDossier(profile.id, job.id),
   ]);
@@ -73,7 +75,7 @@ export default async function OpportunityPage({
     <PageContainer>
       <PageContent>
         <PageHeader
-          eyebrow={company?.name ?? 'Empresa monitorada'}
+          eyebrow={job.companyName ?? company?.name ?? 'Empresa monitorada'}
           title={job.title}
           description={`${job.location ?? 'Localização não informada'} · ${job.isActive === false ? 'Encerrada' : 'Ativa'}`}
           actions={

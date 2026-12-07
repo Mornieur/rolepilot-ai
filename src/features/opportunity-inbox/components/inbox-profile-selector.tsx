@@ -8,9 +8,11 @@ type InboxProfileOption = { id: string; name: string };
 export function InboxProfileSelector({
   profiles,
   profileId,
+  basePath = '/inbox',
 }: {
   profiles: InboxProfileOption[];
   profileId?: string;
+  basePath?: string;
 }) {
   const router = useRouter();
 
@@ -22,7 +24,7 @@ export function InboxProfileSelector({
       defaultValue={profileId ?? ''}
       fullWidth
       onChange={(event) =>
-        router.push(`/inbox?profileId=${encodeURIComponent(event.currentTarget.value)}`)
+        router.push(`${basePath}?profileId=${encodeURIComponent(event.currentTarget.value)}`)
       }
     >
       {profiles.map((profile) => (

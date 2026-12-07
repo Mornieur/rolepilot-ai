@@ -17,6 +17,8 @@ export async function evaluatePersistedJobs(
   profile: CandidateProfile,
 ): Promise<DeterministicJobEvaluation[]> {
   return sortEvaluations(
-    (await listPersistedJobs()).map((persistedJob) => evaluateJob(profile, persistedJob)),
+    (await listPersistedJobs({ profileId: profile.id })).map((persistedJob) =>
+      evaluateJob(profile, persistedJob),
+    ),
   );
 }

@@ -46,7 +46,9 @@ export async function deliverPendingNotifications(): Promise<NotificationDeliver
       }
 
       result.attempted += 1;
-      const company = await getTargetCompanyById(job.targetCompanyId).catch(() => null);
+      const company = job.targetCompanyId
+        ? await getTargetCompanyById(job.targetCompanyId).catch(() => null)
+        : null;
       await sendTelegramMessage({
         chatId: process.env.TELEGRAM_CHAT_ID ?? '',
         text: formatTelegramJobNotification(claimed, job, company),

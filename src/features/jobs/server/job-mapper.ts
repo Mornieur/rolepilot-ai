@@ -1,15 +1,29 @@
-import type { PersistedJob } from '@/types/domain';
-import type { ExternalJobPreview } from '@/features/job-sources/greenhouse/types';
+import { manualJobPlatforms, type ManualJobPlatform, type PersistedJob } from '@/types/domain';
+import type { ExternalJobPreview } from '@/features/job-sources/types';
 import type { PersistedJobRow } from '@/features/profiles/types/database';
 
 const arrays = (value: string[] | null) => value ?? [];
+const isManualPlatform = (value: unknown): value is ManualJobPlatform =>
+  typeof value === 'string' && (manualJobPlatforms as readonly string[]).includes(value);
 
 export function toPersistedJob(row: PersistedJobRow): PersistedJob {
-  if (row.provider !== 'greenhouse') throw new Error('Invalid persisted job row.');
+  const provider = row.provider;
+  if (provider !== 'greenhouse' && provider !== 'inhire' && provider !== 'manual')
+    throw new Error('Invalid persisted job row.');
+  const manual = provider === 'manual';
+  if (
+    manual
+      ? !row.owner_profile_id || !isManualPlatform(row.source_platform)
+      : !row.target_company_id
+  )
+    throw new Error('Invalid persisted job row.');
   return {
     id: row.id,
-    provider: 'greenhouse',
-    targetCompanyId: row.target_company_id,
+    provider,
+    targetCompanyId: manual ? null : row.target_company_id,
+    companyName: row.company_name ?? null,
+    ownerProfileId: manual ? (row.owner_profile_id ?? null) : null,
+    sourcePlatform: manual && isManualPlatform(row.source_platform) ? row.source_platform : null,
     externalId: row.external_id,
     title: row.title,
     location: row.location,
@@ -31,7 +45,7 @@ export function toPersistedJob(row: PersistedJobRow): PersistedJob {
 
 export function previewToJobFields(preview: ExternalJobPreview) {
   return {
-    provider: 'greenhouse' as const,
+    provider: preview.provider,
     target_company_id: preview.companyId,
     external_id: preview.externalId,
     title: preview.title,
@@ -43,4 +57,25 @@ export function previewToJobFields(preview: ExternalJobPreview) {
     departments: preview.departments,
     offices: preview.offices,
   };
+}
+
+/** Company label for a job: its manual company name or the collected company's name. */
+export function jobCompanyName(
+  job: Pick<PersistedJob, 'companyName' | 'targetCompanyId'>,
+  companyNames: ReadonlyMap<string, string>,
+  fallback: string,
+) {
+  return (
+    job.companyName ??
+    (job.targetCompanyId ? companyNames.get(job.targetCompanyId) : undefined) ??
+    fallback
+  );
+}
+
+/** A shared (collected) job is visible to every profile; a manual job only to its owner profile. */
+export function isJobVisibleToProfile(
+  job: Pick<PersistedJob, 'ownerProfileId'>,
+  profileId: string,
+) {
+  return !job.ownerProfileId || job.ownerProfileId === profileId;
 }

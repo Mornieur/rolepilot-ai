@@ -21,7 +21,7 @@ export async function loadJobInsights(
   if (!profile) return null;
   try {
     const [jobs, companies, response] = await Promise.all([
-      listPersistedJobs(),
+      listPersistedJobs({ profileId: profile.id }),
       listTargetCompanies(),
       getSupabaseServerClient()
         .from('job_user_statuses')

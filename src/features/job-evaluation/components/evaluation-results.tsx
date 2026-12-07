@@ -201,7 +201,12 @@ export function EvaluationResults({
                     result={result}
                     status={statuses[result.job.id] ?? 'new'}
                     analysis={latestAnalyses[result.job.id]}
-                    companyName={companyNames[result.job.targetCompanyId]}
+                    companyName={
+                      result.job.companyName ??
+                      (result.job.targetCompanyId
+                        ? companyNames[result.job.targetCompanyId]
+                        : undefined)
+                    }
                   />
                 ))}
               </div>
@@ -234,7 +239,12 @@ export function EvaluationResults({
                       key={result.job.id}
                       result={result}
                       status={statuses[result.job.id] ?? 'new'}
-                      companyName={companyNames[result.job.targetCompanyId]}
+                      companyName={
+                        result.job.companyName ??
+                        (result.job.targetCompanyId
+                          ? companyNames[result.job.targetCompanyId]
+                          : undefined)
+                      }
                     />
                   ))}
                 </div>

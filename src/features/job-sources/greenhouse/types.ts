@@ -1,20 +1,4 @@
-export type ExternalJobPreview = {
-  externalId: string;
-  provider: 'greenhouse';
-  companyId: string;
-  companyName: string;
-  title: string;
-  location: string | null;
-  descriptionText: string | null;
-  originalUrl: string;
-  sourceUpdatedAt: string | null;
-  language: string | null;
-  departments: string[];
-  offices: string[];
-};
+import type { ExternalJobPreview, SourcePreviewResult } from '@/features/job-sources/types';
 
-export type GreenhousePreviewResult = {
-  jobs: ExternalJobPreview[];
-  total: number;
-  skippedJobs: number;
-};
+export type { ExternalJobPreview };
+export type GreenhousePreviewResult = SourcePreviewResult;
