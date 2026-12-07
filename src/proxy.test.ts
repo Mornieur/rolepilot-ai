@@ -18,6 +18,15 @@ describe('Supabase Auth access proxy', () => {
     expect(response.headers.get('www-authenticate')).toBeNull();
   });
 
+  it.each(['/forgot-password', '/reset-password'])(
+    'allows the public password recovery route %s without a Supabase session',
+    (path) => {
+      const response = proxy(new NextRequest(`https://rolepilot.example${path}`));
+
+      expect(response.status).toBe(200);
+    },
+  );
+
   it('allows an authenticated user without a Basic Authorization header', () => {
     const response = proxy(
       new NextRequest('https://rolepilot.example/jobs', {

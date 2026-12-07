@@ -40,3 +40,39 @@ Do not start persistent background servers unless required, do not leave dev ser
 ## Secret safety
 
 Never inspect or print `.env.local`, `GEMINI_API_KEY`, Supabase secret or service keys, database passwords, access tokens, or authentication headers. Existence checks may report only `configured` or `missing`, never values, prefixes, lengths, or fingerprints.
+
+## 9. AI Tool Selection and Recommendations
+
+The primary development environment is Google Antigravity.
+
+At the end of every significant investigation, audit, implementation or debugging task, evaluate whether the next step should be performed using the current tool or another AI coding tool.
+
+Available alternatives:
+
+- Google Antigravity: primary development agent.
+- Kilo Code: alternative VS Code agent with access to different providers and free models.
+- OpenCode: alternative terminal-based coding agent.
+- ChatGPT: architecture discussions, planning, technical explanations and independent code reviews.
+
+For each significant task, provide a short recommendation:
+
+### Recommended next tool
+
+- Tool: the best tool for the next step.
+- Reason: why it is the best choice.
+- Expected benefit: quality, reasoning, context or usage limits.
+- Should we switch? Yes or no.
+- Priority: low, medium or high.
+
+Important rules:
+
+- Prefer staying in Antigravity when it is sufficient.
+- Do not recommend switching tools just for the sake of switching.
+- Recommend alternatives when they provide a meaningful advantage.
+- Consider free usage limits and model availability.
+- Never assume another tool has unlimited free usage.
+- Do not claim to know remaining quotas unless they are actually visible.
+- When recommending another tool, prepare a concise handoff prompt containing the task, relevant files, findings, constraints and expected result.
+- Never send secrets, environment variables or credentials in handoff prompts.
+
+The user makes the final decision before switching tools.

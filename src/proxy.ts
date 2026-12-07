@@ -6,7 +6,12 @@ export function proxy(request: NextRequest) {
     request.nextUrl.pathname === '/api/notifications/deliver'
   )
     return NextResponse.next();
-  if (request.nextUrl.pathname === '/login' || request.cookies.has('rolepilot-access-token'))
+  if (
+    request.nextUrl.pathname === '/login' ||
+    request.nextUrl.pathname === '/forgot-password' ||
+    request.nextUrl.pathname === '/reset-password' ||
+    request.cookies.has('rolepilot-access-token')
+  )
     return NextResponse.next();
   return NextResponse.redirect(new URL('/login', request.url));
 }
