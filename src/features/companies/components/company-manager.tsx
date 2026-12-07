@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
 import { useActionState, useState } from 'react';
 
 import {
@@ -16,7 +17,13 @@ import {
 import type { CompanyPriority, JobSourceProvider, TargetCompany } from '@/types/domain';
 import { Surface } from '@feitoza-ui/core';
 
-const providers: JobSourceProvider[] = ['greenhouse', 'lever'];
+const providers: JobSourceProvider[] = ['greenhouse', 'inhire', 'lever'];
+const boardHelpByProvider: Record<JobSourceProvider, string> = {
+  greenhouse:
+    'Greenhouse: cole a URL do painel (job-boards.greenhouse.io/<identificador>) ou só o identificador.',
+  inhire: 'InHire: cole a URL de carreiras (<tenant>.inhire.app) ou só o subdomínio.',
+  lever: 'Lever: use o identificador em jobs.lever.co/<identificador>.',
+};
 const priorities: CompanyPriority[] = ['normal', 'high'];
 
 export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
@@ -35,8 +42,8 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Empresas</h1>
           <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
-            Configure identificadores de painéis públicos do Greenhouse ou Lever. A coleta
-            automática ainda não está ativa nesta versão.
+            Configure painéis públicos do Greenhouse, da InHire ou do Lever. Empresas monitoradas do
+            Greenhouse e da InHire entram na coleta agendada; Lever ainda não é coletado.
           </p>
         </header>
         <section className="mt-8" aria-labelledby="create-company">
@@ -74,7 +81,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
         <div>
           <h3 className="text-lg font-semibold">{company.name}</h3>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {company.provider} · {company.boardIdentifier}
+            {providerLabels[company.provider]} · {company.boardIdentifier}
           </p>
         </div>
         <div className="flex gap-2">
@@ -94,7 +101,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-700">
         <MonitoringForm company={company} />
-        {company.provider === 'greenhouse' && company.enabled ? (
+        {isCollectableProvider(company.provider) && company.enabled ? (
           <Link
             href={`/companies/${company.id}/jobs-preview`}
             className="rounded-md border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:border-cyan-700 dark:text-cyan-200 dark:focus:ring-cyan-900"
@@ -136,10 +143,7 @@ function CompanyForm({
   const [state, formAction, pending] = useActionState(action, initialCompanyActionState);
   const [provider, setProvider] = useState<JobSourceProvider>(company?.provider ?? 'greenhouse');
   const values = company ?? emptyCompany;
-  const boardHelp =
-    provider === 'greenhouse'
-      ? 'Greenhouse: use o identificador em boards.greenhouse.io/<identificador>.'
-      : 'Lever: use o identificador em jobs.lever.co/<identificador>.';
+  const boardHelp = boardHelpByProvider[provider];
   return (
     <form
       action={formAction}
@@ -164,13 +168,14 @@ function CompanyForm({
           value={provider}
           onChange={(event) => {
             const value = event.target.value;
-            if (value === 'greenhouse' || value === 'lever') setProvider(value);
+            if (value === 'greenhouse' || value === 'inhire' || value === 'lever')
+              setProvider(value);
           }}
           className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
         >
           {providers.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {providerLabels[option]}
             </option>
           ))}
         </select>

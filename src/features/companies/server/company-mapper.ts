@@ -4,7 +4,7 @@ import type { TargetCompanyInput } from '@/features/companies/schemas/target-com
 import type { TargetCompanyRow } from '@/features/profiles/types/database';
 
 function isProvider(value: string): value is TargetCompany['provider'] {
-  return value === 'greenhouse' || value === 'lever';
+  return value === 'greenhouse' || value === 'inhire' || value === 'lever';
 }
 function isPriority(value: string): value is TargetCompany['priority'] {
   return value === 'normal' || value === 'high';

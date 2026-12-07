@@ -8,9 +8,10 @@ vi.mock('@/features/companies/server/target-companies', () => ({
   getTargetCompanyById: vi.fn(),
   TargetCompanyDataError: class TargetCompanyDataError extends Error {},
 }));
-vi.mock('@/features/job-sources/greenhouse/client', () => ({ fetchGreenhouseJobs: vi.fn() }));
-vi.mock('@/features/job-sources/greenhouse/errors', () => ({
-  GreenhouseError: class GreenhouseError extends Error {},
+vi.mock('@/features/job-sources/fetch-company-jobs', () => ({
+  fetchCompanyJobs: vi.fn(),
+  isCollectableProvider: () => true,
+  providerLabels: {},
 }));
 vi.mock('@/features/jobs/server/persisted-jobs', () => ({
   PersistedJobDataError: class PersistedJobDataError extends Error {},

@@ -5,8 +5,12 @@ import {
   getTargetCompanyById,
   TargetCompanyDataError,
 } from '@/features/companies/server/target-companies';
-import { GreenhouseError } from '@/features/job-sources/greenhouse/errors';
-import { fetchGreenhouseJobs } from '@/features/job-sources/greenhouse/client';
+import { JobSourceError } from '@/features/job-sources/errors';
+import {
+  fetchCompanyJobs,
+  isCollectableProvider,
+  providerLabels,
+} from '@/features/job-sources/fetch-company-jobs';
 import { PersistedJobDataError } from '@/features/jobs/server/persisted-jobs';
 import { runCollection } from '@/features/job-collection/server/run-collection';
 import { revalidatePath } from 'next/cache';
@@ -26,22 +30,24 @@ export async function previewGreenhouseJobsAction(
   try {
     const company = await getTargetCompanyById(id.data);
     if (!company) return { status: 'error', message: 'The requested company could not be found.' };
-    if (company.provider !== 'greenhouse')
+    if (!isCollectableProvider(company.provider))
       return {
         status: 'error',
-        message: 'Job previews are currently available only for Greenhouse companies.',
+        message: `A prévia ainda não está disponível para ${providerLabels[company.provider]}.`,
       };
     if (!company.enabled)
       return {
         status: 'error',
         message: 'Enable monitoring for this company before requesting a preview.',
       };
-    const result = await fetchGreenhouseJobs(company);
+    const result = await fetchCompanyJobs(company);
     const requestedAt = new Date().toISOString();
     if (result.jobs.length === 0)
       return {
         status: 'empty',
-        message: 'No published jobs were returned for this board.',
+        message: result.complete
+          ? 'No published jobs were returned for this board.'
+          : 'No job could be read completely from this board. Try again later.',
         total: result.total,
         skippedJobs: result.skippedJobs,
         requestedAt,
@@ -54,11 +60,11 @@ export async function previewGreenhouseJobsAction(
       requestedAt,
     };
   } catch (error) {
-    if (error instanceof GreenhouseError || error instanceof TargetCompanyDataError)
+    if (error instanceof JobSourceError || error instanceof TargetCompanyDataError)
       return { status: 'error', message: error.message };
     return {
       status: 'error',
-      message: 'Unable to request a Greenhouse preview. Please try again.',
+      message: 'Não foi possível solicitar a prévia. Tente novamente.',
     };
   }
 }
@@ -76,10 +82,10 @@ export async function saveGreenhouseJobsAction(
     if (!company) return { status: 'error', message: 'The requested company could not be found.' };
     if (!company.enabled)
       return { status: 'error', message: 'Enable monitoring for this company before saving jobs.' };
-    if (company.provider !== 'greenhouse')
+    if (!isCollectableProvider(company.provider))
       return {
         status: 'error',
-        message: 'Job collection is currently available only for Greenhouse companies.',
+        message: `A coleta ainda não está disponível para ${providerLabels[company.provider]}.`,
       };
     const run = await runCollection('manual', company.id);
     const result = run.companies[0];
@@ -93,7 +99,7 @@ export async function saveGreenhouseJobsAction(
       result: {
         ...result,
         companyId: company.id,
-        provider: 'greenhouse',
+        provider: company.provider,
         startedAt,
         completedAt: run.finishedAt,
         jobs: [],
@@ -101,7 +107,7 @@ export async function saveGreenhouseJobsAction(
     };
   } catch (error) {
     if (
-      error instanceof GreenhouseError ||
+      error instanceof JobSourceError ||
       error instanceof TargetCompanyDataError ||
       error instanceof PersistedJobDataError
     )

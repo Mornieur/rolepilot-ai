@@ -1,7 +1,7 @@
 import 'server-only';
 import { listTargetCompanies } from '@/features/companies/server/target-companies';
-import { fetchGreenhouseJobs } from '@/features/job-sources/greenhouse/client';
-import { GreenhouseError } from '@/features/job-sources/greenhouse/errors';
+import { JobSourceError } from '@/features/job-sources/errors';
+import { fetchCompanyJobs, isCollectableProvider } from '@/features/job-sources/fetch-company-jobs';
 import { persistCollectedJobs } from '@/features/jobs/server/persisted-jobs';
 import { createNewEligibleJobNotificationEvents } from '@/features/job-notifications/server/job-notification-events';
 import {
@@ -32,7 +32,7 @@ const empty = (trigger: CollectionTrigger, startedAt: string): CollectionRunResu
   companies: [],
 });
 const category = (error: unknown): CompanyCollectionResult['errorCategory'] =>
-  error instanceof GreenhouseError
+  error instanceof JobSourceError
     ? error.code === 'timeout'
       ? 'timeout'
       : error.code === 'invalid-response'
@@ -53,7 +53,7 @@ export async function runCollection(
       (company) => company.enabled && (!companyId || company.id === companyId),
     );
     for (const company of companies) {
-      if (company.provider !== 'greenhouse') {
+      if (!isCollectableProvider(company.provider)) {
         result.skipped += 1;
         result.companies.push({
           companyId: company.id,
@@ -72,12 +72,14 @@ export async function runCollection(
       }
       result.companiesAttempted += 1;
       try {
-        const preview = await fetchGreenhouseJobs(company);
+        const provider = company.provider;
+        const preview = await fetchCompanyJobs(company);
         const saved = await persistCollectedJobs(
           company.id,
           preview.jobs,
           preview.skippedJobs,
           startedAt,
+          { provider, confirmAbsence: preview.complete },
         );
         const companyResult: CompanyCollectionResult = {
           companyId: company.id,
