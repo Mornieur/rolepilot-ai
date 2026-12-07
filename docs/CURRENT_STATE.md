@@ -29,6 +29,17 @@
   - Validação: format (exceto o `.claude/settings.local.json` local e ignorado), 417/417 testes em 85 arquivos, typecheck, lint, build (18 rotas) e diff-check verdes.
   - `npm audit`: 19 alertas (9 altos), todos publicados depois da E0; o lockfile não mudou. Inclui dependências diretas (`zod <4.6.6`, `vitest <=4.1.10`, `styled-components`). Correção (`npm audit fix` ou upgrades) ainda não autorizada.
   - Cron: nenhum run agendado após a reativação (último em 2026-10-18T01:09Z; conferido em 2026-12-07T23:17Z).
+- **Rodada de engenharia de testes (2026-12-07, branch `test/e2e-and-db-verification`):**
+  - A E1 entrou na `develop` (PR #39, `fb51bf3`). Deploys lidos pela API pública do GitHub: **Preview** de `fb51bf3` com `success` às 23:21Z; a **Produção** continua no `3709f0e` (2026-08-18).
+  - Não há evidência sobre a migration `202612070001` no remoto: o conector do Supabase respondeu "You do not have permission". Se o Preview usar o mesmo banco e a migration não estiver aplicada, as telas de vagas do Preview falham. A produção não é afetada.
+  - Novos testes reproduzíveis (`docs/development/TESTING.md`):
+    - Playwright (Chromium): 2 cenários de `/jobs/manual` contra o Supabase local.
+    - pgTAP: 37 testes no runtime real do Supabase, com 1 `todo`.
+    - Upgrade com dados anteriores à E1: 5 testes.
+  - CI novo sem secrets (`.github/workflows/ci.yml`).
+  - Achado: a política `job_user_statuses_owned` não restringe a decisão à vaga visível; correção pendente em migration própria.
+  - Os tipos manuais do banco não divergem dos gerados. Investigação de dependências em `docs/development/DEPENDENCY_REVIEW.md`.
+  - `npm audit`: 19 alertas, sem mudança com as novas devDependencies. As correções diretas cabem nos ranges atuais: `zod` 4.6.6, `vitest` 4.1.12 e `styled-components` 6.4.0. Ficam para uma PR própria.
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository

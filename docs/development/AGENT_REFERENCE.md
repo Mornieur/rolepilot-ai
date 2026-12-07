@@ -13,5 +13,6 @@ Onde consultar cada parte do sistema. As regras ficam em `AGENTS.md` e não são
   - Com fake timers e `waitFor`, use `vi.useFakeTimers({ shouldAdvanceTime: true })`.
   - No Windows, rode a partir de `C:\` maiúsculo.
   - No PowerShell, use `npx.cmd` caso `npx.ps1` seja bloqueado pela política de execução.
+- **Testes de banco e E2E:** comandos, requisitos e garantias em `docs/development/TESTING.md`. A stack local do Supabase usa Docker; nunca use `--remote` na CLI.
 - **GitHub Actions (repositório público):** leitura sem login pela API REST, por exemplo `curl -s "https://api.github.com/repos/Mornieur/rolepilot-ai/actions/runs?per_page=5"` e `.../actions/workflows` para o estado. Logs e reativação exigem login (`gh` não está instalado).
 - **Vercel:** o último deploy e o seu SHA estão na API de Deployments do GitHub (`.../deployments` e `.../deployments/<id>/statuses`). `vercel inspect` exige a CLI e login, que não estão disponíveis.
