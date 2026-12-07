@@ -11,7 +11,11 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "diagnose:gemini-contract": "node --experimental-strip-types scripts/diagnose-gemini-contract.ts"
+    "diagnose:gemini-contract": "node --experimental-strip-types scripts/diagnose-gemini-contract.ts",
+    "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta,mailpit",
+    "db:stop": "supabase stop",
+    "test:db": "supabase test db",
+    "test:db:upgrade": "node scripts/db/verify-legacy-upgrade.mjs"
   },
   "dependencies": {
     "@feitoza-ui/core": "^0.3.0",
@@ -38,6 +42,7 @@
     "prettier": "^3.9.6",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "supabase": "^3.5.0"
   }
 }
