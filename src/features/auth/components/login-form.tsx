@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Input } from '@/components/feitoza-ui';
 import { loginAction, type LoginActionState } from '@/features/auth/actions';
@@ -33,6 +34,12 @@ export function LoginForm() {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? 'Entrando…' : 'Entrar'}
       </Button>
+      <Link
+        href="/forgot-password"
+        className="block text-center text-sm text-sky-700 underline dark:text-cyan-300"
+      >
+        Esqueci minha senha
+      </Link>
     </form>
   );
 }
