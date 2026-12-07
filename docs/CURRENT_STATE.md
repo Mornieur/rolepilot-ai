@@ -1,5 +1,28 @@
 # Current State
 
+## Auditoria 2026-12-07 (Claude Code)
+
+- `develop` == `main` == `origin/develop` em `3709f0e` (18/08/2026). WIP não commitado: recuperação de senha (`/forgot-password`, `/reset-password`, `proxy.ts`) e seção 9 do `AGENTS.md`.
+- Validação: typecheck ✅, lint ✅, build ✅ (17 rotas), diff-check ✅, testes 333/334 ✅. A falha é do teste WIP `password-reset-request-form.test.tsx`: timeout por `vi.useFakeTimers()` + `waitFor`. Format ❌ em `AGENTS.md` e `password-reset-request-form.tsx`. `npm audit`: 22 (2 críticas, incluindo `next` direto → fix em 16.5.1).
+- **Testes no Windows:** rodar a partir de `C:\...` com C maiúsculo. Com drive minúsculo (`c:\`, padrão do terminal do VS Code), todas as 77 suítes falham com “Vitest failed to find the current suite”.
+- Lacunas para o fluxo completo: só a fonte Greenhouse; perfil sem currículo/experiência; sem geração de currículo, carta ou respostas; acompanhamento limitado ao status `applied`; um único chat Telegram global.
+- Não verificado: migrations aplicadas no remoto, deploy Vercel, execuções recentes do GitHub Actions e smoke test autenticado (sem `gh`/`vercel`/`supabase` CLI; credenciais não usadas).
+- **Atualização da E0 (2026-12-07):**
+  - **Coleta agendada parada.** O workflow está `disabled_inactivity` desde 2026-10-18 (detalhes e evidências em `docs/INTEGRATIONS.md`).
+  - Produção na Vercel no `3709f0e`.
+  - Recuperação de senha (WIP, ainda não commitado):
+    - O teste com fake timers foi corrigido.
+    - Corrigido um defeito do `?code=`: em dev, o StrictMode trocava o código duas vezes e a tela mostrava “link inválido”.
+    - O reset agora aceita `token_hash` + `verifyOtp({ type: 'recovery' })`, o caminho recomendado pelo Supabase para PKCE. O `?code=` só funciona no mesmo navegador que pediu o link.
+  - Validação: DoD inteiro verde (format, 340/340 testes, typecheck, lint, build, diff-check).
+  - `npm audit` segue com 22 vulnerabilidades. Os advisories do `next` vão até `<=16.4.4`, então a menor correção é a 16.4.5; o upgrade não foi aplicado.
+- **E0, segunda rodada (2026-12-07):**
+  - `next` e `eslint-config-next` atualizados para 16.5.1 (autorizado). O audit caiu de 22 para 20 alertas, sem nenhum do `next`. Restam alertas transitivos (1 crítico: `cross-spawn`, de desenvolvimento) que se resolvem com `npm audit fix`, ainda não autorizado.
+  - DoD verde com a 16.5.1 (340/340 testes; build OK).
+  - Workflow agendado reativado; o primeiro run novo está pendente.
+  - Pendentes: MCP Supabase/GitHub (aprovação; `GITHUB_PAT`); template de reset (exige SMTP grátis e depende do deploy com `token_hash`); teste com e-mail real (adiado para depois do deploy).
+- Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
+
 ## Repository
 
 - Sempre confirme a branch e o working tree com Git antes de continuar.
