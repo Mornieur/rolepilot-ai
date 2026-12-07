@@ -55,13 +55,13 @@ Lacunas para o fluxo completo:
   - Fluxo de reset corrigido: StrictMode e suporte a `token_hash`.
   - Suíte do DoD verde (340 testes).
   - Feito na segunda rodada: `next` 16.5.1 e workflow reativado.
+  - Feito: `cross-spawn` 7.0.6 → 7.1.2 (`npm update cross-spawn`, só lockfile, autorizado). `npm audit` sem críticos (19: 10 moderados e 9 altos).
   - Pendentes:
     - confirmar o primeiro run agendado novo;
     - conferir as migrations remotas (MCP);
     - deploy com `token_hash`;
     - configurar SMTP grátis e trocar o template;
     - teste de reset com e-mail real;
-    - Correção pontual do `cross-spawn` (crítico, só em desenvolvimento, via `eslint@9.39.5`): `npm update cross-spawn` muda apenas o lockfile, de 7.0.6 para 7.1.2, dentro do range `^7.0.6` (dry-run em 2026-12-07). Exige autorização.
     - Demais alertas transitivos: `npm audit fix` (exige autorização).
     - Run agendado após a reativação: nenhum até 2026-12-07T22:40Z. O workflow está `active` desde 21:51Z, mas o horário das 22:17Z não gerou run (API pública). Reconferir; se continuar sem run, disparar `workflow_dispatch` (exige autorização).
     - Comparação das migrations remotas: pausada por decisão do usuário (Supabase MCP em pausa).
