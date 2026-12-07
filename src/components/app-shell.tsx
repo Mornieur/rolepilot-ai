@@ -49,6 +49,7 @@ export function AppShell({
             <Link href="/jobs">Vagas</Link>
             <Link href="/inbox">Caixa</Link>
             <Link href="/jobs/evaluate">Avaliar vagas</Link>
+            <Link href="/jobs/manual">Adicionar vaga</Link>
             <Link href="/insights">Insights</Link>
             {currentUser?.role === 'admin' && <Link href="/insights/matching">Diagnóstico</Link>}
             {currentUser?.role === 'admin' && (
