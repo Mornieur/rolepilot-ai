@@ -61,7 +61,10 @@ Lacunas para o fluxo completo:
     - deploy com `token_hash`;
     - configurar SMTP grátis e trocar o template;
     - teste de reset com e-mail real;
-    - `npm audit fix` (exige autorização).
+    - Correção pontual do `cross-spawn` (crítico, só em desenvolvimento, via `eslint@9.39.5`): `npm update cross-spawn` muda apenas o lockfile, de 7.0.6 para 7.1.2, dentro do range `^7.0.6` (dry-run em 2026-12-07). Exige autorização.
+    - Demais alertas transitivos: `npm audit fix` (exige autorização).
+    - Run agendado após a reativação: nenhum até 2026-12-07T22:40Z. O workflow está `active` desde 21:51Z, mas o horário das 22:17Z não gerou run (API pública). Reconferir; se continuar sem run, disparar `workflow_dispatch` (exige autorização).
+    - Comparação das migrations remotas: pausada por decisão do usuário (Supabase MCP em pausa).
 
 ## E1 · Descoberta ampla de vagas (P0)
 

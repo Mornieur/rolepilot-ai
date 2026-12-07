@@ -37,7 +37,7 @@ Auditoria de 2026-12-07. “Config local” significa que a variável está pres
 
 `.mcp.json` (escopo do projeto, sem segredos) declara:
 
-- `supabase`: `https://mcp.supabase.com/mcp?read_only=true&features=database`, com OAuth no navegador.
+- `supabase`: `https://mcp.supabase.com/mcp?project_ref=zdiczypaaepqvepcgfse&read_only=true&features=database`, com OAuth no navegador.
 - `github`: `https://api.githubcopilot.com/mcp/x/actions/readonly` com `X-MCP-Readonly: true`. O servidor remoto exige um PAT; o arquivo referencia `${GITHUB_PAT}` e o valor fica fora do repositório.
 
-Os dois estão `Pending approval` no `claude mcp list`. A aprovação é feita pelo usuário: o agente não se auto-aprova. A conta já tem um conector `claude.ai Supabase` conectado, mas sem garantia de somente leitura; o servidor do projeto é o preferido.
+Em 2026-12-07, por decisão do usuário, o Supabase MCP ficou em pausa e o GitHub MCP desativado; as consultas ao GitHub usam a API pública e o Git do Windows (Git Credential Manager, push validado por dry-run). Os dois servidores estavam `Pending approval` no `claude mcp list`. A aprovação é feita pelo usuário: o agente não se auto-aprova. A conta já tem um conector `claude.ai Supabase` conectado, mas sem garantia de somente leitura; o servidor do projeto é o preferido.
