@@ -178,6 +178,10 @@ export async function persistCollectedJobs(
   const seenIds = new Set(result.jobs.map((job) => job.persistedJobId));
   for (const job of confirmAbsence ? existing : []) {
     if (seenIds.has(job.id)) continue;
+    // A closed job that is still absent has nothing left to record. Rewriting it on every run
+    // made each collection pay one sequential write per closed job, which grows with history
+    // and pushed the scheduled run past the function time limit.
+    if (job.isActive === false && job.closedAt) continue;
     const missing = (job.missingSuccessfulRuns ?? 0) + 1;
     const closed = missing >= 3;
     const { error } = await client

@@ -194,6 +194,35 @@ describe('persistCollectedJobs lifecycle persistence', () => {
     },
   );
 
+  it('does not rewrite a closed job that is still absent', async () => {
+    database.jobs = [existingJob(3, false)];
+
+    const result = await persistCollectedJobs('company-1', [], 0, '2026-08-10T00:00:00.000Z');
+
+    expect(result).toMatchObject({ created: 0, updated: 0, unchanged: 0 });
+    expect(database.updates).toHaveLength(0);
+  });
+
+  it('only writes absence for active jobs when closed history is large', async () => {
+    database.jobs = [
+      ...Array.from({ length: 50 }, (_, index) => ({
+        ...existingJob(3, false),
+        id: `closed-${index}`,
+        externalId: `closed-${index}`,
+      })),
+      { ...existingJob(1), id: 'open-1', externalId: 'open-1' },
+    ];
+
+    await persistCollectedJobs('company-1', [], 0, '2026-08-10T00:00:00.000Z');
+
+    expect(database.updates).toEqual([
+      expect.objectContaining({
+        id: 'open-1',
+        values: expect.objectContaining({ missing_successful_runs: 2 }),
+      }),
+    ]);
+  });
+
   it('reactivates a closed job with the same source identity without inserting a duplicate', async () => {
     database.jobs = [existingJob(3, false)];
 
