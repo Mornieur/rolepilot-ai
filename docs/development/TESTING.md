@@ -58,6 +58,11 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
   - "Já iniciei, atualizar" levando a "Vinculado desde";
   - reuso do código, segredo errado (401), `/start` em grupo e o mesmo chat numa segunda conta;
   - desvincular com confirmação.
+- `e2e/sidebar.spec.ts` cobre o menu lateral no desktop:
+  - "Recolher menu" libera a largura do conteúdo e deixa "Expandir menu" visível e com foco, com axe;
+  - a escolha persiste ao recarregar e navegar;
+  - com o menu recolhido, a janela estreita mantém a gaveta do celular, o Esc e o retorno do foco;
+  - ao alargar de novo, o estado recolhido volta e "Expandir menu" restaura o menu.
 - `e2e/telegram-routing.spec.ts` roda o worker real contra o banco local e um Telegram falso:
   - duas contas e três perfis, com cada evento no chat do dono;
   - nada para o admin nem para outra conta;
