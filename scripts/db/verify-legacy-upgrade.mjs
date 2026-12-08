@@ -63,6 +63,31 @@ insert into public.job_user_statuses (profile_id, job_id, status, notes) values
   ('5ffffff1-ffff-4fff-8fff-ffffffffffff', '7ffffff4-ffff-4fff-8fff-ffffffffffff', 'saved', null);
 `,
   },
+  {
+    name: 'pre-E5 (up to 202612100001): notifications that predate per-user Telegram',
+    baseVersion: '202612100001',
+    testsDir: 'supabase/upgrade-tests/pre-e5',
+    data: `
+insert into auth.users (id, email) values ('ab500001-0000-4000-8000-000000000001', 'pre-e5@rolepilot.test');
+insert into public.app_users (user_id, role) values ('ab500001-0000-4000-8000-000000000001', 'user');
+insert into public.candidate_profiles (id, user_id, name)
+  values ('ab500002-0000-4000-8000-000000000001', 'ab500001-0000-4000-8000-000000000001', 'Pre E5');
+insert into public.target_companies (id, name, provider, board_identifier)
+  values ('ab500003-0000-4000-8000-000000000001', 'Pre E5 Co', 'greenhouse', 'pre-e5-upgrade');
+insert into public.jobs (id, provider, target_company_id, external_id, title, original_url) values
+  ('ab500004-0000-4000-8000-000000000001', 'greenhouse', 'ab500003-0000-4000-8000-000000000001', 'pre-e5-1', 'Pending one', 'https://job-boards.greenhouse.io/pree5/jobs/1'),
+  ('ab500004-0000-4000-8000-000000000002', 'greenhouse', 'ab500003-0000-4000-8000-000000000001', 'pre-e5-2', 'Pending retried', 'https://job-boards.greenhouse.io/pree5/jobs/2'),
+  ('ab500004-0000-4000-8000-000000000003', 'greenhouse', 'ab500003-0000-4000-8000-000000000001', 'pre-e5-3', 'Delivered', 'https://job-boards.greenhouse.io/pree5/jobs/3'),
+  ('ab500004-0000-4000-8000-000000000004', 'greenhouse', 'ab500003-0000-4000-8000-000000000001', 'pre-e5-4', 'Failed', 'https://job-boards.greenhouse.io/pree5/jobs/4'),
+  ('ab500004-0000-4000-8000-000000000005', 'greenhouse', 'ab500003-0000-4000-8000-000000000001', 'pre-e5-5', 'Skipped', 'https://job-boards.greenhouse.io/pree5/jobs/5');
+insert into public.job_notification_events (profile_id, job_id, event_type, status, priority, deterministic_score, attempt_count, delivered_at, error_classification) values
+  ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000001', 'new_eligible_job', 'pending', 'good', 75, 0, null, null),
+  ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000002', 'new_eligible_job', 'pending', 'good', 72, 1, null, 'timeout'),
+  ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000003', 'new_eligible_job', 'delivered', 'excellent', 90, 1, now(), null),
+  ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000004', 'new_eligible_job', 'failed', 'review', 60, 3, null, 'unauthorized'),
+  ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000005', 'new_eligible_job', 'skipped', 'review', 61, 0, null, null);
+`,
+  },
 ];
 
 let failed = false;
