@@ -41,7 +41,7 @@ export async function saveStatus(
   profileId: string,
   jobId: string,
   status: JobUserStatus,
-  notes: string | null = null,
+  notes?: string | null,
 ) {
   const parsed = jobStatusInputSchema.safeParse({
     profileId,
@@ -57,7 +57,8 @@ export async function saveStatus(
         profile_id: parsed.data.profileId,
         job_id: parsed.data.jobId,
         status: parsed.data.status,
-        notes: parsed.data.notes ?? null,
+        // Notes are only written when passed: a plain decision must not erase them.
+        ...(notes === undefined ? {} : { notes: parsed.data.notes ?? null }),
       },
       { onConflict: 'profile_id,job_id' },
     )

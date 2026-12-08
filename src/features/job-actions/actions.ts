@@ -37,9 +37,16 @@ export async function saveJobStatusAction(
       parsed.data.profileId,
       parsed.data.jobId,
       parsed.data.status,
-      parsed.data.notes ?? null,
+      parsed.data.notes,
     );
-    return { status: 'success', current: result.status, message: 'Decisão salva.' };
+    return {
+      status: 'success',
+      current: result.status,
+      message:
+        parsed.data.status === 'applied'
+          ? 'Candidatura incluída no acompanhamento.'
+          : 'Decisão salva.',
+    };
   } catch (error) {
     return {
       status: 'error',

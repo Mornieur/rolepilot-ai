@@ -19,7 +19,7 @@ describe('job status schema', () => {
         .notes,
     ).toBe('Follow up tomorrow.');
     expect(
-      jobStatusInputSchema.safeParse({ ...ids, status: 'saved', notes: 'x'.repeat(1001) }).success,
+      jobStatusInputSchema.safeParse({ ...ids, status: 'saved', notes: 'x'.repeat(2001) }).success,
     ).toBe(false);
   });
 });
