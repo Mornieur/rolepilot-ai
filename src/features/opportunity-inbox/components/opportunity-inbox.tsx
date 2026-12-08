@@ -229,7 +229,11 @@ export function OpportunityInbox({
           : 'Nenhuma oportunidade compatível no momento.';
   return (
     <section className="mt-6" aria-labelledby="inbox-heading">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo diário">
+      <div
+        role="group"
+        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+        aria-label="Resumo diário"
+      >
         {[
           [summary.compatible, 'oportunidades compatíveis'],
           [summary.new, 'novas'],

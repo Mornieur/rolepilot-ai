@@ -161,7 +161,7 @@ export function Dashboard({
               Job action counters unavailable: {jobStatusCountsError}
             </p>
           ) : (
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <MetricCard
                 label="Saved"
                 value={statusCounts.saved}
@@ -182,7 +182,7 @@ export function Dashboard({
                 value={statusCounts.rejected}
                 tone="text-red-800 dark:text-red-300"
               />
-            </dl>
+            </div>
           )}
         </Surface>
         <Surface className="mb-8 p-5">
@@ -209,7 +209,7 @@ export function Dashboard({
               Company configuration unavailable: {companyError}
             </p>
           ) : (
-            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <MetricCard label="Monitored companies" value={companies.length} />
               <MetricCard
                 label="Monitoring enabled"
@@ -221,7 +221,7 @@ export function Dashboard({
                 value={companies.filter((company) => company.priority === 'high').length}
                 tone="text-amber-800 dark:text-amber-300"
               />
-            </dl>
+            </div>
           )}
         </Surface>
         <section aria-labelledby="opportunities-heading">
@@ -229,7 +229,7 @@ export function Dashboard({
             <h2 id="opportunities-heading" className="text-xl font-semibold">
               Opportunities
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Mocked job analyses</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">Mocked job analyses</p>
           </div>
           <div className="space-y-4">
             {matchedJobs.map(({ job, analysis }) => (
