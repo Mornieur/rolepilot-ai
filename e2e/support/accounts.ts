@@ -60,3 +60,43 @@ export async function signIn(page: Page, account: Account) {
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).not.toHaveURL(/\/login/);
 }
+
+/** Stores a confirmed base résumé for the account's profile, as the E2 editor would. */
+export async function seedResume(account: Account, content: string) {
+  const { error } = await admin()
+    .from('candidate_resumes')
+    .upsert(
+      { profile_id: account.profileId, content, source: 'pasted' },
+      { onConflict: 'profile_id' },
+    );
+  if (error) throw error;
+}
+
+/** Adds a manual job owned by the account's profile and returns its id. */
+export async function seedManualJob(
+  account: Account,
+  job: { title: string; company: string; description: string },
+) {
+  const externalId = randomUUID();
+  const { data, error } = await admin()
+    .from('jobs')
+    .insert({
+      provider: 'manual',
+      owner_profile_id: account.profileId,
+      company_name: job.company,
+      source_platform: 'other',
+      external_id: externalId,
+      title: job.title,
+      description_text: job.description,
+      original_url: `https://vagas.example.test/${externalId}`,
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function renameJob(jobId: string, title: string) {
+  const { error } = await admin().from('jobs').update({ title }).eq('id', jobId);
+  if (error) throw error;
+}
