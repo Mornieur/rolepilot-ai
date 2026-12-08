@@ -10,7 +10,6 @@ export type KnownAxeIssue = { rule: string; target: RegExp; reason: string };
 /**
  * Pre-existing, app-wide findings (see docs/development/TESTING.md, "Acessibilidade"):
  * - FeitozaUI helper text uses `textMuted` #64748B on its dark `Surface` #0D1220 (3.92:1).
- * - The theme toggle's visible text ("Tema: claro") is not part of its aria-label.
  */
 export const appWideKnownIssues: KnownAxeIssue[] = [
   {
@@ -18,11 +17,6 @@ export const appWideKnownIssues: KnownAxeIssue[] = [
     // Only the FeitozaUI field helpers already on the scanned screens; a new helper must be fixed.
     target: /^#(resume-content|resume-confirmed|kit-questions|manual-job-[a-z-]+)-helper\b/,
     reason: 'FeitozaUI helper text on Surface',
-  },
-  {
-    rule: 'label-content-name-mismatch',
-    target: /Mudar para tema/,
-    reason: 'theme toggle label vs visible text',
   },
 ];
 
