@@ -7,7 +7,7 @@ import { previewToJobFields, toPersistedJob } from '@/features/jobs/server/job-m
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 
 export class PersistedJobDataError extends Error {
-  constructor(message = 'Collected jobs could not be saved. Please try again.') {
+  constructor(message = 'Não foi possível salvar as vagas coletadas. Tente novamente.') {
     super(message);
   }
 }

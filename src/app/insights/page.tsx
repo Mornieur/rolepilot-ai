@@ -47,14 +47,14 @@ export default async function InsightsPage({
       error =
         caught instanceof JobInsightsDataError
           ? caught.message
-          : 'Insights estão indisponíveis neste momento.';
+          : 'A visão geral está indisponível neste momento.';
     }
   return (
     <PageContainer>
       <PageContent>
         <PageHeader
-          title="Insights das vagas coletadas"
-          description="Insights descritivos das vagas coletadas e decisões explícitas; não é uma visão de todo o mercado."
+          title="Visão geral das vagas coletadas"
+          description="Visão descritiva das vagas coletadas e das suas decisões explícitas; não representa todo o mercado."
           actions={
             <Link
               href="/"
@@ -76,11 +76,11 @@ export default async function InsightsPage({
             <EmptyState
               className="mt-6"
               title="Crie um perfil primeiro"
-              description="Um perfil é necessário antes de consultar os insights das vagas coletadas."
+              description="Um perfil é necessário antes de consultar a visão geral das vagas coletadas."
             />
           )}
           {error && (
-            <Alert className="mt-6" variant="danger" title="Insights indisponíveis" role="alert">
+            <Alert className="mt-6" variant="danger" title="Visão geral indisponível" role="alert">
               {error}
             </Alert>
           )}

@@ -7,7 +7,24 @@ const decisionLabel = {
   saved: 'Salva',
   applied: 'Candidatada',
   ignored: 'Ignorada',
-  rejected: 'Rejeitada',
+  rejected: 'Não tenho interesse',
+};
+const detectedLabel: Record<string, string> = {
+  junior: 'Júnior',
+  mid: 'Pleno',
+  senior: 'Sênior',
+  staff: 'Staff',
+  remote: 'Remoto',
+  hybrid: 'Híbrido',
+  'on-site': 'Presencial',
+};
+const warningLabel: Record<string, string> = {
+  'required-partial': 'Cobertura parcial de skills obrigatórias',
+  'seniority-mismatch': 'Senioridade diferente',
+  'seniority-unknown': 'Senioridade desconhecida',
+  'location-mismatch': 'Localização diferente',
+  'location-unknown': 'Localização desconhecida',
+  'work-model-unknown': 'Modelo de trabalho desconhecido',
 };
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -65,9 +82,17 @@ function JobRow({
           : `Obrigatórias: ${job.matchedRequiredKeywords.join(', ') || 'nenhuma'} · Preferenciais: ${job.matchedPreferredKeywords.join(', ') || 'nenhuma'}`}
       </p>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Senioridade: {job.seniorityMatch.detectedSeniorities.join(', ') || 'desconhecida'} · Modelo:{' '}
-        {job.workModelMatch.detectedModels.join(', ') || 'desconhecido'}
-        {job.warningCodes.length ? ` · Alertas: ${job.warningCodes.join(', ')}` : ''}
+        Senioridade:{' '}
+        {job.seniorityMatch.detectedSeniorities
+          .map((level) => detectedLabel[level] ?? level)
+          .join(', ') || 'desconhecida'}{' '}
+        · Modelo:{' '}
+        {job.workModelMatch.detectedModels
+          .map((model) => detectedLabel[model] ?? model)
+          .join(', ') || 'desconhecido'}
+        {job.warningCodes.length
+          ? ` · Alertas: ${job.warningCodes.map((code) => warningLabel[code] ?? code).join(', ')}`
+          : ''}
       </p>
       {job.exactlyOneHardRule && rejected && (
         <p className="mt-2 text-sm font-medium text-amber-800 dark:text-amber-200">
@@ -210,7 +235,7 @@ export function MatchingDiagnosticsDashboard({
             profileId={diagnostics.profile.id}
           />
           <JobGroup
-            title="Rejeitadas por pouco"
+            title="Descartadas por pouco"
             description="Até 30 descartadas por pontuação; destaque para uma única regra dura."
             jobs={diagnostics.borderlineRejected}
             profileId={diagnostics.profile.id}
@@ -251,8 +276,8 @@ export function MatchingDiagnosticsDashboard({
                   diagnostics.decisions.ignored +
                   diagnostics.decisions.rejected}{' '}
                 · Salvas: {diagnostics.decisions.saved} · Candidatadas:{' '}
-                {diagnostics.decisions.applied} · Ignoradas: {diagnostics.decisions.ignored} ·
-                Rejeitadas: {diagnostics.decisions.rejected} · Sem decisão:{' '}
+                {diagnostics.decisions.applied} · Ignoradas: {diagnostics.decisions.ignored} · Não
+                tenho interesse: {diagnostics.decisions.rejected} · Sem decisão:{' '}
                 {diagnostics.decisions.new}
               </p>
               <CountList
@@ -264,7 +289,7 @@ export function MatchingDiagnosticsDashboard({
               <p className="mt-4 text-sm">
                 Compatíveis: salvas {diagnostics.crossCheck['eligible-saved']}, candidatadas{' '}
                 {diagnostics.crossCheck['eligible-applied']}, ignoradas{' '}
-                {diagnostics.crossCheck['eligible-ignored']}, rejeitadas{' '}
+                {diagnostics.crossCheck['eligible-ignored']}, sem interesse{' '}
                 {diagnostics.crossCheck['eligible-rejected']}. Descartadas: salvas{' '}
                 {diagnostics.crossCheck['rejected-saved']}, candidatadas{' '}
                 {diagnostics.crossCheck['rejected-applied']}.
@@ -281,7 +306,7 @@ export function MatchingDiagnosticsDashboard({
                   {percent(diagnostics.qualitySignals.manuallyInterestingEligibleRate)}
                 </li>
                 <li>
-                  Compatíveis ignoradas/rejeitadas:{' '}
+                  Compatíveis ignoradas ou sem interesse:{' '}
                   {diagnostics.qualitySignals.eligibleIgnoredOrRejected}
                 </li>
                 <li>

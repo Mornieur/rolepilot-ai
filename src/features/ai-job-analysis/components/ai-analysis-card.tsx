@@ -56,7 +56,9 @@ export function AiAnalysisCard({
           </p>
           <details className="mt-3 text-xs text-slate-600 dark:text-slate-300">
             <summary className="cursor-pointer font-medium">Detalhes da análise</summary>
-            <p className="mt-1">Analisada em: {new Date(displayed.createdAt).toLocaleString()}</p>
+            <p className="mt-1">
+              Analisada em: {new Date(displayed.createdAt).toLocaleString('pt-BR')}
+            </p>
             <p>
               Provedor/modelo: {displayed.provider} / {displayed.model}
             </p>

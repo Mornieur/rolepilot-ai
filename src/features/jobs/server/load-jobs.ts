@@ -11,6 +11,6 @@ export async function loadPersistedJobs(): Promise<{
   } catch (error) {
     if (error instanceof SupabaseConfigurationError || error instanceof PersistedJobDataError)
       return { jobs: null, error: error.message };
-    return { jobs: null, error: 'Collected jobs could not be loaded.' };
+    return { jobs: null, error: 'Não foi possível carregar as vagas coletadas.' };
   }
 }

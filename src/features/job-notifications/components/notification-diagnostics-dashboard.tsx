@@ -2,6 +2,12 @@ import { Surface } from '@/components/feitoza-ui';
 import type { NotificationDiagnostics } from '@/features/job-notifications/server/load-notification-diagnostics';
 import { TelegramTestControl } from '@/features/job-notifications/components/telegram-test-control';
 
+const statusLabel: Record<string, string> = {
+  pending: 'Pendente',
+  delivered: 'Entregue',
+  failed: 'Falhou',
+  skipped: 'Não entregável',
+};
 const dateTime = (value: string | null) =>
   value ? new Date(value).toLocaleString('pt-BR') : 'Nunca registrado';
 
@@ -80,7 +86,7 @@ export function NotificationDiagnosticsDashboard({
                     <td className="p-2">{event.jobTitle ?? 'Vaga indisponível'}</td>
                     <td className="p-2">{event.profileName ?? 'Perfil indisponível'}</td>
                     <td className="p-2">{event.channel ?? 'Ainda não selecionado'}</td>
-                    <td className="p-2">{event.status}</td>
+                    <td className="p-2">{statusLabel[event.status] ?? event.status}</td>
                     <td className="p-2">{dateTime(event.createdAt)}</td>
                     <td className="p-2">{event.deliveredAt ? dateTime(event.deliveredAt) : '—'}</td>
                     <td className="p-2">{event.errorClassification ?? '—'}</td>

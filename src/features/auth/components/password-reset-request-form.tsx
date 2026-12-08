@@ -72,7 +72,7 @@ export function PasswordResetRequestForm() {
         >
           {message}
           {state === 'success' && (
-            <span className="block mt-1">Você será redirecionada ao login.</span>
+            <span className="block mt-1">Depois, você volta para o login.</span>
           )}
         </div>
       )}

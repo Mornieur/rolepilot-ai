@@ -7,7 +7,7 @@ import type { Database } from '@/features/profiles/types/database';
 export class SupabaseConfigurationError extends Error {
   constructor() {
     super(
-      'Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.',
+      'O Supabase não está configurado. Defina NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em .env.local.',
     );
   }
 }

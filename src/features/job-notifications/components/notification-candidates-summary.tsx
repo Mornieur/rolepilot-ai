@@ -10,11 +10,11 @@ export function NotificationCandidatesSummary({ events }: { events: JobNotificat
   return (
     <Surface className="mt-6 p-5" aria-labelledby="notification-candidates-heading">
       <h2 id="notification-candidates-heading" className="text-lg font-semibold">
-        Candidatos de notificacao
+        Candidatos de notificação
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Eventos deterministas para vagas novas e elegiveis. A entrega Telegram e processada por
-        worker protegido.
+        Eventos determinísticos para vagas novas e compatíveis. A entrega pelo Telegram é feita por
+        um worker protegido.
       </p>
       <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
         <div>

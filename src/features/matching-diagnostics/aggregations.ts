@@ -20,6 +20,14 @@ const labels: Record<string, string> = {
   'location-mismatch': 'Localização diferente',
   'location-unknown': 'Localização desconhecida',
   'work-model-unknown': 'Modelo de trabalho desconhecido',
+  unknown: 'Não identificado',
+  junior: 'Júnior',
+  mid: 'Pleno',
+  senior: 'Sênior',
+  staff: 'Staff',
+  remote: 'Remoto',
+  hybrid: 'Híbrido',
+  'on-site': 'Presencial',
 };
 
 const suspiciousPositive =

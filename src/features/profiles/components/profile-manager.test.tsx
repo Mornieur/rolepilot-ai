@@ -27,7 +27,9 @@ describe('ProfileManager', () => {
     render(<ProfileManager profiles={[]} />);
     expect(screen.getByLabelText('Nome do perfil')).toBeInTheDocument();
     expect(
-      screen.getByText('Nenhum perfil ainda. Crie o primeiro perfil acima para usar o início.'),
+      screen.getByText(
+        'Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão geral.',
+      ),
     ).toBeInTheDocument();
   });
 

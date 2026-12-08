@@ -7,7 +7,7 @@ const limit = 5;
 const rank = (items: Iterable<string>): RankedInsight[] => {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const label = item.trim() || 'Unknown';
+    const label = item.trim() || 'Não informado';
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return [...counts]
@@ -25,26 +25,26 @@ const normalized = (job: PersistedJob) =>
 const workModel = (job: PersistedJob) => {
   const text = normalized(job);
   return /\bremote\b|\bremoto\b/.test(text)
-    ? 'Remote'
+    ? 'Remoto'
     : /\bhybrid\b|\bhibrido\b/.test(text)
-      ? 'Hybrid'
+      ? 'Híbrido'
       : /\bonsite\b|\bon-site\b|\bpresencial\b/.test(text)
-        ? 'On-site'
-        : 'Unknown';
+        ? 'Presencial'
+        : 'Não informado';
 };
 const seniority = (job: PersistedJob) => {
   const text = job.title.toLowerCase();
   return /staff|principal/.test(text)
     ? 'Staff/principal'
     : /lead/.test(text)
-      ? 'Lead'
+      ? 'Liderança'
       : /senior|sênior/.test(text)
-        ? 'Senior'
+        ? 'Sênior'
         : /mid|pleno/.test(text)
-          ? 'Mid-level'
+          ? 'Pleno'
           : /junior|júnior|est[aá]gio|intern/.test(text)
-            ? 'Junior/intern'
-            : 'Unknown';
+            ? 'Júnior/estágio'
+            : 'Não informado';
 };
 const termsFor = (jobs: PersistedJob[], terms: string[]) =>
   rank(
@@ -92,9 +92,11 @@ export function buildJobInsights(input: InsightInput): JobInsightResult {
     saveRate: explicit ? statuses.saved / explicit : 0,
     applicationRate: explicit ? statuses.applied / explicit : 0,
     providers: rank(jobs.map((job) => job.provider)),
-    companies: rank(jobs.map((job) => jobCompanyName(job, input.companies, 'Unknown company'))),
+    companies: rank(
+      jobs.map((job) => jobCompanyName(job, input.companies, 'Empresa não identificada')),
+    ),
     titles: rank(jobs.map((job) => job.title)),
-    locations: rank(jobs.map((job) => job.location ?? 'Unknown')),
+    locations: rank(jobs.map((job) => job.location ?? 'Não informado')),
     workModels: rank(jobs.map(workModel)),
     seniorities: rank(jobs.map(seniority)),
     profileTerms: {

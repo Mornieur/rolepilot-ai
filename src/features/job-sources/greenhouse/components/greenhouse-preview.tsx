@@ -18,6 +18,7 @@ import type { TargetCompany } from '@/types/domain';
 import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
 import { Button, Card, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
+import { formatDateTime } from '@/lib/format';
 
 export function GreenhousePreview({ company }: { company: TargetCompany }) {
   const [state, formAction, pending] = useActionState(
@@ -178,7 +179,7 @@ function JobList({
       </div>
       {requestedAt && (
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Solicitada em {new Date(requestedAt).toLocaleString('pt-BR')}
+          Solicitada em {formatDateTime(requestedAt)}
         </p>
       )}
       <div className="mt-4 space-y-4">
@@ -211,7 +212,7 @@ function JobList({
               <Metadata label="Escritórios" values={job.offices} />
               {job.sourceUpdatedAt && (
                 <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-                  Atualizada na fonte: {job.sourceUpdatedAt}
+                  Atualizada na fonte: {formatDateTime(job.sourceUpdatedAt)}
                 </p>
               )}
             </Card>

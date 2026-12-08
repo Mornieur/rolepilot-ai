@@ -4,7 +4,7 @@ insert into public.candidate_profiles (
 ) values
 (
   '11111111-1111-4111-8111-111111111111',
-  'Frontend specialist',
+  'Especialista em frontend',
   array['Frontend Engineer', 'React Engineer'],
   array['senior', 'staff'],
   array['React', 'TypeScript'],
@@ -15,7 +15,7 @@ insert into public.candidate_profiles (
 ),
 (
   '22222222-2222-4222-8222-222222222222',
-  'Data and BI specialist',
+  'Especialista em dados e BI',
   array['Data Analyst', 'Business Intelligence Analyst'],
   array['mid', 'senior'],
   array['SQL', 'Python'],

@@ -40,7 +40,7 @@ const groups: NavGroup[] = [
     id: 'nav-analises',
     title: 'Análises',
     items: [
-      { href: '/insights', label: 'Insights', icon: 'chart' },
+      { href: '/insights', label: 'Visão geral', icon: 'chart' },
       { href: '/insights/matching', label: 'Diagnóstico', icon: 'gauge', adminOnly: true },
       { href: '/insights/notifications', label: 'Notificações', icon: 'bell', adminOnly: true },
     ],

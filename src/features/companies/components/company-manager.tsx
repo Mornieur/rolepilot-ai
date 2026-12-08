@@ -25,6 +25,7 @@ const boardHelpByProvider: Record<JobSourceProvider, string> = {
   lever: 'Lever: use o identificador em jobs.lever.co/<identificador>.',
 };
 const priorities: CompanyPriority[] = ['normal', 'high'];
+const priorityLabels: Record<CompanyPriority, string> = { normal: 'Normal', high: 'Alta' };
 
 export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
   return (
@@ -40,7 +41,7 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
           <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 uppercase dark:text-cyan-300">
             RolePilot AI
           </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Empresas</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Empresas monitoradas</h1>
           <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
             Configure painéis públicos do Greenhouse, da InHire ou do Lever. Empresas monitoradas do
             Greenhouse e da InHire entram na coleta agendada; Lever ainda não é coletado.
@@ -112,7 +113,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
           <span className="text-sm text-slate-500 dark:text-slate-400">
             {company.provider === 'lever'
               ? 'A prévia para Lever estará disponível em uma fase futura.'
-              : 'Marque para monitoramento futuro para solicitar uma prévia manual.'}
+              : 'Ative o monitoramento para solicitar uma prévia manual.'}
           </span>
         )}
       </div>
@@ -212,7 +213,7 @@ function CompanyForm({
         >
           {priorities.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {priorityLabels[option]}
             </option>
           ))}
         </select>
@@ -224,7 +225,7 @@ function CompanyForm({
           defaultChecked={values.enabled}
           className="size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
         />
-        Marcar para monitoramento futuro
+        Monitorar esta empresa
       </label>
       <div className="sm:col-span-2">
         <ActionMessage state={state} />
@@ -256,11 +257,7 @@ function MonitoringForm({ company }: { company: TargetCompany }) {
         disabled={pending}
         className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:opacity-60 dark:border-slate-600 dark:focus:ring-cyan-900"
       >
-        {pending
-          ? 'Atualizando…'
-          : nextEnabled
-            ? 'Marcar para monitoramento futuro'
-            : 'Desmarcar monitoramento futuro'}
+        {pending ? 'Atualizando…' : nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
       </button>
     </form>
   );
@@ -298,7 +295,7 @@ function StatusBadge({ enabled }: { enabled: boolean }) {
     <span
       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${enabled ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100'}`}
     >
-      {enabled ? 'Monitoramento futuro marcado' : 'Monitoramento futuro desmarcado'}
+      {enabled ? 'Monitoramento ativo' : 'Pausada'}
     </span>
   );
 }
@@ -307,7 +304,7 @@ function PriorityBadge({ priority }: { priority: CompanyPriority }) {
     <span
       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priority === 'high' ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-100'}`}
     >
-      Prioridade {priority}
+      Prioridade {priorityLabels[priority]}
     </span>
   );
 }

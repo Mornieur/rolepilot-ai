@@ -29,7 +29,7 @@ describe('JobStatusControls', () => {
 
   it('shows an unselected initial state with accessible action buttons', () => {
     render(<JobStatusControls profileId="profile" jobId="job" />);
-    for (const name of ['Salvar', 'Ignorar', 'Candidatada', 'Rejeitada']) {
+    for (const name of ['Salvar', 'Ignorar', 'Candidatada', 'Não tenho interesse']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
     }
   });
@@ -43,7 +43,7 @@ describe('JobStatusControls', () => {
     );
     expect(screen.getByRole('button', { name: 'Salvar' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Ignorar' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Rejeitada' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Não tenho interesse' })).toBeEnabled();
   });
 
   it('shows a Portuguese pending label and disables only the submitted control', () => {
@@ -72,7 +72,7 @@ describe('JobStatusControls', () => {
   it.each([
     ['ignored', 'Ignorar', 'Ignorando…'],
     ['applied', 'Candidatada', 'Marcando candidatura…'],
-    ['rejected', 'Rejeitada', 'Rejeitando…'],
+    ['rejected', 'Não tenho interesse', 'Registrando…'],
   ])('uses the matching pending label for %s', (_, label, pendingLabel) => {
     ui.pending = true;
     render(<JobStatusControls profileId="profile" jobId="job" />);
@@ -94,7 +94,7 @@ describe('JobStatusControls', () => {
     ['saved', '✓ Salva'],
     ['ignored', 'Ignorada'],
     ['applied', 'Candidatada'],
-    ['rejected', 'Rejeitada'],
+    ['rejected', 'Não tenho interesse'],
   ])('renders a server-loaded %s state as selected', (status, label) => {
     render(<JobStatusControls profileId="profile" jobId="job" currentStatus={status} />);
     expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
@@ -118,7 +118,7 @@ describe('JobStatusControls', () => {
     const { rerender } = render(<JobStatusControls profileId="profile" jobId="job" />);
     expect(
       screen.getByText(
-        'Candidatada inicia o acompanhamento. Rejeitada é triagem sua, não recusa da empresa.',
+        'Candidatada inicia o acompanhamento. “Não tenho interesse” é triagem sua, não recusa da empresa.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver em Candidaturas' })).not.toBeInTheDocument();

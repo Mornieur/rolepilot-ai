@@ -30,7 +30,7 @@ export async function listStatusesForJobs(profileId: string, jobIds: string[]) {
     .select('job_id,status')
     .eq('profile_id', profileId)
     .in('job_id', jobIds);
-  if (error) throw new JobStatusDataError('Job statuses could not be loaded.');
+  if (error) throw new JobStatusDataError('As decisões das vagas não puderam ser carregadas.');
   return Object.fromEntries(
     (data ?? [])
       .filter((row) => isJobUserStatus(row.status))
@@ -73,7 +73,7 @@ export async function listStatusCountsByProfile(profileId: string) {
     .from('job_user_statuses')
     .select('status')
     .eq('profile_id', profileId);
-  if (error) throw new JobStatusDataError('Job statuses could not be loaded.');
+  if (error) throw new JobStatusDataError('As decisões das vagas não puderam ser carregadas.');
   const counts: Record<JobUserStatus, number> = {
     new: 0,
     saved: 0,

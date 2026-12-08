@@ -111,7 +111,7 @@ export default async function OpportunityPage({
           }
         />
         <div className="mt-6 flex flex-wrap gap-2">
-          <Badge variant="success">Score {evaluation.score}/100</Badge>
+          <Badge variant="success">Compatibilidade {evaluation.score}/100</Badge>
           <Badge variant={evaluation.score >= 80 ? 'success' : 'primary'}>
             {evaluation.score >= 80 ? 'Excelente' : evaluation.score >= 70 ? 'Boa' : 'Revisar'}
           </Badge>

@@ -4,12 +4,12 @@ export type GreenhouseErrorCode = JobSourceErrorCode;
 
 const messages: Record<GreenhouseErrorCode, string> = {
   'invalid-board':
-    'The configured Greenhouse board identifier is invalid. Review the token in the company settings.',
+    'O identificador do quadro Greenhouse configurado é inválido. Revise o token nas configurações da empresa.',
   'not-found':
-    'The configured Greenhouse board identifier could not be found. Review the token in the company settings.',
-  timeout: 'Greenhouse did not respond in time. Please try the preview again.',
-  unavailable: 'Greenhouse is temporarily unavailable. Please try again.',
-  'invalid-response': 'Greenhouse returned an unexpected response. Please try again later.',
+    'O identificador do quadro Greenhouse configurado não foi encontrado. Revise o token nas configurações da empresa.',
+  timeout: 'A Greenhouse não respondeu a tempo. Tente solicitar a prévia novamente.',
+  unavailable: 'A Greenhouse está temporariamente indisponível. Tente novamente.',
+  'invalid-response': 'A Greenhouse retornou uma resposta inesperada. Tente novamente mais tarde.',
 };
 
 export class GreenhouseError extends JobSourceError {

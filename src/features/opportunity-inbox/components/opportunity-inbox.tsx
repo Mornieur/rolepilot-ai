@@ -17,9 +17,9 @@ const priorityLabels = { excellent: 'Excelente', good: 'Boa', review: 'Revisar' 
 const decisionLabels = {
   new: 'Sem decisão',
   saved: 'Salva',
-  applied: 'Candidatei',
+  applied: 'Candidatada',
   ignored: 'Ignorada',
-  rejected: 'Rejeitada',
+  rejected: 'Não tenho interesse',
 } as const;
 const workModelLabels = { remote: 'Remoto', hybrid: 'Híbrido', 'on-site': 'Presencial' } as const;
 
@@ -41,7 +41,7 @@ function OpportunityActions({
   const [message, setMessage] = useState<string | null>(null);
   const actions: { status: Exclude<JobUserStatus, 'new'>; label: string }[] = [
     { status: 'saved', label: 'Salvar' },
-    { status: 'applied', label: 'Candidatei' },
+    { status: 'applied', label: 'Candidatada' },
     { status: 'ignored', label: 'Ignorar' },
     { status: 'rejected', label: 'Não tenho interesse' },
   ];
@@ -257,9 +257,9 @@ export function OpportunityInbox({
             <option value="actionable">Sem decisão e salvas</option>
             <option value="new">Sem decisão</option>
             <option value="saved">Salvas</option>
-            <option value="applied">Candidatei</option>
+            <option value="applied">Candidatada</option>
             <option value="ignored">Ignoradas</option>
-            <option value="rejected">Rejeitadas</option>
+            <option value="rejected">Não tenho interesse</option>
             <option value="all">Todas compatíveis</option>
           </Select>
           <Select

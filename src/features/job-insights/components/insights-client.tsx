@@ -20,7 +20,7 @@ export function InsightsFilters({
   scope?: 'all' | 'relevant';
 }) {
   return (
-    <form method="get" aria-label="Filtros de insights" className="mt-6 flex flex-wrap gap-4">
+    <form method="get" aria-label="Filtros da visão geral" className="mt-6 flex flex-wrap gap-4">
       <label>
         Perfil
         <Select name="profileId" defaultValue={profileId} className="ml-2">
@@ -46,7 +46,7 @@ export function InsightsFilters({
           <option value="all">Todo o histórico</option>
         </Select>
       </label>
-      <Button type="submit">Atualizar insights</Button>
+      <Button type="submit">Atualizar visão geral</Button>
     </form>
   );
 }

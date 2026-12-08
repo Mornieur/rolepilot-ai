@@ -3,6 +3,7 @@ import { Alert, Card, EmptyState, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { loadPersistedJobs } from '@/features/jobs/server/load-jobs';
 import { requirePageUser } from '@/features/auth/server/auth';
+import { formatDateTime } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,8 +80,10 @@ export default async function JobsPage() {
                     </p>
                   )}
                   <p className="mt-3 break-words text-xs text-slate-500 dark:text-slate-400">
-                    Fonte atualizada: {job.sourceUpdatedAt ?? 'Não informado'} · Visto pela primeira
-                    vez: {job.firstSeenAt} · Visto por último: {job.lastSeenAt}
+                    Fonte atualizada:{' '}
+                    {job.sourceUpdatedAt ? formatDateTime(job.sourceUpdatedAt) : 'Não informado'} ·
+                    Visto pela primeira vez: {formatDateTime(job.firstSeenAt)} · Visto por último:{' '}
+                    {formatDateTime(job.lastSeenAt)}
                   </p>
                   <a
                     href={job.originalUrl}

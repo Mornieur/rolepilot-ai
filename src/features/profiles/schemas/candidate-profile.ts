@@ -5,13 +5,13 @@ import { seniorities, workModels } from '@/types/domain';
 const listItem = z
   .string()
   .trim()
-  .min(1, 'Entries cannot be empty.')
-  .max(80, 'Entries must be 80 characters or fewer.');
+  .min(1, 'Os itens não podem ficar vazios.')
+  .max(80, 'Cada item deve ter no máximo 80 caracteres.');
 const list = (minimum = 0, message = '') =>
   z
     .array(listItem)
     .min(minimum, message)
-    .max(20, 'Use no more than 20 entries.')
+    .max(20, 'Use no máximo 20 itens.')
     .transform((items) => {
       const seen = new Set<string>();
       return items.filter((item) => {
@@ -26,24 +26,24 @@ export const candidateProfileInputSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Enter a profile name.')
-    .max(100, 'Name must be 100 characters or fewer.'),
-  desiredRoles: list(1, 'Add at least one desired role.'),
+    .min(1, 'Informe o nome do perfil.')
+    .max(100, 'O nome deve ter no máximo 100 caracteres.'),
+  desiredRoles: list(1, 'Adicione ao menos um cargo desejado.'),
   acceptedSeniorities: z
     .array(z.enum(seniorities))
-    .min(1, 'Choose at least one seniority.')
+    .min(1, 'Escolha ao menos uma senioridade.')
     .transform((items) => [...new Set(items)]),
-  requiredSkills: list(1, 'Add at least one required skill.'),
+  requiredSkills: list(1, 'Adicione ao menos uma competência obrigatória.'),
   preferredSkills: list(),
   excludedSkills: list(),
   acceptedWorkModels: z
     .array(z.enum(workModels))
-    .min(1, 'Choose at least one work model.')
+    .min(1, 'Escolha ao menos um modelo de trabalho.')
     .transform((items) => [...new Set(items)]),
-  locations: list(1, 'Add at least one location.'),
+  locations: list(1, 'Adicione ao menos uma localização.'),
 });
 
-export const candidateProfileIdSchema = z.string().uuid('Profile identifier is invalid.');
+export const candidateProfileIdSchema = z.string().uuid('O identificador do perfil é inválido.');
 export type CandidateProfileInput = z.output<typeof candidateProfileInputSchema>;
 
 const splitList = (value: FormDataEntryValue | null) =>

@@ -11,7 +11,9 @@ import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import type { CurrentUser } from '@/features/auth/server/auth';
 
 export class CandidateProfileDataError extends Error {
-  constructor(message = 'Candidate profiles are unavailable right now. Please try again.') {
+  constructor(
+    message = 'Os perfis de candidatura estão indisponíveis no momento. Tente novamente.',
+  ) {
     super(message);
   }
 }
@@ -85,7 +87,7 @@ export async function deleteCandidateProfile(id: string): Promise<void> {
     .select('id', { count: 'exact', head: true });
   if (countError || count === null) throwDataError('count');
   if (count <= 1)
-    throw new CandidateProfileDataError('The last candidate profile cannot be deleted.');
+    throw new CandidateProfileDataError('O último perfil de candidatura não pode ser excluído.');
 
   const { error } = await client.from('candidate_profiles').delete().eq('id', id);
   if (error) throwDataError('delete');

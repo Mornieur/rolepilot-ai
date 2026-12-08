@@ -5,10 +5,10 @@ import { targetCompanyDatabaseMessage } from './company-errors';
 describe('target company database errors', () => {
   it('returns a safe duplicate provider and board identifier message', () => {
     expect(targetCompanyDatabaseMessage(true)).toBe(
-      'This provider and board identifier are already configured.',
+      'Este provedor e identificador de painel já estão configurados.',
     );
     expect(targetCompanyDatabaseMessage(false)).toBe(
-      'Target companies are unavailable right now. Please try again.',
+      'As empresas monitoradas estão indisponíveis no momento. Tente novamente.',
     );
   });
 });

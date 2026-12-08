@@ -149,7 +149,7 @@ describe('Gemini job analysis boundary', () => {
   });
   it('does not call Gemini for an ineligible job', async () => {
     vi.mocked(evaluateJob).mockReturnValue({ ...evaluation, eligible: false } as never);
-    await expect(analyzeEligibleJob('p', 'j')).rejects.toThrow('apenas para vagas elegíveis');
+    await expect(analyzeEligibleJob('p', 'j')).rejects.toThrow('apenas para vagas compatíveis');
     expect(generateContent).not.toHaveBeenCalled();
   });
 });

@@ -49,6 +49,7 @@ export function ResumeEditor({
 }) {
   const [state, formAction, saving] = useActionState(saveResumeAction, initialResumeActionState);
   const [importing, setImporting] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [importNotice, setImportNotice] = useState<Notice>(null);
   const [exportNotice, setExportNotice] = useState<Notice>(null);
@@ -181,23 +182,37 @@ export function ResumeEditor({
           são lidos. O texto importado substitui o que estiver no campo.
         </p>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <label
-            htmlFor={fileInputId}
-            className="text-sm font-medium text-slate-900 dark:text-slate-100"
-          >
-            Arquivo PDF do currículo
-          </label>
-          {/* Not `disabled` while reading: a disabled element drops keyboard focus to <body>. */}
+          {/* Visually hidden (not display:none) so the real input stays keyboard accessible.
+              Not `disabled` while reading: a disabled element drops keyboard focus to <body>. */}
           <input
             id={fileInputId}
             ref={fileInput}
             type="file"
             accept="application/pdf,.pdf"
             aria-busy={importing}
-            aria-describedby={importNotice ? `${fileInputId}-notice` : undefined}
-            onChange={(event) => void importPdf(event.currentTarget.files?.[0])}
-            className="min-w-0 max-w-full text-sm text-slate-800 dark:text-slate-200 file:mr-3 file:rounded-md file:border file:border-slate-300 dark:file:border-slate-600 file:bg-slate-100 dark:file:bg-slate-800 file:px-3 file:py-1.5 file:text-sm file:text-slate-900 dark:file:text-slate-100"
+            aria-describedby={
+              importNotice ? `${fileInputId}-name ${fileInputId}-notice` : `${fileInputId}-name`
+            }
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) setFileName(file.name);
+              void importPdf(file);
+            }}
+            className="peer sr-only"
           />
+          <label
+            htmlFor={fileInputId}
+            className="inline-flex cursor-pointer items-center rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 peer-focus-visible:ring-offset-2 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+          >
+            Selecionar PDF
+          </label>
+          <span
+            id={`${fileInputId}-name`}
+            role="status"
+            className="min-w-0 max-w-full break-all text-sm text-slate-700 dark:text-slate-300"
+          >
+            {fileName ?? 'Nenhum arquivo selecionado'}
+          </span>
         </div>
         {importNotice && (
           <Alert

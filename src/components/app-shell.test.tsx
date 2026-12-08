@@ -39,7 +39,7 @@ describe('AppShell', () => {
       </AppShell>,
     );
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
-    expect(within(nav).getByRole('link', { name: 'Insights' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
       'href',
       '/insights',
     );

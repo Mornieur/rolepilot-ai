@@ -179,7 +179,11 @@ export function evaluateJob(
     });
   if (!excludedOk) {
     score -= 40;
-    reasons.push({ code: 'excluded', outcome: 'fail', message: 'An excluded keyword matched.' });
+    reasons.push({
+      code: 'excluded',
+      outcome: 'fail',
+      message: 'Uma palavra-chave excluída foi encontrada.',
+    });
   }
   for (const [code, value, label] of [
     ['seniority', seniorityOk, 'Senioridade'],

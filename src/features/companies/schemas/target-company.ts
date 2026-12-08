@@ -6,22 +6,22 @@ import { companyPriorities, jobSourceProviders } from '@/types/domain';
 const optionalUrl = z
   .string()
   .trim()
-  .max(500, 'Careers URL must be 500 characters or fewer.')
+  .max(500, 'A URL de carreiras deve ter no máximo 500 caracteres.')
   .transform((value) => value || undefined)
-  .pipe(z.url('Enter a valid URL.').optional());
+  .pipe(z.url('Informe uma URL válida.').optional());
 
 const targetCompanyFieldsSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Enter a company name.')
-    .max(100, 'Name must be 100 characters or fewer.'),
+    .min(1, 'Informe o nome da empresa.')
+    .max(100, 'O nome deve ter no máximo 100 caracteres.'),
   provider: z.enum(jobSourceProviders),
   boardIdentifier: z
     .string()
     .trim()
-    .min(1, 'Enter a board identifier.')
-    .max(120, 'Board identifier must be 120 characters or fewer.')
+    .min(1, 'Informe o identificador do painel.')
+    .max(120, 'O identificador do painel deve ter no máximo 120 caracteres.')
     .transform((value) => value.toLocaleLowerCase()),
   careersUrl: optionalUrl,
   enabled: z.boolean(),
@@ -44,7 +44,7 @@ export const targetCompanyInputSchema = targetCompanyFieldsSchema.transform((inp
   return { ...input, boardIdentifier };
 });
 
-export const targetCompanyIdSchema = z.string().uuid('Company identifier is invalid.');
+export const targetCompanyIdSchema = z.string().uuid('O identificador da empresa é inválido.');
 export type TargetCompanyInput = z.output<typeof targetCompanyInputSchema>;
 
 export function parseTargetCompanyFormData(formData: FormData) {

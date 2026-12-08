@@ -1,16 +1,16 @@
 import type { Recommendation, Seniority, WorkModel } from '@/types/domain';
 
 const labels: Record<Recommendation | Seniority | WorkModel, string> = {
-  recommended: 'Recommended',
-  consider: 'Worth considering',
-  skipped: 'Skipped',
-  junior: 'Junior',
-  mid: 'Mid-level',
-  senior: 'Senior',
+  recommended: 'Recomendada',
+  consider: 'Vale considerar',
+  skipped: 'Descartada',
+  junior: 'Júnior',
+  mid: 'Pleno',
+  senior: 'Sênior',
   staff: 'Staff',
-  remote: 'Remote',
-  hybrid: 'Hybrid',
-  'on-site': 'On-site',
+  remote: 'Remoto',
+  hybrid: 'Híbrido',
+  'on-site': 'Presencial',
 };
 
 export function formatLabel(value: Recommendation | Seniority | WorkModel) {
@@ -18,4 +18,10 @@ export function formatLabel(value: Recommendation | Seniority | WorkModel) {
 }
 export function formatScore(score: number) {
   return `${score}%`;
+}
+
+export function formatDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 }

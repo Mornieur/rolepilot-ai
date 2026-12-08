@@ -64,7 +64,7 @@ export default async function MatchingDiagnosticsPage({
               href="/insights"
               className="text-sm font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
             >
-              Voltar aos insights
+              Voltar à visão geral
             </Link>
           }
         />

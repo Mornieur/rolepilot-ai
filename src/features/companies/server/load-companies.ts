@@ -19,7 +19,7 @@ export async function loadTargetCompanies(): Promise<CompanyLoadResult> {
   } catch (error) {
     if (error instanceof SupabaseConfigurationError || error instanceof TargetCompanyDataError)
       return { companies: null, error: error.message };
-    return { companies: null, error: 'Target companies could not be loaded.' };
+    return { companies: null, error: 'Não foi possível carregar as empresas monitoradas.' };
   }
 }
 
@@ -27,15 +27,15 @@ export async function loadTargetCompanyById(
   id: string,
 ): Promise<{ company: TargetCompany | null; error: string | null }> {
   if (!targetCompanyIdSchema.safeParse(id).success)
-    return { company: null, error: 'The requested company could not be found.' };
+    return { company: null, error: 'Não encontramos a empresa solicitada.' };
   try {
     const company = await getTargetCompanyById(id);
     return company
       ? { company, error: null }
-      : { company: null, error: 'The requested company could not be found.' };
+      : { company: null, error: 'Não encontramos a empresa solicitada.' };
   } catch (error) {
     if (error instanceof SupabaseConfigurationError || error instanceof TargetCompanyDataError)
       return { company: null, error: error.message };
-    return { company: null, error: 'The requested company could not be loaded.' };
+    return { company: null, error: 'Não foi possível carregar a empresa solicitada.' };
   }
 }
