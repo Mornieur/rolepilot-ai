@@ -22,9 +22,6 @@ const test = base.extend<{ owner: Account; other: Account }>({
   },
 });
 
-// The app shell and the profile selector predate E4; the scan covers the applications list only.
-const LIST_SCOPE = 'section[aria-labelledby="applications-heading"]';
-
 const card = (page: Page, title: string) => page.getByRole('article', { name: title });
 
 test('tracks an application from the decision to stage change, notes, reload and undo', async ({
@@ -53,7 +50,7 @@ test('tracks an application from the decision to stage change, notes, reload and
   await expect(item).toBeVisible();
   await expect(item.getByText('Candidatada', { exact: true }).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
-  await expectNoAxeViolations(page, [], LIST_SCOPE);
+  await expectNoAxeViolations(page);
 
   await item.getByLabel('Etapa').selectOption('interview');
   await item.getByRole('button', { name: 'Salvar etapa' }).click();

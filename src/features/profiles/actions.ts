@@ -22,7 +22,7 @@ function validationState(error: {
 }): ProfileActionState {
   return {
     status: 'error',
-    message: 'Please correct the highlighted fields.',
+    message: 'Corrija os campos destacados.',
     fieldErrors: error.flatten().fieldErrors,
   };
 }
@@ -31,7 +31,7 @@ function dataErrorState(error: unknown): ProfileActionState {
   if (error instanceof AuthorizationError) return { status: 'error', message: error.message };
   if (error instanceof CandidateProfileDataError)
     return { status: 'error', message: error.message };
-  return { status: 'error', message: 'Unable to save the profile. Please try again.' };
+  return { status: 'error', message: 'Não foi possível salvar o perfil. Tente novamente.' };
 }
 
 function refreshProfileViews() {
@@ -49,7 +49,7 @@ export async function createCandidateProfileAction(
   try {
     await createCandidateProfile(parsed.data, user.id);
     refreshProfileViews();
-    return { status: 'success', message: 'Profile created.' };
+    return { status: 'success', message: 'Perfil criado.' };
   } catch (error) {
     return dataErrorState(error);
   }
@@ -62,7 +62,7 @@ export async function updateCandidateProfileAction(
   const user = await requireCurrentUser();
   const id = candidateProfileIdSchema.safeParse(formData.get('id'));
   const parsed = parseCandidateProfileFormData(formData);
-  if (!id.success) return { status: 'error', message: 'The profile could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar o perfil.' };
   if (!parsed.success) return validationState(parsed.error);
   try {
     const profile = await getCandidateProfileById(id.data);
@@ -80,7 +80,7 @@ export async function updateCandidateProfileAction(
       throw new AuthorizationError();
     await updateCandidateProfile(id.data, parsed.data);
     refreshProfileViews();
-    return { status: 'success', message: 'Profile updated.' };
+    return { status: 'success', message: 'Perfil atualizado.' };
   } catch (error) {
     return dataErrorState(error);
   }
@@ -92,7 +92,7 @@ export async function deleteCandidateProfileAction(
 ): Promise<ProfileActionState> {
   const user = await requireCurrentUser();
   const id = candidateProfileIdSchema.safeParse(formData.get('id'));
-  if (!id.success) return { status: 'error', message: 'The profile could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar o perfil.' };
   try {
     const row = await getSupabaseServerClient()
       .from('candidate_profiles')
@@ -103,7 +103,7 @@ export async function deleteCandidateProfileAction(
       throw new AuthorizationError();
     await deleteCandidateProfile(id.data);
     refreshProfileViews();
-    return { status: 'success', message: 'Profile deleted.' };
+    return { status: 'success', message: 'Perfil excluído.' };
   } catch (error) {
     return dataErrorState(error);
   }

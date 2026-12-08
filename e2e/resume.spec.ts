@@ -31,7 +31,7 @@ const content = (page: Page) => page.getByLabel('Texto do currículo');
 const confirm = (page: Page) =>
   page.getByLabel('Revisei o texto e confirmo que ele representa meu currículo.');
 const save = (page: Page) => page.getByRole('button', { name: 'Salvar currículo' });
-const importInput = (page: Page) => page.getByLabel('Arquivo PDF do currículo');
+const importInput = (page: Page) => page.getByLabel('Selecionar PDF');
 
 /** Script bodies the page downloaded, to prove the PDF libraries are loaded only on demand. */
 function trackScripts(page: Page) {

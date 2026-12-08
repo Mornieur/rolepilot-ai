@@ -21,7 +21,7 @@ function validationState(error: {
 }): CompanyActionState {
   return {
     status: 'error',
-    message: 'Please correct the highlighted fields.',
+    message: 'Corrija os campos destacados.',
     fieldErrors: error.flatten().fieldErrors,
   };
 }
@@ -29,7 +29,7 @@ function dataErrorState(error: unknown): CompanyActionState {
   if (error instanceof AuthorizationError) return { status: 'error', message: error.message };
   return error instanceof TargetCompanyDataError
     ? { status: 'error', message: error.message }
-    : { status: 'error', message: 'Unable to save the company. Please try again.' };
+    : { status: 'error', message: 'Não foi possível salvar a empresa. Tente novamente.' };
 }
 function refreshCompanyViews() {
   revalidatePath('/');
@@ -46,7 +46,7 @@ export async function createTargetCompanyAction(
   try {
     await createTargetCompany(parsed.data);
     refreshCompanyViews();
-    return { status: 'success', message: 'Company configured.' };
+    return { status: 'success', message: 'Empresa configurada.' };
   } catch (error) {
     return dataErrorState(error);
   }
@@ -59,12 +59,12 @@ export async function updateTargetCompanyAction(
   requireAdmin(await requireCurrentUser());
   const id = targetCompanyIdSchema.safeParse(formData.get('id'));
   const parsed = parseTargetCompanyFormData(formData);
-  if (!id.success) return { status: 'error', message: 'The company could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar a empresa.' };
   if (!parsed.success) return validationState(parsed.error);
   try {
     await updateTargetCompany(id.data, parsed.data);
     refreshCompanyViews();
-    return { status: 'success', message: 'Company updated.' };
+    return { status: 'success', message: 'Empresa atualizada.' };
   } catch (error) {
     return dataErrorState(error);
   }
@@ -76,11 +76,11 @@ export async function deleteTargetCompanyAction(
 ): Promise<CompanyActionState> {
   requireAdmin(await requireCurrentUser());
   const id = targetCompanyIdSchema.safeParse(formData.get('id'));
-  if (!id.success) return { status: 'error', message: 'The company could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar a empresa.' };
   try {
     await deleteTargetCompany(id.data);
     refreshCompanyViews();
-    return { status: 'success', message: 'Company deleted.' };
+    return { status: 'success', message: 'Empresa excluída.' };
   } catch (error) {
     return dataErrorState(error);
   }
@@ -93,11 +93,14 @@ export async function setTargetCompanyEnabledAction(
   requireAdmin(await requireCurrentUser());
   const id = targetCompanyIdSchema.safeParse(formData.get('id'));
   const enabled = formData.get('enabled') === 'true';
-  if (!id.success) return { status: 'error', message: 'The company could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar a empresa.' };
   try {
     await setTargetCompanyEnabled(id.data, enabled);
     refreshCompanyViews();
-    return { status: 'success', message: enabled ? 'Monitoring enabled.' : 'Monitoring disabled.' };
+    return {
+      status: 'success',
+      message: enabled ? 'Monitoramento ativado.' : 'Monitoramento pausado.',
+    };
   } catch (error) {
     return dataErrorState(error);
   }

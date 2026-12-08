@@ -45,9 +45,6 @@ Ciência da Computação — USP (2014–2018)`;
 const description =
   'Buscamos pessoa com experiência em React e Next.js. Diferencial: design system e testes.';
 
-// The rest of /opportunities/[jobId] predates this PR (badges and Card text contrast in the
-// light theme, tracked in TESTING.md); the scan covers the new kit section.
-const KIT_SCOPE = '#application-kit';
 const kitRegion = (page: Page) => page.getByRole('region', { name: 'Kit de candidatura' });
 const generate = (page: Page) =>
   kitRegion(page).getByRole('button', { name: 'Gerar kit de candidatura' });
@@ -93,7 +90,7 @@ test('generates a kit only from résumé facts, keeps it after reload and export
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await expect(kitRegion(page).getByText(/enviamos ao Gemini o currículo-base/)).toBeVisible();
-  await expectNoAxeViolations(page, [], KIT_SCOPE);
+  await expectNoAxeViolations(page);
   const before = await geminiCalls();
 
   await kitRegion(page)
@@ -123,7 +120,7 @@ test('generates a kit only from résumé facts, keeps it after reload and export
     'href',
     /vagas\.example\.test/,
   );
-  await expectNoAxeViolations(page, [], KIT_SCOPE);
+  await expectNoAxeViolations(page);
 
   const downloadEvent = page.waitForEvent('download');
   await latest.getByRole('button', { name: 'Baixar PDF do currículo adaptado' }).click();

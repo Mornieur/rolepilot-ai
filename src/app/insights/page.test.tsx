@@ -37,8 +37,8 @@ const insight = {
   companies: [{ label: 'Acme', count: 2 }],
   titles: [{ label: 'Engineer', count: 2 }],
   locations: [{ label: 'Brazil', count: 2 }],
-  workModels: [{ label: 'Remote', count: 2 }],
-  seniorities: [{ label: 'Senior', count: 2 }],
+  workModels: [{ label: 'Remoto', count: 2 }],
+  seniorities: [{ label: 'Sênior', count: 2 }],
   profileTerms: {
     found: [{ label: 'React', count: 1 }],
     saved: [],
@@ -71,7 +71,7 @@ describe('InsightsPage', () => {
     expect(screen.getByLabelText('Período')).toHaveValue('30d');
     expect(screen.getByText('Vagas coletadas').parentElement).toHaveTextContent('2');
     expect(screen.getByText(/Com base em 2 vagas coletadas\./)).toBeInTheDocument();
-    expect(screen.getByText('Remote')).toBeInTheDocument();
+    expect(screen.getByText('Remoto')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Amostra muito pequena');
   });
   it('uses selected query values and renders empty and controlled error states', async () => {
@@ -96,7 +96,7 @@ describe('InsightsPage', () => {
     );
     expect(screen.getByLabelText('Período')).toHaveValue('30d');
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Insights estão indisponíveis neste momento.',
+      'A visão geral está indisponível neste momento.',
     );
   });
   it('forwards the relevant scope and renders its selected subset explanation', async () => {

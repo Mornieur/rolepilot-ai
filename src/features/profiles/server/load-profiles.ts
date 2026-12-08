@@ -22,6 +22,6 @@ export async function loadCandidateProfiles(user?: CurrentUser): Promise<Profile
   } catch (error) {
     if (error instanceof SupabaseConfigurationError || error instanceof CandidateProfileDataError)
       return { profiles: null, error: error.message };
-    return { profiles: null, error: 'Candidate profiles could not be loaded.' };
+    return { profiles: null, error: 'Não foi possível carregar os perfis de candidatura.' };
   }
 }

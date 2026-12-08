@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
@@ -13,7 +13,8 @@ describe('AppShell', () => {
   beforeEach(() => {
     navigation.pathname = '/';
     localStorage.clear();
-    document.documentElement.classList.remove('dark');
+    document.cookie = 'rolepilot-theme=; Max-Age=0; Path=/';
+    document.cookie = 'rolepilot-sidebar=; Max-Age=0; Path=/';
     delete document.documentElement.dataset.theme;
   });
 
@@ -39,7 +40,7 @@ describe('AppShell', () => {
       </AppShell>,
     );
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
-    expect(within(nav).getByRole('link', { name: 'Insights' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
       'href',
       '/insights',
     );
@@ -67,11 +68,36 @@ describe('AppShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tema escuro' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('rolepilot-theme')).toBe('dark');
+    // Persisted in a cookie, so the server renders the next page already in this theme.
+    expect(document.cookie).toContain('rolepilot-theme=dark');
     expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+  });
+
+  it('starts from the theme the server rendered and switches back to light', () => {
+    render(<AppShell currentUser={null} initialTheme="dark" />);
+    const toggle = screen.getByRole('button', { name: 'Tema escuro' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.cookie).toContain('rolepilot-theme=light');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('carries a choice saved by the previous version over to the cookie once', async () => {
+    localStorage.setItem('rolepilot-theme', 'dark');
+    render(<AppShell currentUser={null} />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.cookie).toContain('rolepilot-theme=dark');
+    expect(localStorage.getItem('rolepilot-theme')).toBeNull();
   });
 
   it('marks only the most specific item as the current page', () => {
@@ -115,5 +141,34 @@ describe('AppShell', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar menu' }));
     fireEvent(dialog, new Event('close'));
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('collapses and expands the desktop sidebar, moving focus and saving the choice', async () => {
+    render(<AppShell currentUser={user} />);
+    const sidebar = document.getElementById('barra-lateral');
+    expect(sidebar).toHaveClass('lg:flex');
+    expect(screen.queryByRole('button', { name: 'Expandir menu' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher menu' }));
+    expect(sidebar).not.toHaveClass('lg:flex');
+    expect(document.cookie).toContain('rolepilot-sidebar=collapsed');
+    const expand = screen.getByRole('button', { name: 'Expandir menu' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(expand).toHaveFocus());
+    // The phone drawer keeps working while the desktop sidebar is collapsed.
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
+
+    fireEvent.click(expand);
+    expect(sidebar).toHaveClass('lg:flex');
+    expect(document.cookie).toContain('rolepilot-sidebar=expanded');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Recolher menu' })).toHaveFocus(),
+    );
+  });
+
+  it('starts collapsed when the server read that choice from the cookie, without moving focus', () => {
+    render(<AppShell currentUser={user} initialSidebarCollapsed />);
+    expect(document.getElementById('barra-lateral')).not.toHaveClass('lg:flex');
+    expect(screen.getByRole('button', { name: 'Expandir menu' })).not.toHaveFocus();
   });
 });

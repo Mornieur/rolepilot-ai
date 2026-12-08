@@ -47,8 +47,8 @@ describe('CompanyManager', () => {
   });
   it('shows enabled and disabled status plus priority', () => {
     render(<CompanyManager companies={companies} />);
-    expect(screen.getByText('Monitoramento futuro marcado')).toBeInTheDocument();
-    expect(screen.getByText('Monitoramento futuro desmarcado')).toBeInTheDocument();
-    expect(screen.getByText('Prioridade high')).toBeInTheDocument();
+    expect(screen.getByText('Monitoramento ativo')).toBeInTheDocument();
+    expect(screen.getByText('Pausada')).toBeInTheDocument();
+    expect(screen.getByText('Prioridade Alta')).toBeInTheDocument();
   });
 });

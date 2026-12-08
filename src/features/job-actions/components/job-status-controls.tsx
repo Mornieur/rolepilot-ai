@@ -23,19 +23,19 @@ export function JobStatusControls({
     saved: 'Salvar',
     ignored: 'Ignorar',
     applied: 'Candidatada',
-    rejected: 'Rejeitada',
+    rejected: 'Não tenho interesse',
   } as const;
   const selectedLabels = {
     saved: '✓ Salva',
     ignored: 'Ignorada',
     applied: 'Candidatada',
-    rejected: 'Rejeitada',
+    rejected: 'Não tenho interesse',
   } as const;
   const pendingLabels = {
     saved: 'Salvando…',
     ignored: 'Ignorando…',
     applied: 'Marcando candidatura…',
-    rejected: 'Rejeitando…',
+    rejected: 'Registrando…',
   } as const;
   return (
     <form action={action} className="mt-3">
@@ -67,7 +67,8 @@ export function JobStatusControls({
         ))}
       </div>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-        Candidatada inicia o acompanhamento. Rejeitada é triagem sua, não recusa da empresa.
+        Candidatada inicia o acompanhamento. “Não tenho interesse” é triagem sua, não recusa da
+        empresa.
       </p>
       {current === 'applied' && (
         <p className="mt-2 text-sm">

@@ -20,7 +20,7 @@ export default async function NotificationDiagnosticsPage() {
         <PageHeader
           title="Notificações"
           description="Diagnóstico operacional administrativo da entrega Telegram."
-          actions={<Link href="/insights">Voltar aos insights</Link>}
+          actions={<Link href="/insights">Voltar à visão geral</Link>}
         />
         {result.diagnostics ? (
           <NotificationDiagnosticsDashboard diagnostics={result.diagnostics} />

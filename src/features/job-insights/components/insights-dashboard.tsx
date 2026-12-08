@@ -53,7 +53,7 @@ export function InsightsDashboard({
       )}
       <section
         className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        aria-label="Insight summary"
+        aria-label="Resumo da visão geral"
       >
         <InsightMetricCard
           label={scope === 'relevant' ? 'Vagas compatíveis' : 'Vagas coletadas'}
@@ -65,7 +65,7 @@ export function InsightsDashboard({
         <InsightMetricCard label="Taxa de salvamento" value={percent(insight.saveRate)} />
         <InsightMetricCard label="Taxa de candidatura" value={percent(insight.applicationRate)} />
         <InsightMetricCard label="Ignoradas" value={insight.statuses.ignored} />
-        <InsightMetricCard label="Rejeitadas" value={insight.statuses.rejected} />
+        <InsightMetricCard label="Não tenho interesse" value={insight.statuses.rejected} />
       </section>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <List title="Empresas com mais vagas coletadas" items={insight.companies} />

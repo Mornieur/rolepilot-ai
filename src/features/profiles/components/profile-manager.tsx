@@ -19,6 +19,15 @@ import { Surface } from '@feitoza-ui/core';
 type ProfileManagerProps = { profiles: CandidateProfile[] };
 const seniorityOptions: Seniority[] = ['junior', 'mid', 'senior', 'staff'];
 const workModelOptions: WorkModel[] = ['remote', 'hybrid', 'on-site'];
+const optionLabels: Record<string, string> = {
+  junior: 'Júnior',
+  mid: 'Pleno',
+  senior: 'Sênior',
+  staff: 'Staff',
+  remote: 'Remoto',
+  hybrid: 'Híbrido',
+  'on-site': 'Presencial',
+};
 
 export function ProfileManager({ profiles }: ProfileManagerProps) {
   return (
@@ -34,24 +43,26 @@ export function ProfileManager({ profiles }: ProfileManagerProps) {
           <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 uppercase dark:text-cyan-300">
             RolePilot AI
           </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Perfis</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Perfis de candidatura</h1>
           <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
-            Os perfis são salvos no Supabase. Informe listas separadas por vírgula.
+            Os perfis de candidatura definem quais vagas interessam a você. Nos campos de lista,
+            separe os itens por vírgula.
           </p>
         </header>
         <section className="mt-8" aria-labelledby="create-profile">
           <h2 id="create-profile" className="text-xl font-semibold">
-            Criar perfil
+            Criar perfil de candidatura
           </h2>
           <ProfileForm action={createCandidateProfileAction} submitLabel="Criar perfil" />
         </section>
         <section className="mt-10" aria-labelledby="saved-profiles">
           <h2 id="saved-profiles" className="text-xl font-semibold">
-            Perfis salvos
+            Perfis de candidatura salvos
           </h2>
           {profiles.length === 0 ? (
             <p className="mt-3 rounded-lg border border-slate-200 bg-white p-5 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-              Nenhum perfil ainda. Crie o primeiro perfil acima para usar o início.
+              Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão
+              geral.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
@@ -188,7 +199,10 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
     <form
       action={formAction}
       onSubmit={(event) => {
-        if (!disabled && !window.confirm('Excluir este perfil? Esta ação não pode ser desfeita.'))
+        if (
+          !disabled &&
+          !window.confirm('Excluir este perfil de candidatura? Esta ação não pode ser desfeita.')
+        )
           event.preventDefault();
       }}
       className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700"
@@ -277,7 +291,7 @@ function CheckGroup<T extends string>({
               defaultChecked={selected.includes(option)}
               className="size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
             />
-            {option}
+            {optionLabels[option as string] ?? option}
           </label>
         ))}
       </div>

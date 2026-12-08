@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-type Theme = 'light' | 'dark';
-const key = 'rolepilot-theme';
+import { persistSidebarCollapsed } from '@/lib/sidebar';
+import { applyTheme, parseTheme, themeCookie, type Theme } from '@/lib/theme';
 
 type CurrentUser = { email: string | null; role: 'admin' | 'user'; displayName: string | null };
 type NavItem = { href: string; label: string; icon: keyof typeof icons; adminOnly?: boolean };
@@ -41,7 +41,7 @@ const groups: NavGroup[] = [
     id: 'nav-analises',
     title: 'Análises',
     items: [
-      { href: '/insights', label: 'Insights', icon: 'chart' },
+      { href: '/insights', label: 'Visão geral', icon: 'chart' },
       { href: '/insights/matching', label: 'Diagnóstico', icon: 'gauge', adminOnly: true },
       { href: '/insights/notifications', label: 'Notificações', icon: 'bell', adminOnly: true },
     ],
@@ -86,6 +86,7 @@ const icons = {
     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'M6 6l12 12M18 6 6 18',
+  sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
 } as const;
@@ -111,22 +112,28 @@ function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof icons; class
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-cyan-300 dark:focus-visible:ring-offset-slate-950';
 
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>('light');
+const systemTheme = (): Theme =>
+  window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+/**
+ * The server already rendered <html data-theme> from the cookie (see src/lib/theme.ts). Without a
+ * saved choice the page follows the system in CSS; this hook only learns which one it is, for the
+ * switch's pressed state.
+ */
+function useTheme(initialTheme: Theme | null) {
+  const [theme, setTheme] = useState<Theme | null>(initialTheme);
   useEffect(() => {
-    const saved = localStorage.getItem(key) as Theme | null;
-    const next =
-      saved ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    queueMicrotask(() => setTheme(next));
-    document.documentElement.dataset.theme = next;
-    document.documentElement.classList.toggle('dark', next === 'dark');
-  }, []);
+    if (initialTheme) return;
+    // Before the cookie, the choice was kept in localStorage: carry it over once.
+    const legacy = parseTheme(localStorage.getItem(themeCookie));
+    localStorage.removeItem(themeCookie);
+    if (legacy) applyTheme(legacy);
+    queueMicrotask(() => setTheme(legacy ?? systemTheme()));
+  }, [initialTheme]);
   function toggle() {
-    const next = theme === 'light' ? 'dark' : 'light';
+    const next = (theme ?? systemTheme()) === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
     setTheme(next);
-    localStorage.setItem(key, next);
-    document.documentElement.dataset.theme = next;
-    document.documentElement.classList.toggle('dark', next === 'dark');
   }
   return { theme, toggle };
 }
@@ -145,7 +152,7 @@ function ThemeButton({
       aria-pressed={theme === 'dark'}
       aria-label={compact ? 'Tema escuro' : undefined}
       title={compact ? 'Tema escuro' : undefined}
-      className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`}
+      className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 aria-pressed:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:aria-pressed:border-cyan-400/60 dark:aria-pressed:bg-slate-800 ${focusRing}`}
     >
       <Icon name="moon" className="h-4 w-4" />
       {!compact && <span>Tema escuro</span>}
@@ -188,7 +195,7 @@ function NavLinks({
         // The drawer and the sidebar can both be in the DOM: keep their ids distinct.
         const headingId = group.title ? `${group.id}${idSuffix}` : undefined;
         return (
-          <div key={group.id} className="mb-5 last:mb-0">
+          <div key={group.id} className="mb-4 last:mb-0">
             {group.title && (
               <p
                 id={headingId}
@@ -206,7 +213,7 @@ function NavLinks({
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? 'page' : undefined}
-                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
+                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium lg:py-1.5 transition-colors ${focusRing} ${
                         active
                           ? 'bg-sky-50 text-sky-800 shadow-[inset_3px_0_0_0] shadow-sky-600 dark:bg-cyan-400/10 dark:text-cyan-200 dark:shadow-cyan-300'
                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
@@ -259,12 +266,27 @@ export function AppShell({
   children,
   currentUser,
   logout,
+  initialTheme = null,
+  initialSidebarCollapsed = false,
 }: {
   children?: React.ReactNode;
   currentUser?: CurrentUser | null;
   logout?: React.ReactNode;
+  initialTheme?: Theme | null;
+  /** Desktop only, from the cookie (src/lib/sidebar.ts). */
+  initialSidebarCollapsed?: boolean;
 }) {
-  const theme = useTheme();
+  const theme = useTheme(initialTheme);
+  const [collapsed, setCollapsed] = useState(initialSidebarCollapsed);
+  const collapseButton = useRef<HTMLButtonElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  // Move focus to the control that replaces the one just pressed, never on first render.
+  const focusAfterToggle = useRef(false);
+  useEffect(() => {
+    if (!focusAfterToggle.current) return;
+    focusAfterToggle.current = false;
+    (collapsed ? expandButton : collapseButton).current?.focus();
+  }, [collapsed]);
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -307,9 +329,14 @@ export function AppShell({
     else element?.setAttribute('open', '');
   }
   const closeMenu = () => dialog.current?.close?.();
+  function toggleSidebar(next: boolean) {
+    persistSidebarCollapsed(next);
+    focusAfterToggle.current = true;
+    setCollapsed(next);
+  }
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className={`min-h-screen lg:flex ${collapsed ? 'lg:flex-col' : ''}`}>
       <a
         href="#conteudo"
         className="sr-only z-50 rounded-md bg-white px-4 py-2 text-sm font-medium text-slate-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:ring-2 focus:ring-sky-500 dark:bg-slate-900 dark:text-slate-100"
@@ -317,17 +344,49 @@ export function AppShell({
         Pular para o conteúdo
       </a>
 
-      {/* Wide screens: a fixed sidebar. */}
-      <aside className="hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col dark:border-slate-800 dark:bg-slate-950">
-        <div className="flex h-16 items-center px-5">
+      {/* Wide screens: a fixed sidebar that can be collapsed; the content then takes the width. */}
+      <aside
+        id="barra-lateral"
+        aria-label="Menu lateral"
+        className={`hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col dark:border-slate-800 dark:bg-slate-950 ${collapsed ? '' : 'lg:flex'}`}
+      >
+        <div className="flex h-16 items-center justify-between gap-2 pr-3 pl-5">
           <Brand />
+          <button
+            ref={collapseButton}
+            type="button"
+            onClick={() => toggleSidebar(true)}
+            aria-label="Recolher menu"
+            aria-controls="barra-lateral"
+            aria-expanded="true"
+            title="Recolher menu"
+            className={`rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white ${focusRing}`}
+          >
+            <Icon name="sidebar" />
+          </button>
         </div>
         <NavLinks currentUser={currentUser} />
         <AccountFooter currentUser={currentUser} logout={logout} theme={theme} />
       </aside>
 
-      {/* Small screens: a top bar and a drawer. */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-950/90">
+      {/* Small screens: a top bar and a drawer. Wide screens with the sidebar collapsed keep the
+          same bar, with the button that expands the sidebar again. */}
+      <div
+        className={`sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 ${collapsed ? 'lg:w-full lg:justify-start lg:px-5' : 'lg:hidden'}`}
+      >
+        {collapsed && (
+          <button
+            ref={expandButton}
+            type="button"
+            onClick={() => toggleSidebar(false)}
+            aria-controls="barra-lateral"
+            aria-expanded="false"
+            className={`hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 lg:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`}
+          >
+            <Icon name="sidebar" />
+            Expandir menu
+          </button>
+        )}
         <Brand />
         <button
           ref={menuButton}
@@ -335,7 +394,7 @@ export function AppShell({
           onClick={openMenu}
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
-          className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200 ${focusRing}`}
+          className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 lg:hidden dark:border-slate-700 dark:text-slate-200 ${focusRing}`}
         >
           <Icon name="menu" />
           Menu

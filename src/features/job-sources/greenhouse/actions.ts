@@ -26,10 +26,10 @@ export async function previewGreenhouseJobsAction(
 ): Promise<GreenhousePreviewActionState> {
   requireAdmin(await requireCurrentUser());
   const id = targetCompanyIdSchema.safeParse(formData.get('companyId'));
-  if (!id.success) return { status: 'error', message: 'The company could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar a empresa.' };
   try {
     const company = await getTargetCompanyById(id.data);
-    if (!company) return { status: 'error', message: 'The requested company could not be found.' };
+    if (!company) return { status: 'error', message: 'A empresa solicitada não foi encontrada.' };
     if (!isCollectableProvider(company.provider))
       return {
         status: 'error',
@@ -38,7 +38,7 @@ export async function previewGreenhouseJobsAction(
     if (!company.enabled)
       return {
         status: 'error',
-        message: 'Enable monitoring for this company before requesting a preview.',
+        message: 'Ative o monitoramento desta empresa antes de solicitar uma prévia.',
       };
     const result = await fetchCompanyJobs(company);
     const requestedAt = new Date().toISOString();
@@ -46,8 +46,8 @@ export async function previewGreenhouseJobsAction(
       return {
         status: 'empty',
         message: result.complete
-          ? 'No published jobs were returned for this board.'
-          : 'No job could be read completely from this board. Try again later.',
+          ? 'Nenhuma vaga publicada foi retornada por este quadro.'
+          : 'Nenhuma vaga pôde ser lida por completo neste quadro. Tente novamente mais tarde.',
         total: result.total,
         skippedJobs: result.skippedJobs,
         requestedAt,
@@ -75,13 +75,16 @@ export async function saveGreenhouseJobsAction(
 ): Promise<GreenhouseCollectionActionState> {
   requireAdmin(await requireCurrentUser());
   const id = targetCompanyIdSchema.safeParse(formData.get('companyId'));
-  if (!id.success) return { status: 'error', message: 'The company could not be identified.' };
+  if (!id.success) return { status: 'error', message: 'Não foi possível identificar a empresa.' };
   const startedAt = new Date().toISOString();
   try {
     const company = await getTargetCompanyById(id.data);
-    if (!company) return { status: 'error', message: 'The requested company could not be found.' };
+    if (!company) return { status: 'error', message: 'A empresa solicitada não foi encontrada.' };
     if (!company.enabled)
-      return { status: 'error', message: 'Enable monitoring for this company before saving jobs.' };
+      return {
+        status: 'error',
+        message: 'Ative o monitoramento desta empresa antes de salvar vagas.',
+      };
     if (!isCollectableProvider(company.provider))
       return {
         status: 'error',
@@ -95,7 +98,7 @@ export async function saveGreenhouseJobsAction(
     revalidatePath(`/companies/${company.id}/jobs-preview`);
     return {
       status: 'success',
-      message: 'Collected jobs saved.',
+      message: 'Vagas coletadas salvas.',
       result: {
         ...result,
         companyId: company.id,
@@ -112,6 +115,9 @@ export async function saveGreenhouseJobsAction(
       error instanceof PersistedJobDataError
     )
       return { status: 'error', message: error.message };
-    return { status: 'error', message: 'Unable to save collected jobs. Please try again.' };
+    return {
+      status: 'error',
+      message: 'Não foi possível salvar as vagas coletadas. Tente novamente.',
+    };
   }
 }

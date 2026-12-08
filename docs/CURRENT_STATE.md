@@ -159,9 +159,11 @@
 
 Candidate profiles, target companies, Greenhouse preview, manual collection with deduplication, persisted jobs, deterministic filtering, manual structured Gemini analysis with persisted history, job actions, deterministic insights, and the FeitozaUI visual rollout are implemented. Insights resolves the authenticated user's authorized profile collection before accepting a `profileId` from the URL. Normal users can load only their own profile-derived Insights; admins may select all profiles. Unauthorized, missing, and invalid profile IDs use one controlled unavailable state and do not invoke the service-role Insights loader.
 
-A interface do MVP é em português. A navegação principal expõe Início, Perfis, Empresas, Vagas, Caixa, Avaliar vagas e Insights. `excludedSkills` pode ficar vazio e é persistido como uma lista vazia.
+A interface inteira é em português do Brasil, inclusive estados vazios, erros, validações e rótulos acessíveis; código, rotas e valores internos seguem em inglês. A navegação principal expõe Início, Caixa, Avaliar vagas, Vagas, Adicionar vaga, Candidaturas, Perfis, Currículo, Empresas, Visão geral (rota `/insights`) e Configurações. A decisão de triagem `rejected` aparece como “Não tenho interesse”; “Recusada” é só a etapa de candidatura. No desktop o menu lateral pode ser recolhido; a escolha fica no cookie `rolepilot-sidebar`. `excludedSkills` pode ficar vazio e é persistido como uma lista vazia.
 
 Não há ocorrência de `fdprocessedid` no código-fonte. Um aviso de hidratação contendo esse atributo deve ser investigado sem extensões do navegador antes de atribuí-lo ao RolePilot; não há `suppressHydrationWarning` como paliativo.
+
+Interferência de extensão confirmada (2026-12-08): o aviso de hidratação no `<html>` com atributos `data-bry-content-script-bryweb*` vem da extensão de assinatura digital BRy (BRyWeb), que escreve no documento antes de o React hidratar. Em um perfil limpo do Chromium (Playwright, sem extensões), as 16 telas principais nos dois temas, em desktop e celular, não registram nenhum erro de console. Para testar localmente, use uma janela anônima ou restrinja o acesso da extensão a sites específicos.
 
 Job actions are independent per profile and job pair. `new` means no explicit decision; persisted decisions are `saved`, `ignored`, `applied`, and `rejected`. Manual transitions are allowed. The dashboard has isolated per-profile counters. Notes are edited on `/applications` (E4).
 

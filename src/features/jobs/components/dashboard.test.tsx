@@ -59,37 +59,37 @@ describe('Dashboard', () => {
     render(<Dashboard profiles={profiles} jobs={jobs} analyses={jobAnalyses} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Job intelligence for focused decisions.' }),
+      screen.getByRole('heading', { name: 'Inteligência de vagas para decisões focadas.' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Senior Frontend Engineer')).toBeInTheDocument();
-    expect(screen.getAllByText('Recommended')).toHaveLength(2);
-    expect(screen.getAllByText('Worth considering')).toHaveLength(2);
-    expect(screen.getAllByText('Skipped')).toHaveLength(4);
-    expect(screen.getByText('React and TypeScript core match')).toBeInTheDocument();
+    expect(screen.getAllByText('Recomendada')).toHaveLength(1);
+    expect(screen.getAllByText('Vale considerar')).toHaveLength(2);
+    expect(screen.getAllByText('Descartada')).toHaveLength(3);
+    expect(screen.getByText('Forte compatibilidade com React e TypeScript')).toBeInTheDocument();
   });
 
   it('updates job analyses and summary values when the profile changes', () => {
     render(<Dashboard profiles={profiles} jobs={jobs} analyses={jobAnalyses} />);
 
     expect(screen.getByText('94%')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Candidate profile'), {
+    fireEvent.change(screen.getByLabelText('Perfil de candidatura'), {
       target: { value: mockProfileIds.data },
     });
 
     expect(screen.getByText('96%')).toBeInTheDocument();
-    expect(screen.getByText('SQL and Python core match')).toBeInTheDocument();
-    expect(screen.getAllByText('Skipped')).toHaveLength(4);
+    expect(screen.getByText('Forte compatibilidade com SQL e Python')).toBeInTheDocument();
+    expect(screen.getAllByText('Descartada')).toHaveLength(3);
   });
 
   it('supports a single persisted profile and an empty profile list', () => {
     const { rerender } = render(
       <Dashboard profiles={[profiles[0]]} jobs={jobs} analyses={jobAnalyses} />,
     );
-    expect(screen.getByLabelText('Candidate profile')).toHaveValue(mockProfileIds.frontend);
+    expect(screen.getByLabelText('Perfil de candidatura')).toHaveValue(mockProfileIds.frontend);
 
     rerender(<Dashboard profiles={[]} jobs={jobs} analyses={jobAnalyses} />);
     expect(
-      screen.getByRole('heading', { name: 'Create your first candidate profile' }),
+      screen.getByRole('heading', { name: 'Crie seu primeiro perfil de candidatura' }),
     ).toBeInTheDocument();
   });
 
@@ -97,22 +97,22 @@ describe('Dashboard', () => {
     render(
       <Dashboard profiles={profiles} jobs={jobs} analyses={jobAnalyses} companies={companies} />,
     );
-    expect(screen.getByRole('heading', { name: 'Company monitoring' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Monitoramento de empresas' })).toBeInTheDocument();
     expect(
-      screen.getByText('Configuration only — job collection is not active yet.'),
+      screen.getByText('Apenas configuração: a coleta de vagas ainda não está ativa.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Monitored companies').parentElement).toHaveTextContent('2');
-    expect(screen.getByText('Monitoring enabled').parentElement).toHaveTextContent('1');
-    expect(screen.getByText('High priority').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('Empresas monitoradas').parentElement).toHaveTextContent('2');
+    expect(screen.getByText('Monitoramento ativo').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('Prioridade alta').parentElement).toHaveTextContent('1');
   });
 
   it('links to deterministic persisted-job evaluation', () => {
     render(<Dashboard profiles={profiles} jobs={jobs} analyses={jobAnalyses} />);
-    expect(screen.getByRole('link', { name: 'Evaluate collected jobs' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Avaliar vagas coletadas' })).toHaveAttribute(
       'href',
       '/jobs/evaluate',
     );
-    expect(screen.getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights');
+    expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('href', '/insights');
   });
 
   it('shows per-profile job-action counters, including zero, and switches them with the profile', () => {
@@ -127,12 +127,12 @@ describe('Dashboard', () => {
         }}
       />,
     );
-    expect(screen.getByText('Saved').parentElement).toHaveTextContent('3');
-    expect(screen.getByText('Ignored').parentElement).toHaveTextContent('0');
-    fireEvent.change(screen.getByLabelText('Candidate profile'), {
+    expect(screen.getByText('Salvas').parentElement).toHaveTextContent('3');
+    expect(screen.getByText('Ignoradas').parentElement).toHaveTextContent('0');
+    fireEvent.change(screen.getByLabelText('Perfil de candidatura'), {
       target: { value: mockProfileIds.data },
     });
-    expect(screen.getByText('Saved').parentElement).toHaveTextContent('0');
-    expect(screen.getByText('Rejected').parentElement).toHaveTextContent('4');
+    expect(screen.getByText('Salvas').parentElement).toHaveTextContent('0');
+    expect(screen.getByText('Não tenho interesse').parentElement).toHaveTextContent('4');
   });
 });

@@ -1,5 +1,5 @@
 export function targetCompanyDatabaseMessage(isDuplicate: boolean) {
   return isDuplicate
-    ? 'This provider and board identifier are already configured.'
-    : 'Target companies are unavailable right now. Please try again.';
+    ? 'Este provedor e identificador de painel já estão configurados.'
+    : 'As empresas monitoradas estão indisponíveis no momento. Tente novamente.';
 }

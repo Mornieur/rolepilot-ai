@@ -29,11 +29,11 @@ const formatTime = (value: string) =>
     timeZone,
   }).format(new Date(value));
 
-// Card is always dark (#0D1220), so focus rings and links use the light palette.
+// Card follows the theme (light surface or #0D1220): focus rings and links switch with it.
 const focusRing =
-  'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D1220]';
+  'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 dark:focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0D1220]';
 // A link styled like the primary Button (FeitozaUI has no link button); 44px tall for touch.
-const linkButton = `inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200 sm:w-auto ${focusRing}`;
+const linkButton = `inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-700 dark:bg-cyan-300 px-4 py-2 text-sm font-semibold text-white dark:text-slate-950 hover:bg-sky-800 dark:hover:bg-cyan-200 sm:w-auto ${focusRing}`;
 const actionButton = 'min-h-11 w-full sm:w-auto';
 const buttonRow = 'flex flex-col gap-2 sm:flex-row sm:flex-wrap';
 
@@ -136,7 +136,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
 
   return (
     <section aria-labelledby="telegram-heading" className="mt-8">
-      <Card className="p-5 text-slate-100 sm:p-6">
+      <Card className="p-5 text-slate-900 dark:text-slate-100 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2
@@ -147,7 +147,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
             >
               Telegram
             </h2>
-            <p className="mt-1 text-sm text-slate-300">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Receba no Telegram as novas vagas dos seus perfis.
             </p>
           </div>
@@ -168,7 +168,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
           </Alert>
         ) : (
           <div className="mt-4 grid gap-4">
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               Só vagas criadas depois do vínculo são enviadas.
             </p>
 
@@ -176,7 +176,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
               <div className="grid gap-3">
                 {link ? (
                   <>
-                    <p id="telegram-help" className="text-sm text-slate-300">
+                    <p id="telegram-help" className="text-sm text-slate-600 dark:text-slate-300">
                       Toque em Abrir Telegram e depois em Iniciar. É um passo só, e o RolePilot não
                       envia nada antes disso.
                     </p>
@@ -194,7 +194,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                         <span className="sr-only">(abre em nova aba)</span>
                       </a>
                     </div>
-                    <p id="telegram-expiry" className="text-sm text-slate-300">
+                    <p id="telegram-expiry" className="text-sm text-slate-600 dark:text-slate-300">
                       Este link vale por {TELEGRAM_LINK_TTL_MINUTES} minutos e funciona uma vez.
                       Gerar um novo cancela o anterior.{' '}
                       <span className="font-semibold">
@@ -203,7 +203,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                     </p>
                   </>
                 ) : (
-                  <p className="text-sm text-slate-300">
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
                     Se você já tocou em Iniciar no Telegram, toque em Já iniciei, atualizar.
                   </p>
                 )}
@@ -239,7 +239,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
             )}
 
             {status.linked && (
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 Você recebe aqui as vagas novas dos seus perfis.
               </p>
             )}

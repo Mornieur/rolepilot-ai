@@ -9,7 +9,7 @@ import { evaluateJob } from '@/features/job-evaluation/evaluate';
 
 export class JobInsightsDataError extends Error {
   constructor() {
-    super('Insights are unavailable right now. Please try again.');
+    super('A visão geral está indisponível no momento. Tente novamente.');
   }
 }
 export async function loadJobInsights(

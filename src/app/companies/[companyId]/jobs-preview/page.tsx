@@ -26,7 +26,7 @@ export default async function JobsPreviewPage({
             </Alert>
             <Link
               href="/companies"
-              className="mt-5 inline-block font-medium text-blue-700 underline underline-offset-4"
+              className="mt-5 inline-block font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4"
             >
               Voltar às empresas
             </Link>

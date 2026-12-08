@@ -5,5 +5,5 @@ export const jobDecisionLabels: Record<JobUserStatus, string> = {
   saved: 'Salva',
   applied: 'Candidatada',
   ignored: 'Ignorada',
-  rejected: 'Rejeitada',
+  rejected: 'Não tenho interesse',
 };

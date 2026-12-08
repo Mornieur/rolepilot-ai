@@ -8,28 +8,16 @@ import { expect, test, type Page } from '@playwright/test';
 export type KnownAxeIssue = { rule: string; target: RegExp; reason: string };
 
 /**
- * Pre-existing, app-wide findings (see docs/development/TESTING.md, "Acessibilidade"):
- * - FeitozaUI helper text uses `textMuted` #64748B on its dark `Surface` #0D1220 (3.92:1).
- */
-export const appWideKnownIssues: KnownAxeIssue[] = [
-  {
-    rule: 'color-contrast',
-    // Only the FeitozaUI field helpers already on the scanned screens; a new helper must be fixed.
-    target: /^#(resume-content|resume-confirmed|kit-questions|manual-job-[a-z-]+)-helper\b/,
-    reason: 'FeitozaUI helper text on Surface',
-  },
-];
-
-/**
- * WCAG 2.1 A/AA scan of the current page (or only of `scope`, a CSS selector, when the rest of
- * the page predates the change under test); fails on anything not listed as known.
+ * WCAG 2.1 A/AA scan of the current page (or only of `scope`, a CSS selector); fails on anything
+ * not listed as known. No app-wide exception remains: FeitozaUI follows the theme and its helper
+ * text meets AA (src/lib/feitoza-theme.ts).
  */
 export async function expectNoAxeViolations(
   page: Page,
   known: KnownAxeIssue[] = [],
   scope?: string,
 ) {
-  const allowed = [...appWideKnownIssues, ...known];
+  const allowed = known;
   let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
   if (scope) builder = builder.include(scope);
   const results = await builder.analyze();

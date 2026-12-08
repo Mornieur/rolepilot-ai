@@ -8,7 +8,7 @@ export const aiError = {
   profile: () => new AiJobAnalysisError('Perfil não encontrado.'),
   job: () => new AiJobAnalysisError('Vaga salva não encontrada.'),
   ineligible: () =>
-    new AiJobAnalysisError('A análise de IA está disponível apenas para vagas elegíveis.'),
+    new AiJobAnalysisError('A análise de IA está disponível apenas para vagas compatíveis.'),
   timeout: () => new AiJobAnalysisError('A análise de IA expirou. Tente novamente.'),
   rateLimit: () =>
     new AiJobAnalysisError(

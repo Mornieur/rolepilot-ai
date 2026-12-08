@@ -88,7 +88,8 @@ describe('TelegramLinkPanel', () => {
     expect(await screen.findByText('Vinculado desde 10/08/2026')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Abrir Telegram/ })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Telegram vinculado.');
-    expect(screen.getByRole('heading', { name: 'Telegram' })).toHaveFocus();
+    // Focus moves in a passive effect after the commit that renders the text.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Telegram' })).toHaveFocus());
   });
 
   it('offers the refresh after returning from Telegram without the link and answers visibly', async () => {

@@ -59,7 +59,7 @@ function JobCard({
                 saved: 'salva',
                 ignored: 'ignorada',
                 applied: 'candidatada',
-                rejected: 'rejeitada',
+                rejected: 'não tenho interesse',
               }[status]
             }
           </Badge>
