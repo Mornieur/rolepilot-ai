@@ -173,12 +173,13 @@ export async function markJobNotificationEventDelivered(
  */
 export async function markJobNotificationEventSkipped(
   event: Pick<JobNotificationEvent, 'id' | 'attemptCount'>,
+  errorClassification: JobNotificationErrorClassification | null = null,
 ): Promise<void> {
   const { data, error } = await getSupabaseServerClient()
     .from('job_notification_events')
     .update({
       status: 'skipped',
-      error_classification: null,
+      error_classification: errorClassification,
     })
     .eq('id', event.id)
     .eq('status', 'pending')

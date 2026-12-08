@@ -9,6 +9,7 @@ const deps = vi.hoisted(() => ({
   delivered: vi.fn(),
   skipped: vi.fn(),
   failed: vi.fn(),
+  recipient: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/job-notifications/server/job-notification-events', () => ({
@@ -17,6 +18,9 @@ vi.mock('@/features/job-notifications/server/job-notification-events', () => ({
   markJobNotificationEventDelivered: deps.delivered,
   markJobNotificationEventSkipped: deps.skipped,
   recordJobNotificationEventFailure: deps.failed,
+}));
+vi.mock('@/features/telegram-link/server/links', () => ({
+  resolveTelegramRecipient: deps.recipient,
 }));
 vi.mock('@/features/jobs/server/persisted-jobs', () => ({ getPersistedJobById: deps.job }));
 vi.mock('@/features/companies/server/target-companies', () => ({
@@ -42,7 +46,9 @@ const event = {
   deterministicScore: 80,
   priority: 'excellent',
   status: 'pending',
+  createdAt: '2026-12-10T10:00:00.000Z',
 };
+const linkedAt = '2026-12-09T10:00:00.000Z';
 const job = {
   id: 'job-1',
   isActive: true,
@@ -64,6 +70,7 @@ describe('deliverPendingNotifications', () => {
     deps.delivered.mockReset().mockResolvedValue(undefined);
     deps.skipped.mockReset().mockResolvedValue(undefined);
     deps.failed.mockReset().mockResolvedValue(undefined);
+    deps.recipient.mockReset().mockResolvedValue({ chatId: '555', linkedAt });
   });
   it('delivers one pending event and records it', async () => {
     await expect(deliverPendingNotifications()).resolves.toEqual({
@@ -200,5 +207,81 @@ describe('deliverPendingNotifications', () => {
       skipped: 1,
     });
     expect(deps.send).not.toHaveBeenCalled();
+  });
+
+  it('sends to the chat of the profile owner, never to a global chat', async () => {
+    process.env.TELEGRAM_CHAT_ID = 'global-chat';
+    await deliverPendingNotifications();
+    delete process.env.TELEGRAM_CHAT_ID;
+    expect(deps.recipient).toHaveBeenCalledWith('profile-1');
+    expect(deps.send).toHaveBeenCalledWith(expect.objectContaining({ chatId: '555' }));
+  });
+  it('routes events of different accounts and profiles to their own chats', async () => {
+    const chats: Record<string, { chatId: string; linkedAt: string }> = {
+      'profile-a1': { chatId: '111', linkedAt },
+      'profile-a2': { chatId: '111', linkedAt },
+      'profile-b1': { chatId: '222', linkedAt },
+    };
+    deps.recipient.mockImplementation(async (profileId: string) => chats[profileId] ?? null);
+    deps.list.mockResolvedValue(
+      ['profile-a1', 'profile-a2', 'profile-b1'].map((profileId, index) => ({
+        ...event,
+        id: `event-${profileId}`,
+        jobId: `job-${index}`,
+        profileId,
+      })),
+    );
+    deps.job.mockImplementation(async (jobId: string) => ({ ...job, id: jobId }));
+    await expect(deliverPendingNotifications()).resolves.toMatchObject({ delivered: 3 });
+    expect(deps.send.mock.calls.map(([message]) => message.chatId)).toEqual(['111', '111', '222']);
+  });
+  it('skips, without sending, a profile without an owner or an owner without a link', async () => {
+    deps.recipient.mockResolvedValue(null);
+    await expect(deliverPendingNotifications()).resolves.toEqual({
+      attempted: 0,
+      delivered: 0,
+      failed: 0,
+      skipped: 1,
+    });
+    expect(deps.skipped).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'event-1' }),
+      'recipient_not_linked',
+    );
+    expect(deps.send).not.toHaveBeenCalled();
+  });
+  it('does not deliver after the account unlinks between attempts', async () => {
+    deps.list.mockResolvedValue([{ ...event, attemptCount: 1 }]);
+    deps.recipient.mockResolvedValue(null);
+    await deliverPendingNotifications();
+    expect(deps.skipped).toHaveBeenCalledWith(expect.anything(), 'recipient_not_linked');
+    expect(deps.send).not.toHaveBeenCalled();
+  });
+  it('skips an event created before the current link', async () => {
+    deps.recipient.mockResolvedValue({ chatId: '555', linkedAt: '2026-12-11T00:00:00.000Z' });
+    await expect(deliverPendingNotifications()).resolves.toMatchObject({
+      skipped: 1,
+      delivered: 0,
+    });
+    expect(deps.skipped).toHaveBeenCalledWith(expect.anything(), 'created_before_link');
+    expect(deps.send).not.toHaveBeenCalled();
+  });
+  it('keeps a Telegram failure retryable for the same recipient', async () => {
+    deps.send.mockRejectedValueOnce(new Error('down'));
+    await deliverPendingNotifications();
+    expect(deps.failed).toHaveBeenCalledWith(expect.anything(), 'persistence_failure');
+    expect(deps.skipped).not.toHaveBeenCalled();
+    expect(deps.delivered).not.toHaveBeenCalled();
+  });
+  it('treats a failure resolving the recipient as retryable, not terminal', async () => {
+    deps.recipient.mockRejectedValueOnce(new Error('database unavailable'));
+    await expect(deliverPendingNotifications()).resolves.toMatchObject({ failed: 1, skipped: 0 });
+    expect(deps.skipped).not.toHaveBeenCalled();
+    expect(deps.send).not.toHaveBeenCalled();
+  });
+  it('still skips a closed job before resolving any recipient', async () => {
+    deps.job.mockResolvedValue({ ...job, isActive: false });
+    await deliverPendingNotifications();
+    expect(deps.skipped).toHaveBeenCalledWith(expect.objectContaining({ attemptCount: 1 }));
+    expect(deps.recipient).not.toHaveBeenCalled();
   });
 });
