@@ -4,6 +4,7 @@ import type { Database as GeneratedDatabase } from './database.generated';
 // older tables keep their reviewed hand-written rows.
 type GeneratedTables = GeneratedDatabase['public']['Tables'];
 export type CandidateResumeRow = GeneratedTables['candidate_resumes']['Row'];
+export type ApplicationKitRow = GeneratedTables['application_kits']['Row'];
 
 export type CandidateProfileRow = {
   id: string;
@@ -184,6 +185,18 @@ export type Database = {
         Update: GeneratedTables['candidate_resumes']['Update'];
         Relationships: [];
       };
+      application_kits: {
+        Row: ApplicationKitRow;
+        Insert: GeneratedTables['application_kits']['Insert'];
+        Update: GeneratedTables['application_kits']['Update'];
+        Relationships: [];
+      };
+      application_kit_locks: {
+        Row: GeneratedTables['application_kit_locks']['Row'];
+        Insert: GeneratedTables['application_kit_locks']['Insert'];
+        Update: GeneratedTables['application_kit_locks']['Update'];
+        Relationships: [];
+      };
       target_companies: {
         Row: TargetCompanyRow;
         Insert: Omit<TargetCompanyRow, 'id' | 'created_at' | 'updated_at'> & { id?: string };
@@ -301,6 +314,7 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      try_lock_application_kit: GeneratedDatabase['public']['Functions']['try_lock_application_kit'];
       acquire_collection_run: {
         Args: { p_trigger: string; p_stale_before: string };
         Returns: { run_id: string | null; acquired: boolean }[];

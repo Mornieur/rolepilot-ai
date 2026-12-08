@@ -48,6 +48,113 @@ export type Database = {
         };
         Relationships: [];
       };
+      application_kit_locks: {
+        Row: {
+          job_id: string;
+          locked_at: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          job_id: string;
+          locked_at?: string;
+          profile_id: string;
+        };
+        Update: {
+          job_id?: string;
+          locked_at?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'application_kit_locks_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'jobs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'application_kit_locks_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'candidate_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      application_kits: {
+        Row: {
+          created_at: string;
+          id: string;
+          input_tokens: number | null;
+          job_id: string;
+          kit: NonNullable<Json>;
+          latency_ms: number | null;
+          model: string;
+          output_tokens: number | null;
+          profile_id: string;
+          provider: string;
+          questions: NonNullable<Json>;
+          request_id: string;
+          resume_fingerprint: string;
+          resume_updated_at: string;
+          schema_version: string;
+          total_tokens: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          job_id: string;
+          kit: NonNullable<Json>;
+          latency_ms?: number | null;
+          model: string;
+          output_tokens?: number | null;
+          profile_id: string;
+          provider: string;
+          questions?: NonNullable<Json>;
+          request_id: string;
+          resume_fingerprint: string;
+          resume_updated_at: string;
+          schema_version: string;
+          total_tokens?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          job_id?: string;
+          kit?: NonNullable<Json>;
+          latency_ms?: number | null;
+          model?: string;
+          output_tokens?: number | null;
+          profile_id?: string;
+          provider?: string;
+          questions?: NonNullable<Json>;
+          request_id?: string;
+          resume_fingerprint?: string;
+          resume_updated_at?: string;
+          schema_version?: string;
+          total_tokens?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'application_kits_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'jobs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'application_kits_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'candidate_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       candidate_profiles: {
         Row: {
           accepted_seniorities: string[];
@@ -665,6 +772,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      try_lock_application_kit: {
+        Args: { p_job_id: string; p_profile_id: string; p_stale_seconds?: number };
+        Returns: string;
       };
     };
     Enums: {
