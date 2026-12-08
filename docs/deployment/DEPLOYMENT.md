@@ -98,63 +98,102 @@ em Configurações; o Telegram entrega as mensagens do bot em `POST /api/telegra
 mas passa a resolver o chat pelo dono do perfil. Webhook e `getUpdates` são mutuamente exclusivos
 no Telegram: não use `getUpdates` depois de registrar o webhook.
 
-### Ordem de implantação
+### Ordem de implantação (primeiro lançamento: só a conta da Maria)
 
 Nada abaixo é executado pelo repositório; cada passo remoto exige ação e autorização manual.
-O estado remoto das migrations não foi verificado (ver `docs/CURRENT_STATE.md`).
+Em 08/12/2026 o histórico remoto terminava em `202608180001` e produção servia `main` @ `3709f0e`
+(pré-E1): a primeira implantação leva E1–E5 juntas. Produção é a branch `main` (deploy automático
+da Vercel a cada push); promover = fast-forward de `main` até o SHA validado de `develop`.
+Este primeiro lançamento tem **uma única usuária (Maria, admin)**; contas adicionais ficam para
+depois e seguem o mesmo passo de vínculo.
 
-1. **Pausar o workflow agendado** (GitHub, Actions, "Scheduled job collection", Disable workflow).
-   Isso evita que o worker antigo ainda use o chat global entre a migration e o deploy.
-2. **Conferir o histórico remoto de migrations.** Com o projeto vinculado
-   (`npx supabase link --project-ref <ref>`), rode `npx supabase migration list`. Alternativa no
-   SQL Editor do Supabase:
-   `select version from supabase_migrations.schema_migrations order by version;`
-   Identifique quais das versões abaixo ainda faltam; a lista deve terminar, antes do E5, na última
-   migration já aplicada, e as pendentes devem ser exatamente um sufixo contíguo desta ordem:
-   `202612070001`, `202612080001`, `202612090001`, `202612100001`, `202612110001`.
-   Se houver lacuna, versão fora de ordem ou versão desconhecida, pare e investigue.
-3. **Aplicar as migrations pendentes em ordem** (`npx supabase db push` com o projeto vinculado,
-   somente com autorização explícita). A `202612110001_telegram_per_user.sql` cria vínculo, códigos
-   e updates processados, e converte os eventos `pending` existentes em
-   `skipped/created_before_link`. Rode `npx supabase migration list` de novo: as cinco versões
-   devem constar como aplicadas local e remotamente.
-4. **Configurar as envs na Vercel (Production)**, sem remover `TELEGRAM_CHAT_ID` ainda:
-   `TELEGRAM_BOT_TOKEN` (já existe), `TELEGRAM_BOT_USERNAME` (sem `@`) e `TELEGRAM_WEBHOOK_SECRET`.
-   `TELEGRAM_API_BASE_URL` serve só para testes locais (loopback) e é ignorada em produção: não a defina.
-5. **Gerar o segredo localmente**, de 1 a 256 caracteres em `[A-Za-z0-9_-]` (base64url usa só esse
-   alfabeto; 32 bytes geram 43 caracteres):
-   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
-   Cole o resultado apenas no campo da Vercel; não o salve em arquivo versionado nem em chat.
-6. **Deploy manual na Vercel** e anotar a URL HTTPS de produção. Confirme que
-   `POST /api/telegram/webhook` sem o header responde erro de autorização (não 2xx).
-7. **Registrar o webhook UMA vez**, com variáveis de shell para o token e o segredo não ficarem no
-   histórico. Em bash, desligue o histórico na sessão e leia sem eco:
+**Compatibilidade.** O código antigo usa só a service role e roda sem erro sobre o schema de cada
+migration (E1 mantém `provider='greenhouse'` válido; E4 só barra vaga manual de outro perfil, que
+não existe antes do código novo). O código novo **quebra** sem as migrations (`owner_profile_id`,
+`telegram_links` e RPCs inexistentes): aplique as migrations antes de promover `main`.
+
+**Evidências: não misture.** Registre cada uma separadamente:
+
+- _CI_: checks `quality` e `database-and-e2e` do SHA a promover (Telegram e Gemini simulados).
+- _Mensagem real_: a mensagem de teste do admin chegou ao Telegram da Maria.
+- _Coleta agendada_: uma execução com `event = schedule` concluída com sucesso **e** a linha em
+  `collection_runs` com `trigger = scheduled`. "Workflow ativo" não prova que o agendamento roda.
+
+1. **Confirmar o SHA verde.** O SHA de `develop` a promover tem os dois checks do CI em
+   `success`, e `main` é ancestral dele (fast-forward possível).
+2. **Envs na Vercel (Production).** O código antigo as ignora, então podem entrar antes. Incluir
+   `TELEGRAM_BOT_USERNAME` (sem `@`) e `TELEGRAM_WEBHOOK_SECRET`. Gere o segredo localmente, com
+   1 a 256 caracteres em `[A-Za-z0-9_-]`:
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+   Cole-o só no campo da Vercel. Confira a presença (não os valores) das demais da lista acima.
+   As `NEXT_PUBLIC_*` entram no build e precisam existir antes do deploy. Não defina
+   `TELEGRAM_API_BASE_URL` (só testes locais) e mantenha `TELEGRAM_CHAT_ID` por enquanto.
+3. **Pausar o workflow agendado.** GitHub, Actions, "Scheduled job collection", Disable workflow.
+   Faça isso fora do minuto :17 e sem execução em andamento. Ele fica pausado até o passo 9, pelo
+   motivo abaixo.
+   - Evento criado enquanto a Maria ainda não vinculou vira `skipped/recipient_not_linked`.
+   - Evento criado antes do vínculo vira `skipped/created_before_link`.
+   - Nenhum dos dois é reenviado.
+4. **Conferir o histórico remoto e aplicar as migrations.** Com o projeto vinculado, rode
+   `npx supabase migration list`. Alternativa no SQL Editor:
+   `select version from supabase_migrations.schema_migrations order by version;`.
+   - **Conferir.** As pendentes devem ser exatamente `202612070001`, `202612080001`,
+     `202612090001`, `202612100001` e `202612110001`, nessa ordem. Se houver lacuna, versão fora
+     de ordem ou versão desconhecida, pare.
+   - **Aplicar.** Rode `npx supabase db push`, somente com autorização explícita. Não use
+     `apply_migration` do MCP: ele grava outra versão e o histórico deixa de bater com os arquivos.
+     A `202612110001` converte os eventos `pending` existentes em `skipped/created_before_link`
+     (0 em 08/12/2026).
+   - **Conferir de novo.** `npx supabase migration list` deve mostrar as cinco aplicadas.
+5. **Promover `main` por fast-forward** até o SHA do passo 1 (merge commit ou squash geram outro
+   SHA). A Vercel publica automaticamente.
+   - Confirme o deployment de Production com esse SHA.
+   - `POST /api/telegram/webhook` sem o header deve responder **401**. Um 503 significa segredo
+     ausente.
+6. **Registrar o webhook uma vez.** Use variáveis sem histórico; o token aparece na URL da API.
    ```bash
    set +o history
    read -rs BOT_TOKEN; read -rs WEBHOOK_SECRET
    APP_URL="https://<dominio-de-producao>"
-   curl --silent --show-error --request POST "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook"      --data-urlencode "url=${APP_URL}/api/telegram/webhook"      --data-urlencode "secret_token=${WEBHOOK_SECRET}"      --data-urlencode 'allowed_updates=["message"]'      --data-urlencode "drop_pending_updates=true"
+   curl --silent "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"   # antes: pending_update_count
+   curl --silent --show-error --request POST "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook" \
+     --data-urlencode "url=${APP_URL}/api/telegram/webhook" \
+     --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
+     --data-urlencode 'allowed_updates=["message"]' \
+     --data-urlencode "drop_pending_updates=true"
+   curl --silent "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"
+   unset BOT_TOKEN WEBHOOK_SECRET; set -o history
    ```
-   (PowerShell: `$BOT_TOKEN = Read-Host -AsSecureString` e converta apenas em memória.) A URL deve
-   ser HTTPS em porta suportada pelo Telegram: 443, 80, 88 ou 8443 (a Vercel usa 443).
-   `drop_pending_updates=true` descarta mensagens acumuladas antes do registro.
-8. **Conferir com `getWebhookInfo`**:
-   `curl --silent "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"`. Esperado: `url`
-   igual ao endpoint, `pending_update_count` 0 e sem `last_error_message`. Depois,
-   `unset BOT_TOKEN WEBHOOK_SECRET; set -o history`.
-9. **Remover `TELEGRAM_CHAT_ID` da Vercel** (e redeploy se a Vercel exigir para aplicar a mudança).
-10. **Reativar o workflow agendado** e, se quiser, disparar um `workflow_dispatch`.
-11. **Smoke test:** cada pessoa faz o passo único de vínculo: em Configurações, toca em
-    "Vincular Telegram", depois em "Abrir Telegram" e, no Telegram, em "Iniciar". O bot responde
-    "Pronto!…" e, após "Já iniciei, atualizar", Configurações mostra "Vinculado desde {data}" (o
-    chat id nunca é exibido). Uma vaga nova elegível daquele perfil chega só ao chat do dono do
-    perfil; vagas anteriores ao vínculo não são enviadas.
+   - **Destino.** A URL é HTTPS na porta 443, suportada pelo Telegram (443, 80, 88 ou 8443).
+   - **O que é descartado.** `drop_pending_updates=true` descarta só mensagens enviadas ao bot nas
+     últimas 24 h e ainda não lidas. Nenhuma contém código de vínculo válido, porque os códigos só
+     existem a partir do código novo.
+   - **Esperado.** `url` igual ao endpoint, `pending_update_count` 0 e nenhum
+     `last_error_message`.
+   - Webhook e `getUpdates` são exclusivos: não use `getUpdates` depois disto.
+7. **Maria vincula o próprio Telegram.** O passo único:
+   - Em Configurações, "Vincular Telegram", depois "Abrir Telegram" e, no Telegram, "Iniciar".
+   - O bot responde "Pronto!…".
+   - Ao tocar em "Já iniciei, atualizar", Configurações mostra "Vinculado desde {data}". O chat id
+     nunca aparece.
+8. **Mensagem de teste autorizada.** Em `/insights/notifications`, envie uma vez a mensagem de
+   teste do admin. Ela vai para o chat da própria Maria. Registre-a como evidência _mensagem real_.
+9. **Reativar o workflow agendado.** Opcionalmente, dispare um `workflow_dispatch` (evidência
+   manual, não agendada). Depois, espere uma execução com `event = schedule` e confira:
+   - `collection_runs` com `trigger = scheduled`;
+   - o job `deliver-notifications` em `success`;
+   - uma vaga nova elegível chega ao chat da Maria; vagas anteriores ao vínculo não chegam.
+10. **Remover `TELEGRAM_CHAT_ID` da Vercel só depois de alguns dias estáveis.** O código novo não
+    a lê; mantê-la preserva o rollback para o código antigo.
 
 ### Rollback
 
 - Desfazer o webhook: `curl --silent "https://api.telegram.org/bot${BOT_TOKEN}/deleteWebhook"`
   (acrescente `?drop_pending_updates=true` se não quiser reprocessar mensagens). O bot deixa de
   chamar o app; vínculos já feitos permanecem no banco, mas novos vínculos não são concluídos.
+- O código anterior ao E1 (`3709f0e`) lança erro para qualquer vaga com `provider` diferente de
+  `greenhouse`. Depois da primeira vaga manual ou InHire/Lever, voltar a ele quebra `/jobs`, a coleta
+  e o worker: o caminho passa a ser correção para a frente.
 - Reverter o deploy para o commit anterior ao E5 reativa código que depende de `TELEGRAM_CHAT_ID`.
   Se a variável já tiver sido removida, o Telegram fica "missing" e nenhuma notificação é enviada
   (eventos ficam pendentes e, após 3 tentativas, falham). Recrie a variável com o chat global antes
@@ -165,9 +204,9 @@ O estado remoto das migrations não foi verificado (ver `docs/CURRENT_STATE.md`)
 
 ### Riscos
 
-- **Migration antes do código novo:** entre a migration (passo 3) e o deploy (passo 6), o worker
+- **Migration antes do código novo:** entre a migration (passo 4) e o deploy (passo 5), o worker
   antigo ainda usa o chat global e a conversão já marcou eventos antigos como `skipped`. Faça
-  passos 3 a 6 em sequência, com o workflow agendado pausado (passo 1), e reative-o só no passo 10.
+  os passos 4 e 5 em sequência, com o workflow agendado pausado (passo 3), e reative-o só no passo 9.
 - **Webhook antes do segredo na Vercel:** registrar o webhook sem `TELEGRAM_WEBHOOK_SECRET`
   configurado e implantado faz todas as chamadas serem rejeitadas; siga a ordem acima.
 - **Segredo divergente:** o `secret_token` do `setWebhook` deve ser idêntico à env; para rotacionar,
