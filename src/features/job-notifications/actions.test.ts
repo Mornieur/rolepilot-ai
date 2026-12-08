@@ -11,6 +11,7 @@ const deps = vi.hoisted(() => {
   return {
     user: vi.fn(),
     send: vi.fn(),
+    chat: vi.fn(),
     AuthenticationRequiredError,
     AuthorizationError,
     TelegramDeliveryError,
@@ -25,6 +26,9 @@ vi.mock('@/features/auth/server/auth', () => ({
     if (user.role !== 'admin') throw new deps.AuthorizationError();
   },
 }));
+vi.mock('@/features/telegram-link/server/links', () => ({
+  getLinkedTelegramChatId: deps.chat,
+}));
 vi.mock('@/features/job-notifications/telegram', () => ({
   TelegramDeliveryError: deps.TelegramDeliveryError,
   sendTelegramMessage: deps.send,
@@ -37,6 +41,7 @@ describe('sendTelegramTestAction', () => {
   beforeEach(async () => {
     deps.user.mockReset();
     deps.send.mockReset();
+    deps.chat.mockReset().mockResolvedValue('777');
     await resetTelegramTestCooldownForTests();
   });
   it('sends the fixed integration test only for an admin', async () => {
@@ -45,8 +50,9 @@ describe('sendTelegramTestAction', () => {
     await expect(sendTelegramTestAction(initialTelegramTestActionState)).resolves.toMatchObject({
       status: 'success',
     });
+    expect(deps.chat).toHaveBeenCalledWith('admin-1');
     expect(deps.send).toHaveBeenCalledWith(
-      expect.objectContaining({ text: expect.stringContaining('RolePilot AI') }),
+      expect.objectContaining({ chatId: '777', text: expect.stringContaining('RolePilot AI') }),
     );
     expect(JSON.stringify(deps.send.mock.calls)).not.toContain('TELEGRAM_BOT_TOKEN');
   });
@@ -82,5 +88,14 @@ describe('sendTelegramTestAction', () => {
       message: expect.stringContaining('Aguarde um minuto'),
     });
     expect(deps.send).toHaveBeenCalledOnce();
+  });
+  it('asks the admin to link their own Telegram when there is no link', async () => {
+    deps.user.mockResolvedValue({ id: 'admin-1', role: 'admin' });
+    deps.chat.mockResolvedValue(null);
+    await expect(sendTelegramTestAction(initialTelegramTestActionState)).resolves.toEqual({
+      status: 'error',
+      message: 'Vincule seu Telegram em Configurações.',
+    });
+    expect(deps.send).not.toHaveBeenCalled();
   });
 });

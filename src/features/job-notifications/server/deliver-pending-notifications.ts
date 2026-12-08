@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { resolveTelegramRecipient } from '@/features/telegram-link/server/links';
 import { getTargetCompanyById } from '@/features/companies/server/target-companies';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
 import { formatTelegramJobNotification } from '@/features/job-notifications/message';
@@ -17,6 +18,7 @@ export type NotificationDeliveryResult = {
   attempted: number;
   delivered: number;
   failed: number;
+  /** Includes closed jobs and events without a recipient (profile unowned/unlinked, or created before the link). */
   skipped: number;
 };
 
@@ -45,12 +47,26 @@ export async function deliverPendingNotifications(): Promise<NotificationDeliver
         continue;
       }
 
+      // The recipient is the chat linked by the profile owner; there is no global fallback.
+      const recipient = await resolveTelegramRecipient(claimed.profileId);
+      if (!recipient) {
+        await markJobNotificationEventSkipped(claimed, 'recipient_not_linked');
+        result.skipped += 1;
+        continue;
+      }
+      // An event created before the (re)link must not flood the new chat with old jobs.
+      if (Date.parse(claimed.createdAt) < Date.parse(recipient.linkedAt)) {
+        await markJobNotificationEventSkipped(claimed, 'created_before_link');
+        result.skipped += 1;
+        continue;
+      }
+
       result.attempted += 1;
       const company = job.targetCompanyId
         ? await getTargetCompanyById(job.targetCompanyId).catch(() => null)
         : null;
       await sendTelegramMessage({
-        chatId: process.env.TELEGRAM_CHAT_ID ?? '',
+        chatId: recipient.chatId,
         text: formatTelegramJobNotification(claimed, job, company),
       });
       await markJobNotificationEventDelivered(claimed);

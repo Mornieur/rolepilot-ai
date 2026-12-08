@@ -68,7 +68,7 @@ export async function loadNotificationDiagnostics(): Promise<NotificationDiagnos
   const jobsById = new Map(jobs.map((job) => [job.id, job]));
   const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
   return {
-    telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID),
+    telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
     counts: { pending, delivered, failed, skipped },
     lastEventCreatedAt,
     lastDeliveryAttemptAt,

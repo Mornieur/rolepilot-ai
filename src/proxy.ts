@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 export function proxy(request: NextRequest) {
   if (
     request.nextUrl.pathname === '/api/collection/scheduled' ||
-    request.nextUrl.pathname === '/api/notifications/deliver'
+    request.nextUrl.pathname === '/api/notifications/deliver' ||
+    request.nextUrl.pathname === '/api/telegram/webhook'
   )
     return NextResponse.next();
   if (
@@ -18,6 +19,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/collection/scheduled|api/notifications/deliver|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api/collection/scheduled|api/notifications/deliver|api/telegram/webhook|_next/static|_next/image|favicon.ico).*)',
   ],
 };

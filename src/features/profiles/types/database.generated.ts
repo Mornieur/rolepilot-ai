@@ -819,6 +819,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      telegram_link_codes: {
+        Row: {
+          code_hash: string;
+          consumed_at: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          invalidated_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          invalidated_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          invalidated_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      telegram_links: {
+        Row: {
+          chat_id: number;
+          linked_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chat_id: number;
+          linked_at?: string;
+          user_id: string;
+        };
+        Update: {
+          chat_id?: number;
+          linked_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      telegram_processed_updates: {
+        Row: {
+          processed_at: string;
+          update_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          processed_at?: string;
+          update_id: number;
+        };
+        Update: {
+          processed_at?: string;
+          update_id?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -843,6 +909,14 @@ export type Database = {
           outcome: string;
           stage: string;
         }[];
+      };
+      consume_telegram_link_code: {
+        Args: { p_chat_id: number; p_code_hash: string; p_update_id: number };
+        Returns: string;
+      };
+      create_telegram_link_code: {
+        Args: { p_code_hash: string; p_ttl_seconds?: number; p_user_id: string };
+        Returns: string;
       };
       is_app_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       persist_completed_opportunity_research_dossier: {
@@ -897,6 +971,7 @@ export type Database = {
           stage: string;
         }[];
       };
+      unlink_telegram: { Args: { p_user_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

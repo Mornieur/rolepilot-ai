@@ -7,6 +7,7 @@ import {
   requireCurrentUser,
 } from '@/features/auth/server/auth';
 import { TelegramDeliveryError, sendTelegramMessage } from '@/features/job-notifications/telegram';
+import { getLinkedTelegramChatId } from '@/features/telegram-link/server/links';
 import { canSendTelegramTest } from '@/features/job-notifications/server/telegram-test-cooldown';
 import type { TelegramTestActionState } from '@/features/job-notifications/telegram-test-action-state';
 
@@ -19,9 +20,12 @@ export async function sendTelegramTestAction(
   try {
     const user = await requireCurrentUser();
     requireAdmin(user);
+    // The test goes to the admin's own linked chat, never to anyone else's.
+    const chatId = await getLinkedTelegramChatId(user.id);
+    if (!chatId) return { status: 'error', message: 'Vincule seu Telegram em Configurações.' };
     if (!canSendTelegramTest(user.id))
       return { status: 'error', message: 'Aguarde um minuto antes de enviar outro teste.' };
-    await sendTelegramMessage({ chatId: process.env.TELEGRAM_CHAT_ID ?? '', text: testMessage });
+    await sendTelegramMessage({ chatId, text: testMessage });
     return { status: 'success', message: 'Mensagem de teste enviada ao Telegram.' };
   } catch (error) {
     if (error instanceof AuthenticationRequiredError)

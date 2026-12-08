@@ -11,6 +11,23 @@ export class TelegramDeliveryError extends Error {
   }
 }
 
+/**
+ * `TELEGRAM_API_BASE_URL` exists only for local tests (the E2E fake Telegram): it is honored solely
+ * for a loopback host and never in production builds.
+ */
+function apiBase() {
+  const raw = process.env.TELEGRAM_API_BASE_URL?.trim();
+  if (!raw || process.env.NODE_ENV === 'production') return telegramApiBase;
+  try {
+    const url = new URL(raw);
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+      ? url.origin
+      : telegramApiBase;
+  } catch {
+    return telegramApiBase;
+  }
+}
+
 export type TelegramMessage = { chatId: string; text: string };
 
 export async function sendTelegramMessage({ chatId, text }: TelegramMessage): Promise<void> {
@@ -20,7 +37,7 @@ export async function sendTelegramMessage({ chatId, text }: TelegramMessage): Pr
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${telegramApiBase}/bot${token}/sendMessage`, {
+    const response = await fetch(`${apiBase()}/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),

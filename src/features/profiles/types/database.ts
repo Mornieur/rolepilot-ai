@@ -6,6 +6,7 @@ type GeneratedTables = GeneratedDatabase['public']['Tables'];
 export type CandidateResumeRow = GeneratedTables['candidate_resumes']['Row'];
 export type ApplicationKitRow = GeneratedTables['application_kits']['Row'];
 export type JobApplicationRow = GeneratedTables['job_applications']['Row'];
+export type TelegramLinkRow = GeneratedTables['telegram_links']['Row'];
 export type JobApplicationEventRow = GeneratedTables['job_application_events']['Row'];
 
 export type CandidateProfileRow = {
@@ -162,6 +163,8 @@ export type JobNotificationEventRow = {
     | 'telegram_unavailable'
     | 'persistence_failure'
     | 'unknown'
+    | 'recipient_not_linked'
+    | 'created_before_link'
     | null;
   created_at: string;
 };
@@ -185,6 +188,12 @@ export type Database = {
         Row: CandidateResumeRow;
         Insert: GeneratedTables['candidate_resumes']['Insert'];
         Update: GeneratedTables['candidate_resumes']['Update'];
+        Relationships: [];
+      };
+      telegram_links: {
+        Row: TelegramLinkRow;
+        Insert: GeneratedTables['telegram_links']['Insert'];
+        Update: GeneratedTables['telegram_links']['Update'];
         Relationships: [];
       };
       application_kits: {
@@ -334,6 +343,9 @@ export type Database = {
       try_lock_application_kit: GeneratedDatabase['public']['Functions']['try_lock_application_kit'];
       change_job_application_stage: GeneratedDatabase['public']['Functions']['change_job_application_stage'];
       undo_job_application_stage: GeneratedDatabase['public']['Functions']['undo_job_application_stage'];
+      create_telegram_link_code: GeneratedDatabase['public']['Functions']['create_telegram_link_code'];
+      consume_telegram_link_code: GeneratedDatabase['public']['Functions']['consume_telegram_link_code'];
+      unlink_telegram: GeneratedDatabase['public']['Functions']['unlink_telegram'];
       acquire_collection_run: {
         Args: { p_trigger: string; p_stale_before: string };
         Returns: { run_id: string | null; acquired: boolean }[];

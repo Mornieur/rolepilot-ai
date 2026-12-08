@@ -15,6 +15,8 @@ export const jobNotificationErrorClassifications = [
   'telegram_unavailable',
   'persistence_failure',
   'unknown',
+  'recipient_not_linked',
+  'created_before_link',
 ] as const;
 export type JobNotificationErrorClassification =
   (typeof jobNotificationErrorClassifications)[number];

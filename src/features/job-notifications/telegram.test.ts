@@ -7,11 +7,15 @@ describe('Telegram adapter', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
     process.env.TELEGRAM_BOT_TOKEN = 'test-token';
-    process.env.TELEGRAM_CHAT_ID = '123';
+    delete process.env.TELEGRAM_API_BASE_URL;
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    delete process.env.TELEGRAM_API_BASE_URL;
+  });
   it('sends the configured chat id to the Bot API without leaking the token in assertions', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
     await sendTelegramMessage({ chatId: '123', text: 'Olá <b>não é HTML</b>' });
@@ -53,5 +57,18 @@ describe('Telegram adapter', () => {
     await expect(sendTelegramMessage({ chatId: '123', text: 'x' })).rejects.toMatchObject({
       classification: 'configuration',
     });
+  });
+  it('honors TELEGRAM_API_BASE_URL only for a loopback host outside production', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+    process.env.TELEGRAM_API_BASE_URL = 'http://127.0.0.1:4555';
+    await sendTelegramMessage({ chatId: '1', text: 'x' });
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/^http:\/\/127\.0\.0\.1:4555\/bot/);
+    process.env.TELEGRAM_API_BASE_URL = 'https://evil.example';
+    await sendTelegramMessage({ chatId: '1', text: 'x' });
+    expect(String(fetchMock.mock.calls[1][0])).toMatch(/^https:\/\/api\.telegram\.org\/bot/);
+    process.env.TELEGRAM_API_BASE_URL = 'http://127.0.0.1:4555';
+    vi.stubEnv('NODE_ENV', 'production');
+    await sendTelegramMessage({ chatId: '1', text: 'x' });
+    expect(String(fetchMock.mock.calls[2][0])).toMatch(/^https:\/\/api\.telegram\.org\/bot/);
   });
 });

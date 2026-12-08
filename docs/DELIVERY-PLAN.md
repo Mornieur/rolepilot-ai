@@ -182,7 +182,7 @@ Prioridades definidas pela usuária em 2026-12-07. Cada frente é uma fatia pró
 
 ## E4 · Acompanhamento de candidaturas (P1)
 
-- **Estado:** implementada na branch `feat/e4-application-tracking` (PR para revisão). Triagem e candidatura separadas, histórico só de acréscimo e correção por desfazer (ADR-009). A política `job_user_statuses_owned` passou a exigir vaga visível ao perfil.
+- **Estado:** entregue na `develop` (PR #43). Triagem e candidatura separadas, histórico só de acréscimo e correção por desfazer (ADR-009). A política `job_user_statuses_owned` passou a exigir vaga visível ao perfil.
 
 - **Objetivo:** registrar e acompanhar cada candidatura.
 - **Itens:**
@@ -196,6 +196,8 @@ Prioridades definidas pela usuária em 2026-12-07. Cada frente é uma fatia pró
 - **Complexidade:** baixa/média.
 
 ## E5 · Notificações por pessoa (P1)
+
+- **Estado:** implementada na branch `feat/e5-telegram-per-user` (PR para revisão). Vínculo em Configurações por deep link de uso único e webhook com segredo; roteamento pelo dono do perfil sem chat global (ADR-010). Digest diário continua fora.
 
 - **Objetivo:** cada usuário recebe apenas as vagas dos próprios perfis.
 - **Itens:**

@@ -113,6 +113,37 @@
     - concorrência real entre duas conexões não é testada; o pgTAP é sequencial e a trava `FOR UPDATE` é padrão;
     - o tema escuro pisca no primeiro carregamento, problema anterior à E4; um script antes da pintura exigiria `suppressHydrationWarning`, que o projeto proíbe;
     - contraste da página de oportunidade, anterior à E3.
+- **E5 — Telegram por usuário (2026-12-08, branch `feat/e5-telegram-per-user`, sobre `b5ce6b6`; PR pendente de revisão):**
+  - A E4 entrou na `develop` pela PR #43 (`b5ce6b6`).
+  - `/settings` ("Configurações", grupo "Conta" do menu):
+    - estados "Não vinculado" e "Vinculado desde {data}";
+    - "Vincular Telegram" gera um deep link `https://t.me/<bot>?start=<código>`; o código tem 43 caracteres base64url, uso único e validade de 10 minutos, e só o hash sha256 fica guardado;
+    - "Já iniciei, atualizar", sem polling, e "Desvincular" com confirmação.
+    - O chat id nunca aparece.
+  - Webhook `POST /api/telegram/webhook`:
+    - confere `X-Telegram-Bot-Api-Secret-Token` antes de ler o corpo;
+    - aceita só chat privado e responde no corpo (`sendMessage`).
+    - O consumo do código é atômico no banco, com updates duplicados ignorados, e recusa o mesmo chat em outra conta.
+  - O worker resolve, a cada tentativa, o chat do dono do perfil (ADR-010). Não há chat global nem fallback: `TELEGRAM_CHAT_ID` saiu do código. Os casos especiais:
+    - sem vínculo: `skipped/recipient_not_linked`;
+    - evento anterior ao vínculo atual: `skipped/created_before_link`;
+    - na migration, os pendentes viram `skipped/created_before_link`, e os entregues são preservados.
+  - Admin que vê outro perfil não recebe por ele. O teste de mensagem do admin vai ao chat vinculado do próprio admin.
+  - **Migration `202612110001_telegram_per_user.sql`** (vínculos, códigos, updates processados, funções só para service role): aplicada só na stack local. **Não aplicada no remoto.**
+  - Ordem de implantação no remoto (estado remoto não verificado): `202612070001` → `202612080001` → `202612090001` → `202612100001` → `202612110001`. Passo a passo em `docs/deployment/DEPLOYMENT.md`:
+    - envs `TELEGRAM_BOT_USERNAME` e `TELEGRAM_WEBHOOK_SECRET`;
+    - `setWebhook` uma vez;
+    - remover `TELEGRAM_CHAT_ID` depois do deploy.
+  - Validação:
+    - format (exceto o `.claude/settings.local.json` local), 578/578 testes em 98 arquivos, typecheck, lint, build (22 rotas) e diff-check;
+    - pgTAP 160, upgrade PASS (pré-E1, pré-E4, pré-E5) e tipos sem drift;
+    - Playwright 14/14, com Telegram falso local e axe em Configurações.
+  - `npm audit`: 19 alertas, sem mudança.
+  - Garantia de entrega: continua "pelo menos uma vez". Quem desvincula entre a resolução do chat e o envio ainda pode receber aquela mensagem, uma janela de milissegundos.
+  - Pendências:
+    - um chat que bloqueou o bot vira `failed` após 3 tentativas, sem aviso na tela;
+    - não há teste de concorrência com duas conexões reais;
+    - digest diário fica para depois.
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository
@@ -152,7 +183,7 @@ The scheduler workflow supports `workflow_dispatch` and uses only the repository
 
 ## Migrations
 
-`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1), `202612080001_candidate_resumes.sql` (E2), and `202612090001_application_kits.sql` (E3), and `202612100001_application_tracking.sql` (E4). The last four are local only; their remote state is not verified.
+`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1), `202612080001_candidate_resumes.sql` (E2), and `202612090001_application_kits.sql` (E3), and `202612100001_application_tracking.sql` (E4), and `202612110001_telegram_per_user.sql` (E5). The last five are local only; their remote state is not verified.
 
 ## Notification foundation
 
