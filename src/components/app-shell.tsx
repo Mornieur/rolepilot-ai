@@ -45,6 +45,7 @@ export function AppShell({
           >
             <Link href="/">Início</Link>
             <Link href="/profiles">Perfis</Link>
+            <Link href="/profiles/resume">Currículo</Link>
             <Link href="/companies">Empresas</Link>
             <Link href="/jobs">Vagas</Link>
             <Link href="/inbox">Caixa</Link>
