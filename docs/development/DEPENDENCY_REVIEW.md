@@ -1,6 +1,66 @@
 # Revisão de dependências (2026-12-07)
 
-Baseada no código, no `package.json` e no `package-lock.json` da `develop` em `fb51bf3`. Nesta rodada só entraram `@playwright/test` e a Supabase CLI (`supabase`), ambas como devDependencies de teste.
+## Adoção (branch `feat/e2-resume-and-libraries`)
+
+Ambiente conferido: Next 16.5.1, React 19.2.4, Node 22.20, Vitest 4.1.10, Zod 4.4.3, Playwright 1.x. Todas as licenças são MIT, exceto `@axe-core/playwright` (MPL-2.0, só em desenvolvimento). Nenhum serviço pago.
+
+| Pacote                        | Tipo | Onde é usado                                                                                                          | Compatibilidade conferida                                                                       |
+| ----------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `msw` 3.0.9                   | dev  | `src/test/msw/` (servidor, fixtures e handlers compartilhados); testes HTTP de Greenhouse e InHire                    | Node >= 22.12; API v3 (`onUnhandledFrame`); ambiente `node` do Vitest                           |
+| `@axe-core/playwright` 4.14.1 | dev  | `e2e/support/axe.ts`; varreduras em `/jobs/manual` e `/profiles/resume`                                               | Node >= 22.12; WCAG 2.1 A/AA                                                                    |
+| `react-hook-form` 7.93.0      | prod | `src/features/resume/components/resume-editor.tsx` (só nesta tela; os outros formulários seguem com `useActionState`) | React 19                                                                                        |
+| `@hookform/resolvers` 7.0.12  | prod | `zodResolver(resumeFormSchema)` no editor; o mesmo schema é revalidado na Server Action                               | Zod 4                                                                                           |
+| `unpdf` 3.0.0                 | prod | `src/features/resume/pdf/extract-text.ts`, importado com `import()` só quando a pessoa escolhe um arquivo             | pdf.js empacotado, sem worker; peers opcionais (`pdfjs-dist`, `@napi-rs/canvas`) não instalados |
+| `@react-pdf/renderer` 4.9.2   | prod | `src/features/resume/pdf/resume-pdf.tsx`, importado com `import()` só ao clicar em "Baixar PDF"                       | React 19                                                                                        |
+
+Sem pacote novo:
+
+- `z.toJSONSchema` (Zod 4) agora gera o `responseJsonSchema` da análise de vaga (`ai-job-analysis/schema.ts`). Ver "Contrato do Gemini" abaixo.
+- Tipos gerados do Supabase (`npm run db:types` → `src/features/profiles/types/database.generated.ts`) adotados para a tabela nova `candidate_resumes`. O resto de `database.ts` continua manual. O CI falha se o arquivo gerado divergir das migrations.
+
+### Extrator de PDF: `unpdf` em vez de `pdfjs-dist`
+
+| Critério                       | `pdfjs-dist` 6.5                                        | `unpdf` 3.0 (escolhido)                                                   |
+| ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Tamanho desempacotado          | cerca de 36 MB                                          | 2,5 MB                                                                    |
+| Configuração no Next/Turbopack | exige `GlobalWorkerOptions.workerSrc` e servir o worker | nenhuma (pdf.js sem worker)                                               |
+| Dependência nativa             | `@napi-rs/canvas` opcional                              | nenhuma                                                                   |
+| API                            | `getDocument` + `getTextContent` por página             | `getDocumentProxy` + `extractText`                                        |
+| Custo                          | parsing pode ir para um worker                          | parsing na thread principal (mitigado: 5 MB, 20 páginas, timeout de 20 s) |
+
+O README do `unpdf` cita Node 24+. No uso real (navegador) isso não se aplica; nos testes de Vitest e Playwright em Node 22.20 a extração funcionou. O pdf.js empacotado não tem caminho com `eval`, então não existe `isEvalSupported` para desligar.
+
+### Tamanho e carga sob demanda (build de produção)
+
+| Pedaço                                                 | Bruto   | gzip   |
+| ------------------------------------------------------ | ------- | ------ |
+| Chunk do `unpdf` (pdf.js)                              | 1,37 MB | 422 KB |
+| Chunk do `@react-pdf/renderer` (pdfkit, yoga, fontkit) | 1,22 MB | 437 KB |
+| JS de cliente inicial de `/profiles/resume`            | 232 KB  | 69 KB  |
+| JS de cliente inicial de `/jobs/manual` (referência)   | 190 KB  | 54 KB  |
+
+Nenhum dos dois chunks de PDF aparece no manifesto de cliente da rota. O E2E confirma no navegador: antes de importar ou exportar, nenhum script baixado contém código do pdf.js ou do pdfkit; depois de cada ação, o chunk correspondente é baixado. Os cerca de 15 KB gzip a mais na rota vêm do React Hook Form, do resolver e do editor.
+
+### Contrato do Gemini (`z.toJSONSchema`)
+
+- O JSON Schema escrito à mão foi congelado em `src/features/ai-job-analysis/__fixtures__/gemini-response-schema.v1.json`.
+- `z.toJSONSchema(aiJobAnalysisSchema, { io: 'output' })` produz exatamente esse objeto, mais a chave `$schema`, que é removida. O teste `json-schema-contract.test.ts` passou primeiro contra o schema manual e depois contra o derivado.
+- O teste também garante que só aparecem palavras-chave que o contrato v1 já usava (e que o canário aceitou): `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `minLength`, `maxLength`, `maxItems`, `minimum`, `maximum`.
+- A validação em runtime continua sendo o Zod, sem mudança.
+- Diferença conhecida e anterior à migração: o modelo recebe `additionalProperties: false`, mas o Zod remove chaves extras em vez de rejeitar a resposta. O teste registra esse comportamento.
+- Não migrado: o contrato do dossiê (`opportunity-intelligence/schema.ts`). Ele tem derivados por provider e não foi comparado nesta rodada. Fica no formato manual.
+
+### Limitações conhecidas
+
+- PDF escaneado não é lido (sem OCR). A mensagem mantém a opção de colar o texto.
+- Caracteres fora do WinAnsi (emoji, CJK, alguns símbolos) viram `?` no PDF exportado, porque a fonte é a Helvetica padrão. Acentos do português e setas/✓ comuns são preservados ou trocados por equivalentes.
+- O PDF exportado é texto simples formatado (títulos com `# `, itens com `- `). O kit adaptado, a carta e as respostas continuam na E3.
+
+## Avaliação anterior (contexto)
+
+A tabela abaixo é a avaliação feita antes da adoção, mantida como histórico. As recomendações de "reavaliar" ou "não adotar" foram revistas pela decisão desta rodada.
+
+Baseada no código, no `package.json` e no `package-lock.json` da `develop` em `fb51bf3`. Naquela rodada só entraram `@playwright/test` e a Supabase CLI (`supabase`), ambas como devDependencies de teste.
 
 | Candidata                                                                                                 | Problema observado                                                                                                                                                                                                                              | Onde aparece                                                                                                                                  | O que já temos                                                                           | Pacote ou abordagem                                                                   | Recomendação                                                                                                                               |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

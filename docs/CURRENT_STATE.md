@@ -40,6 +40,22 @@
   - Achado: a política `job_user_statuses_owned` não restringe a decisão à vaga visível; correção pendente em migration própria.
   - Os tipos manuais do banco não divergem dos gerados. Investigação de dependências em `docs/development/DEPENDENCY_REVIEW.md`.
   - `npm audit`: 19 alertas, sem mudança com as novas devDependencies. As correções diretas cabem nos ranges atuais: `zod` 4.6.6, `vitest` 4.1.12 e `styled-components` 6.4.0. Ficam para uma PR própria.
+- **Rodada de bibliotecas + currículo-base v1 (2026-12-07, branch `feat/e2-resume-and-libraries`, sobre `672dc5d`; PR pendente de revisão):**
+  - Pacotes adotados, todos com uso real: `msw`, `@axe-core/playwright`, `react-hook-form`, `@hookform/resolvers`, `unpdf` (escolhido no lugar de `pdfjs-dist`) e `@react-pdf/renderer`. Detalhes, tamanhos e limitações em `docs/development/DEPENDENCY_REVIEW.md`.
+  - Currículo-base em `/profiles/resume`:
+    - A pessoa cola o texto ou importa um PDF com texto selecionável. A leitura acontece no navegador, sem upload e sem guardar o arquivo.
+    - A prévia é editável, e nada é salvo sem confirmação explícita. O servidor revalida tudo e confere se o perfil pertence à conta.
+    - O botão "Baixar PDF" gera o arquivo a partir da última versão salva.
+  - **Migration `202612080001_candidate_resumes.sql`** (tabela com RLS por dono do perfil ou admin): aplicada só na stack local e coberta por pgTAP. **Não aplicada no remoto.** O código desta branch exige essa migration antes do deploy.
+  - `z.toJSONSchema` agora gera o contrato de análise de vaga do Gemini, com equivalência ao v1 provada por fixture. O contrato do dossiê continua manual.
+  - Tipos gerados do Supabase foram adotados para a tabela nova, e o CI verifica se divergem.
+  - Validação:
+    - format (exceto o `.claude/settings.local.json` local), 437/437 testes em 88 arquivos, typecheck, lint, build (19 rotas) e diff-check;
+    - pgTAP 53 (1 `todo`), upgrade 5/5 e Playwright 5/5 com axe.
+  - `npm audit`: 19 alertas, sem mudança.
+  - Pendências registradas:
+    - contraste do `Surface` do FeitozaUI no tema claro e o rótulo do botão de tema (problemas anteriores, listados em `TESTING.md`);
+    - a política `job_user_statuses_owned` (`todo`).
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository
