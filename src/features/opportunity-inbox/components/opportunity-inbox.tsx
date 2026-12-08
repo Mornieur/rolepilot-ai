@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { startTransition, useMemo, useState } from 'react';
+import { startTransition, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
+import { ExternalTextLink, TextLink } from '@/components/text-link';
 import { saveJobStatusAction } from '@/features/job-actions/actions';
 import { initialJobStatusActionState } from '@/features/job-actions/action-state';
 import { inboxWarnings, whyMatches } from '@/features/opportunity-inbox/inbox';
@@ -23,11 +23,29 @@ const decisionLabels = {
 } as const;
 const workModelLabels = { remote: 'Remoto', hybrid: 'Híbrido', 'on-site': 'Presencial' } as const;
 
+type StatusFilter = 'actionable' | 'all' | JobUserStatus;
+const defaultFilters = { status: 'actionable' as StatusFilter, priority: 'all', company: 'all' };
+
+/** Empty message when only the status filter is narrowing the list. */
+const statusEmptyTitles: Record<StatusFilter, string> = {
+  actionable: 'Nenhuma oportunidade sem decisão ou salva no momento.',
+  new: 'Nenhuma oportunidade sem decisão no momento.',
+  saved: 'Você ainda não salvou oportunidades.',
+  applied: 'Nenhuma oportunidade marcada como Candidatei.',
+  ignored: 'Nenhuma oportunidade ignorada.',
+  rejected: 'Nenhuma oportunidade rejeitada.',
+  all: 'Nenhuma oportunidade compatível no momento.',
+};
+
 function relativeDate(value: string) {
   const hours = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 3_600_000));
   if (hours < 1) return 'descoberta há menos de uma hora';
   if (hours < 24) return `descoberta há ${hours}h`;
   return `descoberta em ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value))}`;
+}
+
+function countLabel(count: number) {
+  return count === 1 ? '1 oportunidade compatível' : `${count} oportunidades compatíveis`;
 }
 
 function OpportunityActions({
@@ -38,7 +56,9 @@ function OpportunityActions({
   onDecision: (status: JobUserStatus) => void;
 }) {
   const [pending, setPending] = useState<JobUserStatus | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
+    null,
+  );
   const actions: { status: Exclude<JobUserStatus, 'new'>; label: string }[] = [
     { status: 'saved', label: 'Salvar' },
     { status: 'applied', label: 'Candidatada' },
@@ -47,7 +67,7 @@ function OpportunityActions({
   ];
   function submit(status: Exclude<JobUserStatus, 'new'>) {
     setPending(status);
-    setMessage(null);
+    setFeedback(null);
     const formData = new FormData();
     formData.set('profileId', opportunity.profileId);
     formData.set('jobId', opportunity.job.id);
@@ -55,7 +75,13 @@ function OpportunityActions({
     startTransition(async () => {
       const result = await saveJobStatusAction(initialJobStatusActionState, formData);
       setPending(null);
-      setMessage(result.message ?? null);
+      setFeedback(
+        result.status === 'error'
+          ? { tone: 'error', text: result.message ?? 'Não foi possível salvar. Tente novamente.' }
+          : result.message
+            ? { tone: 'success', text: result.message }
+            : null,
+      );
       if (
         result.status === 'success' &&
         result.current &&
@@ -80,19 +106,21 @@ function OpportunityActions({
           </Button>
         ))}
       </div>
-      {message && (
+      {feedback?.tone === 'success' && (
         <p className="mt-2 text-sm" role="status">
-          {message}
+          {feedback.text}
+        </p>
+      )}
+      {feedback?.tone === 'error' && (
+        <p className="mt-2 text-sm font-medium text-(--fz-feedback-danger)" role="alert">
+          {feedback.text}
         </p>
       )}
       {opportunity.decision === 'applied' && (
         <p className="mt-2 text-sm">
-          <Link
-            href={`/applications?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
-          >
+          <TextLink href={`/applications?profileId=${encodeURIComponent(opportunity.profileId)}`}>
             Ver em Candidaturas
-          </Link>
+          </TextLink>
         </p>
       )}
     </div>
@@ -163,21 +191,13 @@ function OpportunityCard({
           </section>
         )}
         <OpportunityActions opportunity={opportunity} onDecision={onDecision} />
-        <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
-          <Link
+        <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <TextLink
             href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
           >
             Ver oportunidade
-          </Link>
-          <a
-            href={opportunity.job.originalUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
-          >
-            Abrir fonte <span className="sr-only">(abre em nova aba)</span>
-          </a>
+          </TextLink>
+          <ExternalTextLink href={opportunity.job.originalUrl}>Abrir fonte</ExternalTextLink>
         </div>
       </Card>
     </article>
@@ -194,9 +214,10 @@ export function OpportunityInbox({
   summary: InboxSummary;
 }) {
   const [opportunities, setOpportunities] = useState(initialOpportunities);
-  const [status, setStatus] = useState('actionable');
+  const [status, setStatus] = useState<StatusFilter>(defaultFilters.status);
   const [priority, setPriority] = useState<'all' | OpportunityPriority>('all');
-  const [company, setCompany] = useState('all');
+  const [company, setCompany] = useState(defaultFilters.company);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const companies = [
     ...new Set(opportunities.map((opportunity) => opportunity.companyName)),
   ].sort();
@@ -212,6 +233,12 @@ export function OpportunityInbox({
       ),
     [company, opportunities, priority, status],
   );
+  const filtersChanged =
+    status !== defaultFilters.status ||
+    priority !== defaultFilters.priority ||
+    company !== defaultFilters.company;
+  const hidden = opportunities.length - visible.length;
+
   function decisionChanged(jobId: string, decision: JobUserStatus) {
     setOpportunities((current) =>
       current.map((opportunity) =>
@@ -219,14 +246,50 @@ export function OpportunityInbox({
       ),
     );
   }
-  const empty =
-    status === 'saved'
-      ? 'Você ainda não salvou oportunidades.'
-      : status === 'new'
-        ? 'Nenhuma oportunidade sem decisão no momento.'
-        : status === 'actionable'
-          ? 'Nenhuma oportunidade sem decisão ou salva no momento.'
-          : 'Nenhuma oportunidade compatível no momento.';
+  /** Back to the default view; focus moves to the list so keyboard users are not left on <body>. */
+  function clearFilters() {
+    setStatus(defaultFilters.status);
+    setPriority('all');
+    setCompany(defaultFilters.company);
+    headingRef.current?.focus();
+  }
+
+  const clearButton = (
+    <Button type="button" variant="secondary" onClick={clearFilters}>
+      Limpar filtros
+    </Button>
+  );
+  let emptyState;
+  if (opportunities.length === 0)
+    emptyState = (
+      <EmptyState
+        className="mt-4"
+        title="Nenhuma oportunidade compatível no momento."
+        description="Quando uma vaga coletada combinar com este perfil, ela aparece aqui."
+        action={<TextLink href="/jobs/evaluate">Avaliar vagas</TextLink>}
+      />
+    );
+  else if (visible.length === 0)
+    emptyState = (
+      <EmptyState
+        className="mt-4"
+        title={
+          priority === 'all' && company === 'all'
+            ? statusEmptyTitles[status]
+            : 'Nenhuma oportunidade com estes filtros.'
+        }
+        description={`${countLabel(hidden)} fora destes filtros.`}
+        action={filtersChanged ? clearButton : undefined}
+        secondaryAction={
+          filtersChanged ? undefined : (
+            <Button type="button" variant="secondary" onClick={() => setStatus('all')}>
+              Ver todas compatíveis
+            </Button>
+          )
+        }
+      />
+    );
+
   return (
     <section className="mt-6" aria-labelledby="inbox-heading">
       <div
@@ -251,7 +314,7 @@ export function OpportunityInbox({
           <Select
             label="Status"
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => setStatus(event.target.value as StatusFilter)}
             fullWidth
           >
             <option value="actionable">Sem decisão e salvas</option>
@@ -287,12 +350,22 @@ export function OpportunityInbox({
             ))}
           </Select>
         </div>
+        {filtersChanged && visible.length > 0 && <div className="mt-3">{clearButton}</div>}
       </Surface>
-      <h2 id="inbox-heading" className="mt-8 text-xl font-semibold">
+      <h2
+        id="inbox-heading"
+        ref={headingRef}
+        tabIndex={-1}
+        className="mt-8 rounded-sm text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--fz-action-primary)"
+      >
         Oportunidades para revisar
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
         Ordenadas por prioridade e, dentro de cada grupo, por descoberta mais recente.
+      </p>
+      <p className="mt-1 text-sm font-medium" aria-live="polite">
+        {opportunities.length > 0 &&
+          `Mostrando ${visible.length} de ${countLabel(opportunities.length)}.`}
       </p>
       {visible.length ? (
         <div className="mt-4 space-y-4">
@@ -305,7 +378,7 @@ export function OpportunityInbox({
           ))}
         </div>
       ) : (
-        <EmptyState className="mt-4" title={empty} />
+        emptyState
       )}
       <input type="hidden" value={profileId} readOnly aria-hidden="true" />
     </section>

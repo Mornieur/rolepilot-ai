@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { Alert, EmptyState, Surface } from '@/components/feitoza-ui';
+import { TextLink } from '@/components/text-link';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { selectAccessibleProfile } from '@/features/auth/policy';
 import { requirePageUser } from '@/features/auth/server/auth';
@@ -48,12 +48,9 @@ export default async function InboxPage({
           title="Caixa de oportunidades"
           description="Vagas atuais e compatíveis que merecem sua atenção agora."
           actions={
-            <Link
-              href="/jobs/evaluate"
-              className="text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
-            >
+            <TextLink href="/jobs/evaluate" className="text-sm">
               Avaliar vagas
-            </Link>
+            </TextLink>
           }
         />
         {profiles.profiles.length ? (

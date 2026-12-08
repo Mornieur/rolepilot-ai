@@ -105,15 +105,104 @@ describe('OpportunityInbox interactivity', () => {
     expect(screen.queryByText('Senior Frontend Engineer one')).not.toBeInTheDocument();
     expect(screen.getByText('Senior Frontend Engineer two')).toBeInTheDocument();
 
+    // A saved opportunity exists (at Beta), so the message must not claim none was saved.
     fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 'Acme' } });
-    expect(screen.getByRole('heading', { name: /salvou oportunidades/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Nenhuma oportunidade com estes filtros.' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('2 oportunidades compatíveis fora destes filtros.'),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Prioridade'), { target: { value: 'review' } });
-    expect(screen.getByRole('heading', { name: /salvou oportunidades/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Nenhuma oportunidade com estes filtros.' }),
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('option', { name: 'Sem decisão e salvas' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Sem decisão' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Novas' })).not.toBeInTheDocument();
+  });
+
+  it('clears every filter from the empty state and returns focus to the list', () => {
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('one', 'Acme', 'new'), opportunity('two', 'Beta', 'saved')]}
+        summary={{ compatible: 2, new: 1, saved: 1, excellent: 2 }}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'rejected' } });
+    fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 'Acme' } });
+    expect(screen.getByText('Mostrando 0 de 2 oportunidades compatíveis.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(screen.getByLabelText('Status')).toHaveValue('actionable');
+    expect(screen.getByLabelText('Prioridade')).toHaveValue('all');
+    expect(screen.getByLabelText('Empresa')).toHaveValue('all');
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.getByRole('heading', { name: 'Oportunidades para revisar' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('offers the full list when the default view is empty and shows a no-data state', () => {
+    const { unmount } = render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('one', 'Acme', 'applied')]}
+        summary={{ compatible: 1, new: 0, saved: 0, excellent: 1 }}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: 'Nenhuma oportunidade sem decisão ou salva no momento.',
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todas compatíveis' }));
+    expect(screen.getByLabelText('Status')).toHaveValue('all');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    unmount();
+
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[]}
+        summary={{ compatible: 0, new: 0, saved: 0, excellent: 0 }}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Nenhuma oportunidade compatível no momento.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Avaliar vagas' })).toHaveAttribute(
+      'href',
+      '/jobs/evaluate',
+    );
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('announces a failed quick action as an error and keeps the previous decision', async () => {
+    dependencies.saveJobStatusAction.mockResolvedValueOnce({
+      status: 'error',
+      message: 'Não foi possível salvar a decisão.',
+    });
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('one', 'Acme', 'new')]}
+        summary={{ compatible: 1, new: 1, saved: 0, excellent: 1 }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar a decisão.',
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('executes a quick action and immediately reflects its persisted decision', async () => {
