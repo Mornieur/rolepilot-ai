@@ -14,6 +14,7 @@ describe('AppShell', () => {
     navigation.pathname = '/';
     localStorage.clear();
     document.cookie = 'rolepilot-theme=; Max-Age=0; Path=/';
+    document.cookie = 'rolepilot-sidebar=; Max-Age=0; Path=/';
     delete document.documentElement.dataset.theme;
   });
 
@@ -140,5 +141,34 @@ describe('AppShell', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar menu' }));
     fireEvent(dialog, new Event('close'));
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('collapses and expands the desktop sidebar, moving focus and saving the choice', async () => {
+    render(<AppShell currentUser={user} />);
+    const sidebar = document.getElementById('barra-lateral');
+    expect(sidebar).toHaveClass('lg:flex');
+    expect(screen.queryByRole('button', { name: 'Expandir menu' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher menu' }));
+    expect(sidebar).not.toHaveClass('lg:flex');
+    expect(document.cookie).toContain('rolepilot-sidebar=collapsed');
+    const expand = screen.getByRole('button', { name: 'Expandir menu' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(expand).toHaveFocus());
+    // The phone drawer keeps working while the desktop sidebar is collapsed.
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
+
+    fireEvent.click(expand);
+    expect(sidebar).toHaveClass('lg:flex');
+    expect(document.cookie).toContain('rolepilot-sidebar=expanded');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Recolher menu' })).toHaveFocus(),
+    );
+  });
+
+  it('starts collapsed when the server read that choice from the cookie, without moving focus', () => {
+    render(<AppShell currentUser={user} initialSidebarCollapsed />);
+    expect(document.getElementById('barra-lateral')).not.toHaveClass('lg:flex');
+    expect(screen.getByRole('button', { name: 'Expandir menu' })).not.toHaveFocus();
   });
 });
