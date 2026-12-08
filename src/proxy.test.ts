@@ -46,4 +46,9 @@ describe('Supabase Auth access proxy', () => {
     const response = proxy(new NextRequest('https://rolepilot.example/api/notifications/deliver'));
     expect(response.status).toBe(200);
   });
+
+  it('does not apply user access protection to the Telegram webhook, which checks its own secret', () => {
+    const response = proxy(new NextRequest('https://rolepilot.example/api/telegram/webhook'));
+    expect(response.status).toBe(200);
+  });
 });

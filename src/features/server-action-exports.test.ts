@@ -11,6 +11,8 @@ const modules = [
   () => import('@/features/job-collection/actions'),
   () => import('@/features/job-sources/greenhouse/actions'),
   () => import('@/features/opportunity-intelligence/actions'),
+  () => import('@/features/telegram-link/actions'),
+  () => import('@/features/job-notifications/actions'),
 ];
 
 describe('dedicated use server modules', () => {
