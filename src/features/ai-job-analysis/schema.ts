@@ -77,64 +77,14 @@ export function classifyAiAnalysisValidationFailure(
     return { classification: 'string_too_long', fieldPath };
   return { classification: 'schema_validation_failed', fieldPath };
 }
-export const aiJobAnalysisJsonSchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: [
-    'recommendation',
-    'confidence',
-    'summary',
-    'strengths',
-    'gaps',
-    'risks',
-    'interviewFocus',
-    'deterministicAssessment',
-  ],
-  properties: {
-    recommendation: { type: 'string', enum: ['strong_apply', 'apply', 'consider', 'skip'] },
-    confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
-    summary: { type: 'string', minLength: SUMMARY_MIN_LENGTH, maxLength: SUMMARY_MAX_LENGTH },
-    strengths: {
-      type: 'array',
-      maxItems: 4,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['title', 'evidence'],
-        properties: {
-          title: { type: 'string', minLength: 1, maxLength: 100 },
-          evidence: { type: 'string', minLength: 1, maxLength: 280 },
-        },
-      },
-    },
-    gaps: {
-      type: 'array',
-      maxItems: 4,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['title', 'severity', 'explanation'],
-        properties: {
-          title: { type: 'string', minLength: 1, maxLength: 100 },
-          severity: { type: 'string', enum: ['low', 'medium', 'high'] },
-          explanation: { type: 'string', minLength: 1, maxLength: 280 },
-        },
-      },
-    },
-    risks: { type: 'array', maxItems: 4, items: { type: 'string', minLength: 1, maxLength: 280 } },
-    interviewFocus: {
-      type: 'array',
-      maxItems: 4,
-      items: { type: 'string', minLength: 1, maxLength: 280 },
-    },
-    deterministicAssessment: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['score', 'eligible'],
-      properties: {
-        score: { type: 'integer', minimum: 0, maximum: 100 },
-        eligible: { type: 'boolean', const: true },
-      },
-    },
-  },
-} as const;
+/**
+ * Gemini `responseJsonSchema`, derived from the Zod validator above. `$schema` is dropped to keep
+ * the request inside the keyword subset the model accepted for the hand-written v1 contract
+ * (frozen in `__fixtures__/gemini-response-schema.v1.json` and compared in tests).
+ */
+function geminiResponseJsonSchema(schema: z.ZodType) {
+  const derived: Record<string, unknown> = { ...z.toJSONSchema(schema, { io: 'output' }) };
+  delete derived.$schema;
+  return derived as z.core.JSONSchema.JSONSchema;
+}
+export const aiJobAnalysisJsonSchema = geminiResponseJsonSchema(aiJobAnalysisSchema);
