@@ -53,6 +53,11 @@ describe('AppShell', () => {
       '/applications',
     );
     expect(within(nav).getByRole('list', { name: 'Oportunidades' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    expect(within(nav).getByRole('list', { name: 'Conta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute(
       'href',
       '#conteudo',
@@ -81,6 +86,7 @@ describe('AppShell', () => {
     expect(activeHref('/')).toBe('/');
     expect(activeHref('/jobs/123')).toBe('/jobs');
     expect(activeHref('/profiles/resume')).toBe('/profiles/resume');
+    expect(activeHref('/settings')).toBe('/settings');
     expect(activeHref('/opportunities/abc')).toBeNull();
   });
 
