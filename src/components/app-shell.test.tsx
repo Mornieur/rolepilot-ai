@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
@@ -13,7 +13,7 @@ describe('AppShell', () => {
   beforeEach(() => {
     navigation.pathname = '/';
     localStorage.clear();
-    document.documentElement.classList.remove('dark');
+    document.cookie = 'rolepilot-theme=; Max-Age=0; Path=/';
     delete document.documentElement.dataset.theme;
   });
 
@@ -67,11 +67,36 @@ describe('AppShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tema escuro' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('rolepilot-theme')).toBe('dark');
+    // Persisted in a cookie, so the server renders the next page already in this theme.
+    expect(document.cookie).toContain('rolepilot-theme=dark');
     expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+  });
+
+  it('starts from the theme the server rendered and switches back to light', () => {
+    render(<AppShell currentUser={null} initialTheme="dark" />);
+    const toggle = screen.getByRole('button', { name: 'Tema escuro' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.cookie).toContain('rolepilot-theme=light');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('carries a choice saved by the previous version over to the cookie once', async () => {
+    localStorage.setItem('rolepilot-theme', 'dark');
+    render(<AppShell currentUser={null} />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.cookie).toContain('rolepilot-theme=dark');
+    expect(localStorage.getItem('rolepilot-theme')).toBeNull();
   });
 
   it('marks only the most specific item as the current page', () => {

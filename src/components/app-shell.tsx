@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-type Theme = 'light' | 'dark';
-const key = 'rolepilot-theme';
+import { applyTheme, parseTheme, themeCookie, type Theme } from '@/lib/theme';
 
 type CurrentUser = { email: string | null; role: 'admin' | 'user'; displayName: string | null };
 type NavItem = { href: string; label: string; icon: keyof typeof icons; adminOnly?: boolean };
@@ -111,22 +110,28 @@ function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof icons; class
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-cyan-300 dark:focus-visible:ring-offset-slate-950';
 
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>('light');
+const systemTheme = (): Theme =>
+  window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+/**
+ * The server already rendered <html data-theme> from the cookie (see src/lib/theme.ts). Without a
+ * saved choice the page follows the system in CSS; this hook only learns which one it is, for the
+ * switch's pressed state.
+ */
+function useTheme(initialTheme: Theme | null) {
+  const [theme, setTheme] = useState<Theme | null>(initialTheme);
   useEffect(() => {
-    const saved = localStorage.getItem(key) as Theme | null;
-    const next =
-      saved ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    queueMicrotask(() => setTheme(next));
-    document.documentElement.dataset.theme = next;
-    document.documentElement.classList.toggle('dark', next === 'dark');
-  }, []);
+    if (initialTheme) return;
+    // Before the cookie, the choice was kept in localStorage: carry it over once.
+    const legacy = parseTheme(localStorage.getItem(themeCookie));
+    localStorage.removeItem(themeCookie);
+    if (legacy) applyTheme(legacy);
+    queueMicrotask(() => setTheme(legacy ?? systemTheme()));
+  }, [initialTheme]);
   function toggle() {
-    const next = theme === 'light' ? 'dark' : 'light';
+    const next = (theme ?? systemTheme()) === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
     setTheme(next);
-    localStorage.setItem(key, next);
-    document.documentElement.dataset.theme = next;
-    document.documentElement.classList.toggle('dark', next === 'dark');
   }
   return { theme, toggle };
 }
@@ -259,12 +264,14 @@ export function AppShell({
   children,
   currentUser,
   logout,
+  initialTheme = null,
 }: {
   children?: React.ReactNode;
   currentUser?: CurrentUser | null;
   logout?: React.ReactNode;
+  initialTheme?: Theme | null;
 }) {
-  const theme = useTheme();
+  const theme = useTheme(initialTheme);
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
