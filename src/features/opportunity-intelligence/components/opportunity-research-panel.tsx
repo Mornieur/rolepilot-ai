@@ -42,7 +42,7 @@ export function OpportunityResearchPanel({
     <section className="mt-8">
       <h2 className="text-2xl font-semibold">Inteligência da oportunidade</h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        A pesquisa é manual e não altera sua decisão nem o score determinístico.
+        A pesquisa é manual e não altera sua decisão nem a compatibilidade calculada pelas regras.
       </p>
       <div className="mt-4">
         <ResearchTrigger profileId={profileId} jobId={jobId} />

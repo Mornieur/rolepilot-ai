@@ -282,7 +282,7 @@ export function MatchingDiagnosticsDashboard({
               </p>
               <CountList
                 items={diagnostics.decisionComparison.map((row) => ({
-                  label: `${decisionLabel[row.decision]}: ${row.eligible} compatíveis · ${row.rejected} descartadas · média ${row.averageScore?.toFixed(1) ?? '—'}`,
+                  label: `${decisionLabel[row.decision]}: ${row.eligible} compatíveis · ${row.rejected} descartadas · média ${row.averageScore == null ? '—' : row.averageScore.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`,
                   count: row.count,
                 }))}
               />
