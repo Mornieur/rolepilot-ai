@@ -6,6 +6,7 @@ const modules = [
   () => import('@/features/profiles/actions'),
   () => import('@/features/companies/actions'),
   () => import('@/features/job-actions/actions'),
+  () => import('@/features/applications/actions'),
   () => import('@/features/ai-job-analysis/actions'),
   () => import('@/features/job-collection/actions'),
   () => import('@/features/job-sources/greenhouse/actions'),

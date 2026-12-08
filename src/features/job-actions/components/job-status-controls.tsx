@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Button } from '@feitoza-ui/core';
 import { saveJobStatusAction } from '@/features/job-actions/actions';
@@ -65,6 +66,19 @@ export function JobStatusControls({
           </Button>
         ))}
       </div>
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        Candidatada inicia o acompanhamento. Rejeitada é triagem sua, não recusa da empresa.
+      </p>
+      {current === 'applied' && (
+        <p className="mt-2 text-sm">
+          <Link
+            href={`/applications?profileId=${encodeURIComponent(profileId)}`}
+            className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+          >
+            Ver em Candidaturas
+          </Link>
+        </p>
+      )}
       {pending && pendingStatus && (
         <p className="mt-1 text-sm" role="status">
           {pendingLabels[pendingStatus as keyof typeof pendingLabels]}

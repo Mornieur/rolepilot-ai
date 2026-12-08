@@ -58,7 +58,7 @@ jobs:
           git diff --exit-code -- src/features/profiles/types/database.generated.ts
       - name: Migration and RLS tests (pgTAP)
         run: npm run test:db
-      - name: Upgrade over pre-E1 data (pgTAP)
+      - name: Upgrade over pre-E1 and pre-E4 data (pgTAP)
         run: npm run test:db:upgrade
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

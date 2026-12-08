@@ -6,8 +6,8 @@ import { getCurrentUser } from '@/features/auth/server/auth';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 
 export const metadata: Metadata = {
-  title: 'RolePilot AI | Job intelligence',
-  description: 'A focused view of job opportunities for each candidate profile.',
+  title: 'RolePilot AI',
+  description: 'Vagas, candidaturas e acompanhamento por perfil.',
 };
 
 export default async function RootLayout({
@@ -16,7 +16,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="pt-BR" className="h-full">
       <body className="min-h-full flex flex-col">
         <StyledComponentsRegistry>
           <AppShell currentUser={await getCurrentUser()} logout={<LogoutButton />}>

@@ -113,4 +113,19 @@ describe('JobStatusControls', () => {
       'true',
     );
   });
+
+  it('explains the tracking and links to Candidaturas only when applied', () => {
+    const { rerender } = render(<JobStatusControls profileId="profile" jobId="job" />);
+    expect(
+      screen.getByText(
+        'Candidatada inicia o acompanhamento. Rejeitada é triagem sua, não recusa da empresa.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver em Candidaturas' })).not.toBeInTheDocument();
+    rerender(<JobStatusControls profileId="profile" jobId="job" currentStatus="applied" />);
+    expect(screen.getByRole('link', { name: 'Ver em Candidaturas' })).toHaveAttribute(
+      'href',
+      '/applications?profileId=profile',
+    );
+  });
 });

@@ -1,44 +1,113 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { AppShell } from './app-shell';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const navigation = vi.hoisted(() => ({ pathname: '/' }));
+vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }));
+
+import { activeHref, AppShell } from './app-shell';
+
+const user = { email: 'pessoa@example.test', displayName: 'Flávia', role: 'user' as const };
+const admin = { email: null, displayName: 'Maria', role: 'admin' as const };
 
 describe('AppShell', () => {
   beforeEach(() => {
+    navigation.pathname = '/';
     localStorage.clear();
     document.documentElement.classList.remove('dark');
     delete document.documentElement.dataset.theme;
   });
-  it('provides accessible primary navigation and persists the selected theme', () => {
+
+  it('shows no navigation before sign-in, only the theme switch', () => {
     render(
-      <AppShell>
+      <AppShell currentUser={null}>
+        <main>Login</main>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Caixa' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByRole('main')).toHaveTextContent('Login');
+  });
+
+  it('provides grouped sidebar navigation, a skip link and a persisted theme', () => {
+    render(
+      <AppShell currentUser={user} logout={<button type="submit">Sair</button>}>
         <main>Page content</main>
       </AppShell>,
     );
-    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights');
-    expect(screen.getByRole('link', { name: 'Avaliar vagas' })).toHaveAttribute(
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(within(nav).getByRole('link', { name: 'Insights' })).toHaveAttribute(
+      'href',
+      '/insights',
+    );
+    expect(within(nav).getByRole('link', { name: 'Avaliar vagas' })).toHaveAttribute(
       'href',
       '/jobs/evaluate',
     );
-    expect(screen.getByRole('link', { name: 'Caixa' })).toHaveAttribute('href', '/inbox');
-    fireEvent.click(screen.getByRole('button', { name: 'Mudar para tema escuro' }));
+    expect(within(nav).getByRole('link', { name: 'Caixa' })).toHaveAttribute('href', '/inbox');
+    expect(within(nav).getByRole('link', { name: 'Candidaturas' })).toHaveAttribute(
+      'href',
+      '/applications',
+    );
+    expect(within(nav).getByRole('list', { name: 'Oportunidades' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute(
+      'href',
+      '#conteudo',
+    );
+    expect(screen.getByText('Flávia')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema escuro' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('rolepilot-theme')).toBe('dark');
-    expect(screen.getByRole('button', { name: 'Mudar para tema claro' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
   });
-  it('shows the matching diagnostic link only to an admin', () => {
-    const user = render(
-      <AppShell currentUser={{ email: null, displayName: 'Flávia', role: 'user' }} />,
+
+  it('marks only the most specific item as the current page', () => {
+    navigation.pathname = '/jobs/manual';
+    render(<AppShell currentUser={user} />);
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(within(nav).getByRole('link', { name: 'Adicionar vaga' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
+    expect(within(nav).getByRole('link', { name: 'Vagas' })).not.toHaveAttribute('aria-current');
+    expect(activeHref('/')).toBe('/');
+    expect(activeHref('/jobs/123')).toBe('/jobs');
+    expect(activeHref('/profiles/resume')).toBe('/profiles/resume');
+    expect(activeHref('/opportunities/abc')).toBeNull();
+  });
+
+  it('shows the admin-only links only to an admin', () => {
+    const view = render(<AppShell currentUser={user} />);
     expect(screen.queryByRole('link', { name: 'Diagnóstico' })).not.toBeInTheDocument();
-    user.unmount();
-    render(<AppShell currentUser={{ email: null, displayName: 'Maria', role: 'admin' }} />);
+    expect(screen.queryByRole('list', { name: 'Análises' })).toBeInTheDocument();
+    view.unmount();
+    render(<AppShell currentUser={admin} />);
     expect(screen.getByRole('link', { name: 'Diagnóstico' })).toHaveAttribute(
       'href',
       '/insights/matching',
     );
+    expect(screen.getByText('Administração')).toBeInTheDocument();
+  });
+
+  it('opens the small-screen menu as a dialog and closes it again', () => {
+    render(<AppShell currentUser={user} />);
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(dialog).getByRole('link', { name: 'Candidaturas' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('list', { name: 'Oportunidades' })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar menu' }));
+    fireEvent(dialog, new Event('close'));
+    expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 });

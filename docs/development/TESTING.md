@@ -2,12 +2,12 @@
 
 Quatro camadas, todas sem credenciais nem dados de produção.
 
-| Camada                               | Comando                   | Requisito                          | O que prova                                                                                                         |
-| ------------------------------------ | ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW                          |
-| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes` e `application_kits`) |
-| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | uma vaga Greenhouse e uma decisão criadas com o schema até `202608180001` sobrevivem à `202612070001`               |
-| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual`, `/profiles/resume` e o kit em `/opportunities/[id]`, com varredura axe                              |
+| Camada                               | Comando                   | Requisito                          | O que prova                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW                                                                                                                                                                                               |
+| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes` e `application_kits`)                                                                                                                                                                      |
+| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | dois cenários: dados até `202608180001` sobrevivem à `202612070001` (`pre-e1/`); decisões `applied`, `rejected` e `saved` com notas, criadas até `202612090001`, passam pela `202612100001` (`pre-e4/`): só `applied` vira candidatura, com data desconhecida, e as notas ficam intactas |
+| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual`, `/profiles/resume` e o kit em `/opportunities/[id]`, com varredura axe                                                                                                                                                                                                   |
 
 ## HTTP simulado (MSW)
 
@@ -46,6 +46,13 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
   - falha do provedor e tentativa de invenção mantendo o kit anterior;
   - selo de currículo alterado;
   - outra conta sem acesso à vaga manual nem ao kit.
+- `e2e/applications.spec.ts` cobre:
+  - decisão "Candidatada" na oportunidade, link "Ver em Candidaturas" e a vaga em Candidatada;
+  - mudança para Entrevista, nota salva, recarga com etapa, histórico e nota persistidos;
+  - "Desfazer última mudança" voltando para Candidatada com evento de correção;
+  - filtro por etapa sem resultado e "Limpar filtro";
+  - axe na lista de candidaturas;
+  - outra conta: lista vazia e "Perfil indisponível." com o `?profileId=` alheio.
 - **Gemini falso no E2E:** o Playwright sobe `e2e/support/fake-gemini.mjs` em `127.0.0.1:3199` e o `next dev` recebe `GEMINI_BASE_URL` apontando para ele.
   - O app só aceita esse override para host loopback e fora de produção.
   - O fake responde com IDs tirados do próprio pedido.
@@ -61,11 +68,11 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
 
 - O `Surface` do FeitozaUI é sempre escuro (#0D1220) e não define cor de texto. No tema claro do app, o texto herdado fica escuro sobre escuro. A tela do currículo usa texto claro dentro do `Surface`; `/jobs/manual` ainda não (título "Nova vaga…" e um controle do FeitozaUI com #94A3B8 sobre #4F525D).
 - O texto de ajuda dos campos do FeitozaUI usa #64748B sobre o `Surface` (3,92:1, abaixo de 4,5:1). A lista aceita só os helpers já existentes nas telas varridas.
-- O botão de tema tem texto visível ("Tema: claro") fora do `aria-label` (`label-content-name-mismatch`).
+- Resolvido na E4: o botão de tema agora é um alternador com nome fixo ("Tema escuro") e estado em `aria-pressed`; a exceção `label-content-name-mismatch` saiu do E2E.
 
 Em `/opportunities/[id]`, a varredura cobre só a seção nova do kit (`#application-kit`). O resto da página já existia e tem contraste insuficiente no tema claro: badges do FeitozaUI (por exemplo #10B981 sobre #E2F2EF) e textos em `Card`/`Surface` herdando cor escura.
 
-Correção sugerida, em PR própria: um tema claro de verdade para o FeitozaUI (ou um wrapper `Surface` com cor de texto) e o ajuste do botão de tema.
+Correção sugerida, em PR própria: um tema claro de verdade para o FeitozaUI (ou um wrapper `Surface` com cor de texto).
 
 ## Tipos do banco
 
@@ -80,6 +87,6 @@ Correção sugerida, em PR própria: um tema claro de verdade para o FeitozaUI (
 
 `npm run test:db:upgrade` recria o banco local; não rode com dados locais que queira manter.
 
-## Lacuna conhecida
+## Lacuna resolvida
 
-A política `job_user_statuses_owned` confere o perfil, mas não a visibilidade da vaga. O pgTAP registra isso como `todo`. O app bloqueia o caso em `saveJobStatusAction`, e o banco ainda não. A correção proposta, que também restringe o `with check` à vaga visível ao perfil, fica para uma migration própria.
+A política `job_user_statuses_owned` agora exige também que a vaga seja visível ao perfil (E4, `202612100001`), e um gatilho aplica a mesma regra a qualquer escrita, inclusive pela service role. O antigo `todo` do pgTAP virou verificação ativa.

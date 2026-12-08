@@ -64,6 +64,18 @@ describe('save job status action', () => {
     ).resolves.toMatchObject({ status: 'success', current: 'saved' });
     expect(dependencies.save).toHaveBeenCalledWith(profileId, jobId, 'saved', 'keep');
   });
+  it('announces that an applied decision joins the tracking', async () => {
+    dependencies.save.mockResolvedValue({ status: 'applied', notes: null });
+    await expect(
+      saveJobStatusAction(
+        initialJobStatusActionState,
+        form({ profileId, jobId, status: 'applied' }),
+      ),
+    ).resolves.toMatchObject({
+      status: 'success',
+      message: 'Candidatura incluída no acompanhamento.',
+    });
+  });
   it('does not save when the persisted profile or job does not exist', async () => {
     dependencies.job.mockResolvedValue(null);
     await expect(
@@ -79,7 +91,7 @@ describe('save job status action', () => {
       await expect(
         saveJobStatusAction(initialJobStatusActionState, form({ profileId, jobId, status })),
       ).resolves.toMatchObject({ status: 'success', current: status });
-      expect(dependencies.save).toHaveBeenCalledWith(profileId, jobId, status, null);
+      expect(dependencies.save).toHaveBeenCalledWith(profileId, jobId, status, undefined);
     },
   );
   it('refuses a decision on a manual job captured by another profile', async () => {

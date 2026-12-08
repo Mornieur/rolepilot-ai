@@ -359,6 +359,101 @@ export type Database = {
           },
         ];
       };
+      job_application_events: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          from_stage: string | null;
+          id: string;
+          kind: string;
+          request_id: string | null;
+          to_stage: string;
+          undoes_event_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          from_stage?: string | null;
+          id?: string;
+          kind: string;
+          request_id?: string | null;
+          to_stage: string;
+          undoes_event_id?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          from_stage?: string | null;
+          id?: string;
+          kind?: string;
+          request_id?: string | null;
+          to_stage?: string;
+          undoes_event_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'job_application_events_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'job_applications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_application_events_undoes_event_id_fkey';
+            columns: ['undoes_event_id'];
+            isOneToOne: false;
+            referencedRelation: 'job_application_events';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      job_applications: {
+        Row: {
+          applied_at: string | null;
+          created_at: string;
+          id: string;
+          job_id: string;
+          profile_id: string;
+          stage: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string | null;
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          profile_id: string;
+          stage?: string;
+          updated_at?: string;
+        };
+        Update: {
+          applied_at?: string | null;
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          profile_id?: string;
+          stage?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'job_applications_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'jobs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_applications_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'candidate_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       job_notification_events: {
         Row: {
           attempt_count: number;
@@ -736,6 +831,19 @@ export type Database = {
           run_id: string;
         }[];
       };
+      change_job_application_stage: {
+        Args: {
+          p_expected_stage: string;
+          p_job_id: string;
+          p_profile_id: string;
+          p_request_id: string;
+          p_to_stage: string;
+        };
+        Returns: {
+          outcome: string;
+          stage: string;
+        }[];
+      };
       is_app_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       persist_completed_opportunity_research_dossier: {
         Args: {
@@ -776,6 +884,18 @@ export type Database = {
       try_lock_application_kit: {
         Args: { p_job_id: string; p_profile_id: string; p_stale_seconds?: number };
         Returns: string;
+      };
+      undo_job_application_stage: {
+        Args: {
+          p_expected_stage: string;
+          p_job_id: string;
+          p_profile_id: string;
+          p_request_id: string;
+        };
+        Returns: {
+          outcome: string;
+          stage: string;
+        }[];
       };
     };
     Enums: {

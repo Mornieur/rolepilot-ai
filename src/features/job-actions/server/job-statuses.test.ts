@@ -53,6 +53,13 @@ describe('job status data access', () => {
       { onConflict: 'profile_id,job_id' },
     );
   });
+  it('does not touch the notes when a decision is saved without them', async () => {
+    await saveStatus(profileId, jobId, 'rejected');
+    expect(database.upsert).toHaveBeenCalledWith(
+      { profile_id: profileId, job_id: jobId, status: 'rejected' },
+      { onConflict: 'profile_id,job_id' },
+    );
+  });
   it('returns a controlled database error', async () => {
     database.error = { message: 'database unavailable' };
     await expect(getStatus(profileId, jobId)).rejects.toBeInstanceOf(JobStatusDataError);
