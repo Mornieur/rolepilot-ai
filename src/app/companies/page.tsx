@@ -25,7 +25,7 @@ export default async function CompaniesPage() {
           <p className="mt-3 text-slate-600 dark:text-slate-300">{result.error}</p>
           <Link
             href="/"
-            className="mt-5 inline-block font-medium text-blue-700 underline underline-offset-4"
+            className="mt-5 inline-block font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4"
           >
             Voltar ao início
           </Link>

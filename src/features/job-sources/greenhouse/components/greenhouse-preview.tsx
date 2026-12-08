@@ -40,12 +40,12 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
         <Surface className="p-5 sm:p-6">
           <Link
             href="/companies"
-            className="text-sm font-medium text-blue-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="text-sm font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400"
           >
             Voltar às empresas
           </Link>
           <header className="mt-6 border-b border-slate-200 pb-6 dark:border-slate-700">
-            <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 uppercase">
+            <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 dark:text-cyan-300 uppercase">
               RolePilot AI
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">
@@ -95,12 +95,12 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
                 </Button>
               </form>
               {collection.status === 'error' && (
-                <p role="alert" className="mt-3 text-sm text-red-700">
+                <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
                   {collection.message}
                 </p>
               )}
               {collection.status === 'success' && collection.result && (
-                <p role="status" className="mt-3 text-sm text-emerald-700">
+                <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
                   Salvas: {collection.result.created} criadas, {collection.result.updated}{' '}
                   atualizadas, {collection.result.unchanged} sem alteração,{' '}
                   {collection.result.skipped} ignoradas, {collection.result.malformed} inválidas.
@@ -125,30 +125,30 @@ function PreviewStatus({
 }) {
   if (loading)
     return (
-      <p role="status" className="mt-3 text-sm text-slate-600">
+      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">
         Solicitando vagas publicadas no {sourceLabel}…
       </p>
     );
   if (state.status === 'idle')
     return (
-      <p role="status" className="mt-3 text-sm text-slate-500">
+      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-400">
         Nenhuma prévia foi solicitada ainda.
       </p>
     );
   if (state.status === 'success')
     return (
-      <p role="status" className="mt-3 text-sm text-emerald-700">
+      <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
         Prévia recebida com sucesso.
       </p>
     );
   if (state.status === 'empty')
     return (
-      <p role="status" className="mt-3 text-sm text-slate-600">
+      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">
         {state.message}
       </p>
     );
   return (
-    <p role="alert" className="mt-3 text-sm text-red-700">
+    <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
       {state.message}
     </p>
   );
@@ -171,13 +171,13 @@ function JobList({
         <h2 id="preview-results" className="text-xl font-semibold">
           Vagas publicadas
         </h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           {total} retornadas
           {skippedJobs > 0 ? ` · ${skippedJobs} entradas inválidas excluídas` : ''}
         </p>
       </div>
       {requestedAt && (
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           Solicitada em {new Date(requestedAt).toLocaleString('pt-BR')}
         </p>
       )}
@@ -188,7 +188,7 @@ function JobList({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold">{job.title}</h3>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                     {[job.location, job.language].filter(Boolean).join(' · ') ||
                       'Localização não informada'}
                   </p>
@@ -197,20 +197,20 @@ function JobList({
                   href={job.originalUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm font-medium text-blue-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                  className="text-sm font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400"
                 >
                   Abrir vaga original
                 </a>
               </div>
               {job.descriptionText && (
-                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700">
+                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700 dark:text-slate-300">
                   {shortenPreview(job.descriptionText)}
                 </p>
               )}
               <Metadata label="Departamentos" values={job.departments} />
               <Metadata label="Escritórios" values={job.offices} />
               {job.sourceUpdatedAt && (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
                   Atualizada na fonte: {job.sourceUpdatedAt}
                 </p>
               )}
@@ -223,8 +223,9 @@ function JobList({
 }
 function Metadata({ label, values }: { label: string; values: string[] }) {
   return values.length ? (
-    <p className="mt-3 text-sm text-slate-600">
-      <span className="font-medium text-slate-800">{label}:</span> {values.join(', ')}
+    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      <span className="font-medium text-slate-800 dark:text-slate-200">{label}:</span>{' '}
+      {values.join(', ')}
     </p>
   ) : null;
 }

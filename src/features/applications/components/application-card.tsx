@@ -55,10 +55,10 @@ export function describeEvent(event: ApplicationEvent) {
   return `De ${from ?? '—'} para ${to} · ${when}`;
 }
 
-// Card is always dark (#0D1220), so focus rings and links use the light palette.
+// Card follows the theme (light surface or #0D1220): focus rings and links switch with it.
 const focusRing =
-  'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D1220]';
-const linkClass = `inline-block py-1 text-cyan-300 underline underline-offset-4 ${focusRing}`;
+  'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 dark:focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0D1220]';
+const linkClass = `inline-block py-1 text-sky-700 dark:text-cyan-300 underline underline-offset-4 ${focusRing}`;
 
 export function ApplicationCard({ application }: { application: TrackedApplication }) {
   const { id, profileId, jobId, job } = application;
@@ -159,13 +159,13 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
 
   return (
     <article aria-labelledby={`application-${id}-title`}>
-      <Card className="p-4 text-slate-100 sm:p-5">
+      <Card className="p-4 text-slate-900 dark:text-slate-100 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 id={`application-${id}-title`} className="break-words text-lg font-semibold">
               {job.title}
             </h2>
-            <p className="mt-1 text-sm text-slate-300">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               {job.companyName ?? 'Empresa não informada'}
             </p>
           </div>
@@ -174,7 +174,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             {!job.isActive && <Badge variant="warning">Vaga encerrada</Badge>}
           </div>
         </div>
-        <p className="mt-3 text-sm text-slate-300">
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
           {application.appliedAt
             ? `Candidatada em ${date(application.appliedAt)}`
             : 'Data da candidatura desconhecida'}
@@ -245,7 +245,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
               {stagePending === 'undo' ? 'Desfazendo…' : 'Desfazer última mudança'}
             </Button>
           </form>
-          <ul id={`stage-${id}-hints`} className="text-sm text-slate-300">
+          <ul id={`stage-${id}-hints`} className="text-sm text-slate-600 dark:text-slate-300">
             {hints.map((item) => (
               <li key={item}>
                 {applicationStageLabels[item]}: {applicationStageHints[item]}
@@ -299,7 +299,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             fullWidth
             resize="vertical"
           />
-          <p id={`notes-${id}-count`} className="text-sm text-slate-300">
+          <p id={`notes-${id}-count`} className="text-sm text-slate-600 dark:text-slate-300">
             <span aria-hidden="true">
               {notes.length}/{APPLICATION_NOTES_MAX}
             </span>

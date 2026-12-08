@@ -169,16 +169,22 @@ export function ResumeEditor({
   return (
     <div className="grid gap-6">
       <section aria-labelledby="resume-import-heading" className="grid gap-2">
-        <h2 id="resume-import-heading" className="text-lg font-semibold text-slate-100">
+        <h2
+          id="resume-import-heading"
+          className="text-lg font-semibold text-slate-900 dark:text-slate-100"
+        >
           Importar de um PDF (opcional)
         </h2>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           O PDF é lido no seu navegador e não é enviado nem guardado. Precisa ter texto selecionável
           (até {RESUME_PDF_MAX_MEGABYTES} MB e {RESUME_PDF_MAX_PAGES} páginas); PDFs escaneados não
           são lidos. O texto importado substitui o que estiver no campo.
         </p>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <label htmlFor={fileInputId} className="text-sm font-medium text-slate-100">
+          <label
+            htmlFor={fileInputId}
+            className="text-sm font-medium text-slate-900 dark:text-slate-100"
+          >
             Arquivo PDF do currículo
           </label>
           {/* Not `disabled` while reading: a disabled element drops keyboard focus to <body>. */}
@@ -190,7 +196,7 @@ export function ResumeEditor({
             aria-busy={importing}
             aria-describedby={importNotice ? `${fileInputId}-notice` : undefined}
             onChange={(event) => void importPdf(event.currentTarget.files?.[0])}
-            className="min-w-0 max-w-full text-sm text-slate-200 file:mr-3 file:rounded-md file:border file:border-slate-600 file:bg-slate-800 file:px-3 file:py-1.5 file:text-sm file:text-slate-100"
+            className="min-w-0 max-w-full text-sm text-slate-800 dark:text-slate-200 file:mr-3 file:rounded-md file:border file:border-slate-300 dark:file:border-slate-600 file:bg-slate-100 dark:file:bg-slate-800 file:px-3 file:py-1.5 file:text-sm file:text-slate-900 dark:file:text-slate-100"
           />
         </div>
         {importNotice && (
@@ -217,7 +223,7 @@ export function ResumeEditor({
       </div>
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4" aria-labelledby={formHeadingId}>
-        <h2 id={formHeadingId} className="text-lg font-semibold text-slate-100">
+        <h2 id={formHeadingId} className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           Currículo de {profileName}
         </h2>
         <input type="hidden" {...register('source')} />
@@ -255,7 +261,7 @@ export function ResumeEditor({
           >
             {exporting ? 'Gerando PDF…' : 'Baixar PDF'}
           </Button>
-          <span id={exportHintId} className="text-sm text-slate-300">
+          <span id={exportHintId} className="text-sm text-slate-600 dark:text-slate-300">
             {!confirmedContent
               ? 'Salve o currículo para poder baixar o PDF.'
               : isDirty

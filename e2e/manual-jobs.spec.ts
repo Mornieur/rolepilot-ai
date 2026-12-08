@@ -40,13 +40,7 @@ test('captures a LinkedIn job, keeps it after reload, deduplicates the link and 
   await signIn(page, owner);
   await page.goto('/jobs/manual');
   await expect(page.getByRole('heading', { name: 'Adicionar vaga' })).toBeVisible();
-  // Pre-existing on this screen (tracked in TESTING.md): the heading inherits the light-theme
-  // text colour on FeitozaUI's always-dark Surface, and a FeitozaUI control renders #94A3B8 on
-  // #4F525D. Anything else fails the test.
-  await expectNoAxeViolations(page, [
-    { rule: 'color-contrast', target: /<h2\b/, reason: 'heading text on dark Surface' },
-    { rule: 'color-contrast', target: /^\.sc-/, reason: 'FeitozaUI control contrast' },
-  ]);
+  await expectNoAxeViolations(page);
 
   await addManualJob(page, {
     url: `https://www.linkedin.com/jobs/view/${id}/?trk=e2e`,

@@ -18,7 +18,6 @@ const test = base.extend<{ owner: Account; other: Account }>({
   },
 });
 
-const SCOPE = 'section[aria-labelledby="telegram-heading"]';
 const randomId = () => randomInt(1_000_000, 2_000_000_000);
 
 async function generateCode(page: Page) {
@@ -66,7 +65,7 @@ test('links a private chat from the settings page, rejects reuse and unlinks', a
   await expect(page.getByRole('heading', { name: 'Telegram', level: 2 })).toBeVisible();
   await expect(page.getByText('Não vinculado', { exact: true })).toBeVisible();
   await page.waitForLoadState('networkidle');
-  await expectNoAxeViolations(page, [], SCOPE);
+  await expectNoAxeViolations(page);
 
   const code = await generateCode(page);
   const chat = { id: randomId(), type: 'private' };
@@ -79,7 +78,7 @@ test('links a private chat from the settings page, rejects reuse and unlinks', a
 
   await page.getByRole('button', { name: 'Já iniciei, atualizar' }).click();
   await expect(page.getByText(/Vinculado desde/)).toBeVisible();
-  await expectNoAxeViolations(page, [], SCOPE);
+  await expectNoAxeViolations(page);
 
   const reused = await send(request, `/start ${code}`, chat);
   expect(reused.status()).toBe(200);
