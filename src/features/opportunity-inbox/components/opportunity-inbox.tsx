@@ -85,6 +85,16 @@ function OpportunityActions({
           {message}
         </p>
       )}
+      {opportunity.decision === 'applied' && (
+        <p className="mt-2 text-sm">
+          <Link
+            href={`/applications?profileId=${encodeURIComponent(opportunity.profileId)}`}
+            className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+          >
+            Ver em Candidaturas
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
