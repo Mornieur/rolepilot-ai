@@ -2,6 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
+import { geminiClientOptions } from '@/features/ai-job-analysis/gemini-client-options';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
 import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
@@ -471,7 +472,7 @@ export async function researchOpportunity(
     if (!process.env.GEMINI_API_KEY) throw new OpportunityResearchError('gemini_configuration');
     logOpportunityResearch({ execution, stage: 'gemini_config', outcome: 'success' });
     activeStage = 'gemini_company';
-    const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const client = new GoogleGenAI(geminiClientOptions(process.env.GEMINI_API_KEY));
     let companyResponse: Awaited<ReturnType<GoogleGenAI['models']['generateContent']>>;
     try {
       companyResponse = await generateGeminiSynthesis({
