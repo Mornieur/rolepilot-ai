@@ -2,12 +2,12 @@
 
 Quatro camadas, todas sem credenciais nem dados de produção.
 
-| Camada                               | Comando                   | Requisito                          | O que prova                                                                                                                                                                                                                                                                              |
-| ------------------------------------ | ------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW                                                                                                                                                                                               |
-| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes` e `application_kits`)                                                                                                                                                                      |
-| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | dois cenários: dados até `202608180001` sobrevivem à `202612070001` (`pre-e1/`); decisões `applied`, `rejected` e `saved` com notas, criadas até `202612090001`, passam pela `202612100001` (`pre-e4/`): só `applied` vira candidatura, com data desconhecida, e as notas ficam intactas |
-| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual`, `/profiles/resume` e o kit em `/opportunities/[id]`, com varredura axe                                                                                                                                                                                                   |
+| Camada                               | Comando                   | Requisito                          | O que prova                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW                                                                                                                                                                                                                                                                                                                                                 |
+| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes` e `application_kits`)                                                                                                                                                                                                                                                                                                                        |
+| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | dois cenários: dados até `202608180001` sobrevivem à `202612070001` (`pre-e1/`); decisões `applied`, `rejected` e `saved` com notas, criadas até `202612090001`, passam pela `202612100001` (`pre-e4/`): só `applied` vira candidatura, com data desconhecida, e as notas ficam intactas; eventos `pending`, `delivered`, `failed` e `skipped` passam pela `202612110001` (`pre-e5/`): só os pendentes viram `skipped/created_before_link` |
+| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual`, `/profiles/resume` e o kit em `/opportunities/[id]`, com varredura axe                                                                                                                                                                                                                                                                                                                                                     |
 
 ## HTTP simulado (MSW)
 
@@ -53,6 +53,18 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
   - filtro por etapa sem resultado e "Limpar filtro";
   - axe na lista de candidaturas;
   - outra conta: lista vazia e "Perfil indisponível." com o `?profileId=` alheio.
+- `e2e/telegram-link.spec.ts` cobre, em Configurações:
+  - "Não vinculado", axe, geração do link e `/start` pelo webhook com o segredo;
+  - "Já iniciei, atualizar" levando a "Vinculado desde";
+  - reuso do código, segredo errado (401), `/start` em grupo e o mesmo chat numa segunda conta;
+  - desvincular com confirmação.
+- `e2e/telegram-routing.spec.ts` roda o worker real contra o banco local e um Telegram falso:
+  - duas contas e três perfis, com cada evento no chat do dono;
+  - nada para o admin nem para outra conta;
+  - sem vínculo vira `recipient_not_linked`; evento anterior ao vínculo vira `created_before_link`;
+  - chat bloqueado (403) continua `pending` com `unauthorized`;
+  - depois de desvincular, nada é enviado.
+- **Telegram falso no E2E:** o Playwright sobe `e2e/support/fake-telegram.mjs` em `127.0.0.1:3198`; o `next dev` recebe `TELEGRAM_API_BASE_URL`, aceito só para loopback e fora de produção. Os valores de teste ficam em `e2e/support/e2e-env.ts` e nenhum é segredo real.
 - **Gemini falso no E2E:** o Playwright sobe `e2e/support/fake-gemini.mjs` em `127.0.0.1:3199` e o `next dev` recebe `GEMINI_BASE_URL` apontando para ele.
   - O app só aceita esse override para host loopback e fora de produção.
   - O fake responde com IDs tirados do próprio pedido.

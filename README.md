@@ -164,7 +164,7 @@ The event table is a durable delivery boundary with pending/delivered/failed/ski
 
 ## Telegram notification delivery
 
-The protected `POST /api/notifications/deliver` route sends a bounded batch of up to 20 pending `new_eligible_job` events sequentially. It uses only `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `NOTIFICATION_WORKER_SECRET` on the server. Each failure is classified safely; attempts 1–2 remain pending and attempt 3 becomes failed. The GitHub collection workflow calls delivery only after collection succeeds, so delivery failure cannot change collection history.
+The protected `POST /api/notifications/deliver` route sends a bounded batch of up to 20 pending `new_eligible_job` events sequentially. It uses only `TELEGRAM_BOT_TOKEN` and `NOTIFICATION_WORKER_SECRET` on the server and sends each event to the Telegram chat linked by the owner of the event's profile (E5, ADR-010); there is no global chat. People link their chat in Configurações through a one-time deep link received by `POST /api/telegram/webhook` (`TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`). Each failure is classified safely; attempts 1–2 remain pending and attempt 3 becomes failed. The GitHub collection workflow calls delivery only after collection succeeds, so delivery failure cannot change collection history.
 
 Telegram accepts the message before RolePilot can persist `delivered`; if that database write fails, a future retry can duplicate a message. This is an at-least-once boundary, not an exact-once guarantee. Email, WhatsApp, Slack, Discord, Alexa, multi-channel routing, and user-configurable channels are not implemented.
 
