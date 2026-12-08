@@ -60,7 +60,7 @@ describe('OpportunityInbox interactivity', () => {
   beforeEach(() =>
     dependencies.saveJobStatusAction
       .mockReset()
-      .mockResolvedValue({ status: 'success', current: 'saved', message: 'DecisÃ£o salva.' }),
+      .mockResolvedValue({ status: 'success', current: 'saved', message: 'Decisão salva.' }),
   );
 
   it('separates the decision label from the recency indicator', () => {
@@ -134,6 +134,28 @@ describe('OpportunityInbox interactivity', () => {
       ),
     );
     expect(screen.getByRole('button', { name: 'Salvar' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('status')).toHaveTextContent('DecisÃ£o salva.');
+    expect(screen.getByRole('status')).toHaveTextContent('Decisão salva.');
+  });
+
+  it('shows the new profile opportunities when the selected profile changes', () => {
+    const summary = { compatible: 1, new: 1, saved: 0, excellent: 1 };
+    const view = render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('frontend-job', 'Acme', 'new')]}
+        summary={summary}
+      />,
+    );
+    expect(screen.getByText('Senior Frontend Engineer frontend-job')).toBeInTheDocument();
+
+    view.rerender(
+      <OpportunityInbox
+        profileId="profile-2"
+        opportunities={[opportunity('data-job', 'Beta', 'new')]}
+        summary={summary}
+      />,
+    );
+    expect(screen.getByText('Senior Frontend Engineer data-job')).toBeInTheDocument();
+    expect(screen.queryByText('Senior Frontend Engineer frontend-job')).not.toBeInTheDocument();
   });
 });

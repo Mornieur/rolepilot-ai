@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useId } from 'react';
 import Link from 'next/link';
 
 import {
@@ -241,7 +241,8 @@ function TextField({
   error?: string;
   required?: boolean;
 }) {
-  const id = `profile-${name}`;
+  // The create form and every saved profile render the same fields: keep their ids unique.
+  const id = `profile-${name}-${useId()}`;
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium">

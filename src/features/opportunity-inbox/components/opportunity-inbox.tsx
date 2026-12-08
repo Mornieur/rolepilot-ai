@@ -197,6 +197,16 @@ export function OpportunityInbox({
   const [status, setStatus] = useState('actionable');
   const [priority, setPriority] = useState<'all' | OpportunityPriority>('all');
   const [company, setCompany] = useState('all');
+  // Switching profiles in the selector keeps this component mounted: start over from the new
+  // profile's opportunities and filters instead of showing the previous profile's list.
+  const [shownProfileId, setShownProfileId] = useState(profileId);
+  if (shownProfileId !== profileId) {
+    setShownProfileId(profileId);
+    setOpportunities(initialOpportunities);
+    setStatus('actionable');
+    setPriority('all');
+    setCompany('all');
+  }
   const companies = [
     ...new Set(opportunities.map((opportunity) => opportunity.companyName)),
   ].sort();

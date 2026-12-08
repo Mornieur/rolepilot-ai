@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 
 import {
   createTargetCompanyAction,
@@ -145,6 +145,7 @@ function CompanyForm({
   const [provider, setProvider] = useState<JobSourceProvider>(company?.provider ?? 'greenhouse');
   const values = company ?? emptyCompany;
   const boardHelp = boardHelpByProvider[provider];
+  const formId = useId();
   return (
     <form
       action={formAction}
@@ -160,11 +161,11 @@ function CompanyForm({
         required
       />
       <div>
-        <label htmlFor="company-provider" className="block text-sm font-medium">
+        <label htmlFor={`company-provider-${formId}`} className="block text-sm font-medium">
           Provedor
         </label>
         <select
-          id="company-provider"
+          id={`company-provider-${formId}`}
           name="provider"
           value={provider}
           onChange={(event) => {
@@ -202,11 +203,11 @@ function CompanyForm({
         type="url"
       />
       <div>
-        <label htmlFor="company-priority" className="block text-sm font-medium">
+        <label htmlFor={`company-priority-${formId}`} className="block text-sm font-medium">
           Prioridade
         </label>
         <select
-          id="company-priority"
+          id={`company-priority-${formId}`}
           name="priority"
           defaultValue={values.priority}
           className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
@@ -325,7 +326,8 @@ function TextField({
   required?: boolean;
   type?: string;
 }) {
-  const id = `company-${name}`;
+  // The create form and every saved company render the same fields: keep their ids unique.
+  const id = `company-${name}-${useId()}`;
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium">
