@@ -5,6 +5,8 @@ import type { Database as GeneratedDatabase } from './database.generated';
 type GeneratedTables = GeneratedDatabase['public']['Tables'];
 export type CandidateResumeRow = GeneratedTables['candidate_resumes']['Row'];
 export type ApplicationKitRow = GeneratedTables['application_kits']['Row'];
+export type JobApplicationRow = GeneratedTables['job_applications']['Row'];
+export type JobApplicationEventRow = GeneratedTables['job_application_events']['Row'];
 
 export type CandidateProfileRow = {
   id: string;
@@ -191,6 +193,18 @@ export type Database = {
         Update: GeneratedTables['application_kits']['Update'];
         Relationships: [];
       };
+      job_applications: {
+        Row: JobApplicationRow;
+        Insert: GeneratedTables['job_applications']['Insert'];
+        Update: GeneratedTables['job_applications']['Update'];
+        Relationships: [];
+      };
+      job_application_events: {
+        Row: JobApplicationEventRow;
+        Insert: GeneratedTables['job_application_events']['Insert'];
+        Update: GeneratedTables['job_application_events']['Update'];
+        Relationships: [];
+      };
       application_kit_locks: {
         Row: GeneratedTables['application_kit_locks']['Row'];
         Insert: GeneratedTables['application_kit_locks']['Insert'];
@@ -211,7 +225,10 @@ export type Database = {
       };
       job_user_statuses: {
         Row: JobUserStatusRow;
-        Insert: Omit<JobUserStatusRow, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+        Insert: Omit<JobUserStatusRow, 'id' | 'created_at' | 'updated_at' | 'notes'> & {
+          id?: string;
+          notes?: string | null;
+        };
         Update: Partial<Omit<JobUserStatusRow, 'id' | 'created_at' | 'updated_at'>>;
         Relationships: [];
       };
@@ -315,6 +332,8 @@ export type Database = {
     Views: Record<string, never>;
     Functions: {
       try_lock_application_kit: GeneratedDatabase['public']['Functions']['try_lock_application_kit'];
+      change_job_application_stage: GeneratedDatabase['public']['Functions']['change_job_application_stage'];
+      undo_job_application_stage: GeneratedDatabase['public']['Functions']['undo_job_application_stage'];
       acquire_collection_run: {
         Args: { p_trigger: string; p_stale_before: string };
         Returns: { run_id: string | null; acquired: boolean }[];

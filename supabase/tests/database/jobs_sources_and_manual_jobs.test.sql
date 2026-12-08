@@ -175,7 +175,6 @@ select throws_ok($$
 $$, '42501', null, 'an account cannot record a decision for another profile');
 reset role;
 
-select todo('job_user_statuses_owned checks the profile but not the job visibility; the app blocks this in saveJobStatusAction', 1);
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 set local role authenticated;
 select throws_ok($$
