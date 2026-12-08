@@ -1,5 +1,6 @@
 import 'server-only';
 import { GoogleGenAI } from '@google/genai';
+import { geminiClientOptions } from '@/features/ai-job-analysis/gemini-client-options';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
 import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
@@ -95,9 +96,9 @@ export async function generateEligibleJobAnalysis(
   const model = resolveGeminiModel();
   const startedAt = Date.now();
   try {
-    const response = await new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-    }).models.generateContent({
+    const response = await new GoogleGenAI(
+      geminiClientOptions(process.env.GEMINI_API_KEY),
+    ).models.generateContent({
       model,
       contents: JSON.stringify(input),
       config: {

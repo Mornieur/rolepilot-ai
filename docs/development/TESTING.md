@@ -2,12 +2,12 @@
 
 Quatro camadas, todas sem credenciais nem dados de produção.
 
-| Camada                               | Comando                   | Requisito                          | O que prova                                                                                           |
-| ------------------------------------ | ------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW            |
-| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes`)        |
-| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | uma vaga Greenhouse e uma decisão criadas com o schema até `202608180001` sobrevivem à `202612070001` |
-| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual` e `/profiles/resume` no navegador, com varredura axe (WCAG 2.1 A/AA)                   |
+| Camada                               | Comando                   | Requisito                          | O que prova                                                                                                         |
+| ------------------------------------ | ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW                          |
+| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes` e `application_kits`) |
+| Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | uma vaga Greenhouse e uma decisão criadas com o schema até `202608180001` sobrevivem à `202612070001`               |
+| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual`, `/profiles/resume` e o kit em `/opportunities/[id]`, com varredura axe                              |
 
 ## HTTP simulado (MSW)
 
@@ -38,6 +38,20 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
   - download do PDF, relido com `unpdf` para conferir acentos;
   - carga sob demanda: nenhum código do pdf.js ou do pdfkit é baixado antes do uso;
   - isolamento: outra conta com `?profileId=` alheio vê "Perfil indisponível" e salva só no próprio perfil.
+- `e2e/application-kit.spec.ts` cobre:
+  - perfil sem currículo-base: atalho para o editor e nenhuma chamada ao Gemini;
+  - geração com perguntas coladas, verificando que cada linha do currículo adaptado existe no currículo-base;
+  - "Precisa da sua resposta" em pergunta salarial, PDF do currículo adaptado e recarga;
+  - duplo clique gerando uma única chamada;
+  - falha do provedor e tentativa de invenção mantendo o kit anterior;
+  - selo de currículo alterado;
+  - outra conta sem acesso à vaga manual nem ao kit.
+- **Gemini falso no E2E:** o Playwright sobe `e2e/support/fake-gemini.mjs` em `127.0.0.1:3199` e o `next dev` recebe `GEMINI_BASE_URL` apontando para ele.
+  - O app só aceita esse override para host loopback e fora de produção.
+  - O fake responde com IDs tirados do próprio pedido.
+  - Um título de vaga com `[falha]` faz o fake devolver 503; com `[invenção]`, ele devolve um ID inexistente e texto livre.
+  - `GET /calls` conta as chamadas.
+  - A API real nunca é chamada.
 - As fixtures de PDF são geradas por `node scripts/fixtures/generate-resume-pdfs.mjs`.
 - Efeito colateral conhecido: o `next dev` do Next 16.5.1 reescreve blocos gerenciados do `AGENTS.md`. Não commite essa alteração junto com outro trabalho; descarte-a ou decida à parte (`agentRules` e `experimental.agentUpgrade` no `next.config`).
 
@@ -48,6 +62,8 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
 - O `Surface` do FeitozaUI é sempre escuro (#0D1220) e não define cor de texto. No tema claro do app, o texto herdado fica escuro sobre escuro. A tela do currículo usa texto claro dentro do `Surface`; `/jobs/manual` ainda não (título "Nova vaga…" e um controle do FeitozaUI com #94A3B8 sobre #4F525D).
 - O texto de ajuda dos campos do FeitozaUI usa #64748B sobre o `Surface` (3,92:1, abaixo de 4,5:1). A lista aceita só os helpers já existentes nas telas varridas.
 - O botão de tema tem texto visível ("Tema: claro") fora do `aria-label` (`label-content-name-mismatch`).
+
+Em `/opportunities/[id]`, a varredura cobre só a seção nova do kit (`#application-kit`). O resto da página já existia e tem contraste insuficiente no tema claro: badges do FeitozaUI (por exemplo #10B981 sobre #E2F2EF) e textos em `Card`/`Surface` herdando cor escura.
 
 Correção sugerida, em PR própria: um tema claro de verdade para o FeitozaUI (ou um wrapper `Surface` com cor de texto) e o ajuste do botão de tema.
 

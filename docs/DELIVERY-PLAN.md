@@ -162,6 +162,8 @@ Prioridades definidas pela usuária em 2026-12-07. Cada frente é uma fatia pró
 
 ## E3 · Kit de candidatura (P1)
 
+- **Estado:** implementada na branch `feat/e3-application-kit` (PR para revisão). Fidelidade por trechos literais e IDs validados (ADR-008); PDF via `@react-pdf/renderer` da E2.
+
 - **Objetivo:** a partir de uma vaga, gerar currículo adaptado, carta e respostas de formulário.
 - **Itens:**
   - Ação explícita na página `/opportunities/[jobId]`.

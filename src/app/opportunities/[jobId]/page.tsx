@@ -19,6 +19,13 @@ import {
 import { resolveGeminiModel } from '@/features/ai-job-analysis/analyze-job';
 import { isNewOpportunity } from '@/features/opportunity-inbox/inbox';
 import { jobDecisionLabels } from '@/features/job-actions/status-presentation';
+import {
+  ApplicationKitPanel,
+  type KitListItem,
+} from '@/features/application-kit/components/application-kit-panel';
+import { resumeFingerprint } from '@/features/application-kit/resume-structure';
+import { listApplicationKits } from '@/features/application-kit/server/kits';
+import { getResume, type CandidateResume } from '@/features/resume/server/resumes';
 export const dynamic = 'force-dynamic';
 export default async function OpportunityPage({
   params,
@@ -60,6 +67,20 @@ export default async function OpportunityPage({
     getStatus(profile.id, job.id),
     getLatestResearchDossier(profile.id, job.id),
   ]);
+  // Profile and job visibility were checked above; only then are the résumé and kits read.
+  let resume: CandidateResume | null = null;
+  let kits: KitListItem[] = [];
+  let kitLoadError: string | null = null;
+  try {
+    resume = await getResume(profile.id);
+    const currentFingerprint = resume ? resumeFingerprint(resume.content) : null;
+    kits = (await listApplicationKits(profile.id, job.id)).map((kit) => ({
+      kit,
+      stale: kit.resumeFingerprint !== currentFingerprint,
+    }));
+  } catch {
+    kitLoadError = 'Não foi possível carregar o currículo ou os kits salvos. Tente recarregar.';
+  }
   const evaluation = evaluateJob(profile, job);
   const dossierIsCurrent = isCurrentOpportunityResearchDossier(
     dossier,
@@ -137,6 +158,16 @@ export default async function OpportunityPage({
           isCurrent={dossierIsCurrent}
           profileId={profile.id}
           jobId={job.id}
+        />
+        <ApplicationKitPanel
+          profileId={profile.id}
+          jobId={job.id}
+          jobTitle={job.title}
+          jobUrl={job.originalUrl}
+          jobClosed={job.isActive === false}
+          resumeUpdatedAt={resume?.updatedAt ?? null}
+          kits={kits}
+          loadError={kitLoadError}
         />
         <Link
           className="mt-8 inline-block text-sm text-sky-700 underline dark:text-cyan-300"

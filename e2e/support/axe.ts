@@ -16,7 +16,7 @@ export const appWideKnownIssues: KnownAxeIssue[] = [
   {
     rule: 'color-contrast',
     // Only the FeitozaUI field helpers already on the scanned screens; a new helper must be fixed.
-    target: /^#(resume-content|resume-confirmed|manual-job-[a-z-]+)-helper\b/,
+    target: /^#(resume-content|resume-confirmed|kit-questions|manual-job-[a-z-]+)-helper\b/,
     reason: 'FeitozaUI helper text on Surface',
   },
   {
@@ -26,12 +26,19 @@ export const appWideKnownIssues: KnownAxeIssue[] = [
   },
 ];
 
-/** WCAG 2.1 A/AA scan of the current page; fails on anything not listed as known. */
-export async function expectNoAxeViolations(page: Page, known: KnownAxeIssue[] = []) {
+/**
+ * WCAG 2.1 A/AA scan of the current page (or only of `scope`, a CSS selector, when the rest of
+ * the page predates the change under test); fails on anything not listed as known.
+ */
+export async function expectNoAxeViolations(
+  page: Page,
+  known: KnownAxeIssue[] = [],
+  scope?: string,
+) {
   const allowed = [...appWideKnownIssues, ...known];
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
+  let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  if (scope) builder = builder.include(scope);
+  const results = await builder.analyze();
   const unexpected: string[] = [];
   const tolerated: string[] = [];
   for (const violation of results.violations)

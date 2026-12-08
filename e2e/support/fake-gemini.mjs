@@ -1,0 +1,72 @@
+// Local stand-in for the Gemini generateContent endpoint, used only by the E2E web server
+// (GEMINI_BASE_URL is accepted for loopback hosts outside production). It answers with
+// identifiers taken from the request, like the real contract, and never reaches the network.
+//   job title containing "[falha]"   -> HTTP 503
+//   job title containing "[invenção]" -> invented unit id and free text (must be rejected)
+import { createServer } from 'node:http';
+
+const port = Number(process.env.FAKE_GEMINI_PORT ?? 3199);
+let calls = 0;
+
+function selection(request) {
+  const sections = request.resume.sections;
+  const units = sections.flatMap((s) => s.blocks.flatMap((b) => [...b.lines, ...b.items]));
+  const firstItem = sections.flatMap((s) => s.blocks.flatMap((b) => b.items))[0] ?? units[0];
+  const sentence = request.job.description.split(/[.\n]/)[0].trim().slice(0, 150);
+  return {
+    requirements: sentence.length >= 3 ? [{ quote: sentence, evidence: [firstItem.id] }] : [],
+    // Most relevant last in the base résumé, first here: reverse blocks and items.
+    sections: sections.map((s) => ({
+      section: s.id,
+      blocks: [...s.blocks]
+        .reverse()
+        .map((b) => ({ block: b.id, items: [...b.items].reverse().map((i) => i.id) })),
+    })),
+    answers: request.questions.map((q) => ({ question: q.id, evidence: [firstItem.id] })),
+  };
+}
+
+createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') return res.end('ok');
+  if (req.method === 'GET' && req.url === '/calls') return res.end(String(calls));
+  if (req.method === 'POST' && req.url === '/calls/reset') {
+    calls = 0;
+    return res.end('0');
+  }
+  if (req.method !== 'POST' || !req.url?.includes(':generateContent')) {
+    res.statusCode = 404;
+    return res.end();
+  }
+  let body = '';
+  req.on('data', (chunk) => (body += chunk));
+  req.on('end', () => {
+    calls += 1;
+    const payload = JSON.parse(body);
+    const request = JSON.parse(payload.contents[0].parts[0].text);
+    res.setHeader('content-type', 'application/json');
+    if (request.job.title.includes('[falha]')) {
+      res.statusCode = 503;
+      return res.end(
+        JSON.stringify({ error: { code: 503, message: 'unavailable', status: 'UNAVAILABLE' } }),
+      );
+    }
+    const output = request.job.title.includes('[invenção]')
+      ? {
+          ...selection(request),
+          requirements: [{ quote: 'React', evidence: ['U999'] }],
+          summary: 'Certificada AWS.',
+        }
+      : selection(request);
+    res.end(
+      JSON.stringify({
+        candidates: [
+          {
+            content: { role: 'model', parts: [{ text: JSON.stringify(output) }] },
+            finishReason: 'STOP',
+          },
+        ],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50, totalTokenCount: 150 },
+      }),
+    );
+  });
+}).listen(port, '127.0.0.1');
