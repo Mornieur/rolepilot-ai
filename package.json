@@ -16,7 +16,8 @@
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta,mailpit",
     "db:stop": "supabase stop",
     "test:db": "supabase test db",
-    "test:db:upgrade": "node scripts/db/verify-legacy-upgrade.mjs"
+    "test:db:upgrade": "node scripts/db/verify-legacy-upgrade.mjs",
+    "db:types": "supabase gen types typescript --local > src/features/profiles/types/database.generated.ts && prettier --write src/features/profiles/types/database.generated.ts"
   },
   "dependencies": {
     "@feitoza-ui/core": "^0.3.0",
