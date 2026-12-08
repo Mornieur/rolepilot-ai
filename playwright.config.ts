@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { e2eSecrets, fakeTelegramUrl } from './e2e/support/e2e-env';
 import { readLocalSupabase } from './e2e/support/local-supabase';
 
 const supabase = readLocalSupabase();
@@ -27,6 +28,12 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      // Local fake of the Telegram Bot API; no message ever leaves the machine.
+      command: 'node e2e/support/fake-telegram.mjs',
+      url: `${fakeTelegramUrl}/health`,
+      reuseExistingServer: false,
+    },
+    {
       command: `npx next dev --port ${port} --hostname 127.0.0.1`,
       url: `${baseURL}/login`,
       // Never reuse a server: one already running could point at another database.
@@ -43,10 +50,13 @@ export default defineConfig({
         GEMINI_BASE_URL: fakeGeminiUrl,
         GEMINI_MODEL: 'e2e-fake-model',
         TAVILY_API_KEY: '',
-        TELEGRAM_BOT_TOKEN: '',
-        TELEGRAM_CHAT_ID: '',
+        // Telegram points at the local fake above (loopback only, outside production).
+        TELEGRAM_BOT_TOKEN: 'e2e-fake-token',
+        TELEGRAM_BOT_USERNAME: e2eSecrets.botUsername,
+        TELEGRAM_WEBHOOK_SECRET: e2eSecrets.webhook,
+        TELEGRAM_API_BASE_URL: fakeTelegramUrl,
         SCHEDULER_SECRET: '',
-        NOTIFICATION_WORKER_SECRET: '',
+        NOTIFICATION_WORKER_SECRET: e2eSecrets.worker,
       },
     },
   ],
