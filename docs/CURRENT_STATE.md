@@ -56,6 +56,34 @@
   - Pendências registradas:
     - contraste do `Surface` do FeitozaUI no tema claro e o rótulo do botão de tema (problemas anteriores, listados em `TESTING.md`);
     - a política `job_user_statuses_owned` (`todo`).
+- **E3 — Kit de candidatura (2026-12-07, branch `feat/e3-application-kit`, sobre `dd6106b`; PR pendente de revisão):**
+  - A E2 entrou na `develop` pela PR #41 (`dd6106b`).
+  - Na página `/opportunities/[jobId]`, o botão "Gerar kit de candidatura" gera, sob demanda:
+    - currículo adaptado, com cópia e PDF (reaproveita o exportador da E2);
+    - requisitos da vaga ligados a trechos do currículo;
+    - carta curta;
+    - respostas de formulário, com perguntas coladas pela pessoa.
+  - Sem currículo-base, a página mostra o atalho para o editor e não chama o Gemini. O RolePilot não envia candidaturas.
+  - Fidelidade (ADR-008):
+    - O Gemini devolve só IDs de trechos do currículo e citações literais da vaga.
+    - O servidor valida cada ID e cada citação e monta o texto apenas com linhas do currículo, trechos verificados da vaga, dados do banco e modelos fixos.
+    - Perguntas pessoais (salário, disponibilidade, autorização de trabalho etc.) nunca vão ao modelo e ficam como "Precisa da sua resposta".
+    - O cabeçalho do currículo (nome e contato) não é enviado.
+  - **Migration `202612090001_application_kits.sql`:**
+    - cria o histórico por perfil e vaga, com impressão digital do currículo;
+    - um gatilho exige vaga visível ao perfil, inclusive vagas manuais;
+    - RLS de leitura para o dono ou admin; a escrita fica só no servidor;
+    - uma trava por perfil e vaga, com token, e `request_id` único para reenvios e cliques duplos.
+    - Aplicada só na stack local e coberta por pgTAP. **Não aplicada no remoto.**
+  - Ordem de implantação no remoto (estado remoto não verificado): `202612070001` → `202612080001` → `202612090001`. O código desta branch exige as três.
+  - `GEMINI_BASE_URL` (apenas loopback e fora de produção) permite o Gemini falso do E2E. Nenhuma chamada real ao Gemini foi feita.
+  - Validação:
+    - format (exceto o `.claude/settings.local.json` local), 476/476 testes em 91 arquivos, typecheck, lint, build (19 rotas) e diff-check;
+    - pgTAP 75 (1 `todo`), upgrade PASS, tipos sem drift e Playwright 9/9 com axe no painel do kit.
+  - `npm audit`: 19 alertas, sem mudança.
+  - Pendências:
+    - a política `job_user_statuses_owned` continua em aberto (`todo`) e não afeta o kit, que tem gatilho e RLS próprios;
+    - na página de oportunidade há problemas de contraste anteriores à E3, por isso o axe cobre só o painel (`TESTING.md`).
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository
@@ -95,7 +123,7 @@ The scheduler workflow supports `workflow_dispatch` and uses only the repository
 
 ## Migrations
 
-`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1; local only, not applied remotely).
+`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1), `202612080001_candidate_resumes.sql` (E2), and `202612090001_application_kits.sql` (E3). The last three are local only; their remote state is not verified.
 
 ## Notification foundation
 
