@@ -84,6 +84,35 @@
   - Pendências:
     - a política `job_user_statuses_owned` continua em aberto (`todo`) e não afeta o kit, que tem gatilho e RLS próprios;
     - na página de oportunidade há problemas de contraste anteriores à E3, por isso o axe cobre só o painel (`TESTING.md`).
+- **E4 — Acompanhamento de candidaturas (2026-12-08, branch `feat/e4-application-tracking`, sobre `687f1b3`; PR pendente de revisão):**
+  - A E3 entrou na `develop` pela PR #42 (`687f1b3`).
+  - Marcar a decisão "Candidatada" abre uma candidatura do perfil (`job_applications`). Repetir não duplica e mudar a triagem depois não remove.
+  - `/applications` ("Candidaturas"):
+    - filtro por etapa com contagens e estado vazio;
+    - etapas Candidatada, Entrevista, Proposta, Recusada e Desistência, com histórico datado;
+    - "Desfazer última mudança", que funciona em pilha e registra um evento de correção;
+    - notas editáveis em `job_user_statuses.notes`, até 2.000 caracteres;
+    - links para a oportunidade, a vaga original e o kit da E3;
+    - selo "Vaga encerrada".
+  - `rejected` da triagem ("Não tenho interesse") não é a etapa Recusada, que indica recusa da empresa (ADR-009).
+  - Candidaturas antigas (`applied` anterior à E4) entram pela migration com "Data da candidatura desconhecida". Nenhuma data existente representa a candidatura.
+  - Corrigido: `saveStatus` apagava as notas a cada decisão.
+  - **Migration `202612100001_application_tracking.sql`:**
+    - corrige `job_user_statuses_owned`, que passa a exigir vaga visível ao perfil; um gatilho aplica a mesma regra a qualquer escrita, inclusive pela service role;
+    - cria candidaturas e eventos só de acréscimo, com RLS só de leitura;
+    - as funções de mudança e de desfazer, com trava de linha, `request_id` e etapa esperada, só podem ser executadas pela service role.
+    - Aplicada só na stack local. **Não aplicada no remoto.**
+  - Ordem de implantação no remoto (estado remoto não verificado): `202612070001` → `202612080001` → `202612090001` → `202612100001`.
+  - Navegação: o header virou um menu lateral, com gaveta `<dialog>` no celular. Não aparece antes do login. Também entram skip link, `aria-current` e `lang="pt-BR"`, e o botão de tema virou um alternador acessível.
+  - Validação:
+    - format (exceto o `.claude/settings.local.json` local), 515/515 testes em 94 arquivos, typecheck, lint, build (20 rotas) e diff-check;
+    - pgTAP 122, sem `todo`, upgrade PASS (pré-E1 e pré-E4) e tipos sem drift;
+    - Playwright 11/11 com axe.
+  - `npm audit`: 19 alertas, sem mudança.
+  - Pendências:
+    - concorrência real entre duas conexões não é testada; o pgTAP é sequencial e a trava `FOR UPDATE` é padrão;
+    - o tema escuro pisca no primeiro carregamento, problema anterior à E4; um script antes da pintura exigiria `suppressHydrationWarning`, que o projeto proíbe;
+    - contraste da página de oportunidade, anterior à E3.
 - Plano: `docs/DELIVERY-PLAN.md`. Integrações: `docs/INTEGRATIONS.md`. Agentes: `.claude/agents/`.
 
 ## Repository
@@ -103,7 +132,7 @@ A interface do MVP é em português. A navegação principal expõe Início, Per
 
 Não há ocorrência de `fdprocessedid` no código-fonte. Um aviso de hidratação contendo esse atributo deve ser investigado sem extensões do navegador antes de atribuí-lo ao RolePilot; não há `suppressHydrationWarning` como paliativo.
 
-Job actions are independent per profile and job pair. `new` means no explicit decision; persisted decisions are `saved`, `ignored`, `applied`, and `rejected`. Manual transitions are allowed. The dashboard has isolated per-profile counters. Notes exist in the database but not in the UI.
+Job actions are independent per profile and job pair. `new` means no explicit decision; persisted decisions are `saved`, `ignored`, `applied`, and `rejected`. Manual transitions are allowed. The dashboard has isolated per-profile counters. Notes are edited on `/applications` (E4).
 
 Job decision controls submit explicit status values and immediately display the returned persisted state and concise feedback. The persisted choice also remains visibly selected after the request and on a server-loaded refresh. During a decision request, only the submitted control shows a Portuguese pending label. Insights preserves its selected collected/relevant scope through GET search parameters; the relevant scope is deterministic-only.
 
@@ -123,7 +152,7 @@ The scheduler workflow supports `workflow_dispatch` and uses only the repository
 
 ## Migrations
 
-`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1), `202612080001_candidate_resumes.sql` (E2), and `202612090001_application_kits.sql` (E3). The last three are local only; their remote state is not verified.
+`202607290001_create_candidate_profiles.sql`, `202607290002_create_target_companies.sql`, `202607290003_create_jobs.sql`, `202608060001_create_job_user_statuses.sql`, `202608090001_create_job_ai_analyses.sql`, `202608100001_collection_runs_and_job_lifecycle.sql`, `202608100002_create_job_notification_events.sql`, `202608100003_expand_notification_error_classifications.sql`, `202608110001_auth_ownership_and_rls_foundation.sql`, `202608110002_acquire_collection_run_with_stale_recovery.sql`, `202608110003_opportunity_research_dossiers.sql`, `202608180001_atomic_opportunity_research_persistence.sql`, and `202612070001_job_sources_and_manual_jobs.sql` (E1), `202612080001_candidate_resumes.sql` (E2), and `202612090001_application_kits.sql` (E3), and `202612100001_application_tracking.sql` (E4). The last four are local only; their remote state is not verified.
 
 ## Notification foundation
 

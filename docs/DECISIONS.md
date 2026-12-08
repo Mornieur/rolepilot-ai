@@ -7,5 +7,6 @@
 - Análises Gemini bem-sucedidas preservam histórico por perfil/vaga; reanálise é sempre manual e o resultado salvo contém apenas domínio validado e metadados seguros de execução.
 - Sem custo obrigatório, cobrança automática ou fallback pago.
 - Kit de candidatura (E3) é montado só com trechos literais do currículo-base, citações literais da vaga e modelos fixos; o Gemini apenas seleciona e ordena por IDs validados no servidor (ADR-008). Geração sempre manual, histórico por perfil/vaga com impressão digital do currículo, nada é enviado.
+- Acompanhamento de candidaturas (E4) fica separado da triagem: a decisão `applied` abre uma candidatura por perfil/vaga, com etapas próprias e histórico só de acréscimo; `rejected` da triagem ("Não tenho interesse") não é recusa da empresa. Correção de engano por evento de desfazer, sem apagar histórico (ADR-009).
 
 Veja `docs/adr/` para o registro de decisões.
