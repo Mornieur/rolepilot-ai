@@ -5,6 +5,7 @@ export {
   Badge,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   Input,
   Select,

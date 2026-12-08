@@ -48,7 +48,7 @@ describe('AI structured-output classifier', () => {
     expect(classification({ ...valid, summary: 'x'.repeat(SUMMARY_MAX_LENGTH + 1) })).toBe(
       'string_too_long',
     );
-    expect(aiJobAnalysisJsonSchema.properties.summary).toEqual({
+    expect(aiJobAnalysisJsonSchema.properties?.summary).toEqual({
       type: 'string',
       minLength: SUMMARY_MIN_LENGTH,
       maxLength: SUMMARY_MAX_LENGTH,

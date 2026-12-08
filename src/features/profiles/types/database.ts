@@ -1,3 +1,10 @@
+import type { Database as GeneratedDatabase } from './database.generated';
+
+// Tables added from E2 on use the types generated from the local schema (`npm run db:types`);
+// older tables keep their reviewed hand-written rows.
+type GeneratedTables = GeneratedDatabase['public']['Tables'];
+export type CandidateResumeRow = GeneratedTables['candidate_resumes']['Row'];
+
 export type CandidateProfileRow = {
   id: string;
   user_id?: string | null;
@@ -169,6 +176,12 @@ export type Database = {
         Row: CandidateProfileRow;
         Insert: Omit<CandidateProfileRow, 'id' | 'created_at' | 'updated_at'> & { id?: string };
         Update: Partial<Omit<CandidateProfileRow, 'id' | 'created_at' | 'updated_at'>>;
+        Relationships: [];
+      };
+      candidate_resumes: {
+        Row: CandidateResumeRow;
+        Insert: GeneratedTables['candidate_resumes']['Insert'];
+        Update: GeneratedTables['candidate_resumes']['Update'];
         Relationships: [];
       };
       target_companies: {

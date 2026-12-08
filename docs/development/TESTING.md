@@ -4,10 +4,17 @@ Quatro camadas, todas sem credenciais nem dados de produção.
 
 | Camada                               | Comando                   | Requisito                          | O que prova                                                                                           |
 | ------------------------------------ | ------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas                                     |
-| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata                                     |
+| Unitário e componentes (Vitest)      | `npm test`                | nenhum                             | regras, mappers, actions e componentes com dependências simuladas; HTTP das fontes via MSW            |
+| Migrations e RLS (pgTAP)             | `npm run test:db`         | stack local do Supabase            | checks, índices, RLS por conta e por perfil, admin, anon, cascata (inclui `candidate_resumes`)        |
 | Upgrade com dados antigos (pgTAP)    | `npm run test:db:upgrade` | stack local do Supabase            | uma vaga Greenhouse e uma decisão criadas com o schema até `202608180001` sobrevivem à `202612070001` |
-| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual` no navegador: cadastro, recarga, reenvio sem duplicar, decisão e bloqueio entre contas |
+| Ponta a ponta (Playwright, Chromium) | `npm run test:e2e`        | stack local do Supabase + Chromium | `/jobs/manual` e `/profiles/resume` no navegador, com varredura axe (WCAG 2.1 A/AA)                   |
+
+## HTTP simulado (MSW)
+
+- `src/test/msw/server.ts`: `installMockNetwork()` liga o servidor MSW na suíte. Qualquer requisição sem handler vira erro de rede **e** falha o teste no `afterEach`, com a URL. Assim um teste nunca toca a rede real nem confunde falta de mock com "fonte indisponível".
+- `src/test/msw/job-sources.ts`: URLs, fábricas de vagas e handlers compartilhados por Greenhouse e InHire.
+- Casos cobertos: sucesso, lista vazia válida (coleta completa), HTTP 4xx/5xx, JSON malformado, formato inesperado, falha de rede e timeout. Uma resposta incompleta nunca é tratada como ausência confirmada.
+- Testes que usam MSW declaram `// @vitest-environment node`.
 
 ## Stack local do Supabase
 
@@ -23,14 +30,37 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
 - `npm run test:e2e` sobe o próprio `next dev` em `127.0.0.1:3100` e nunca reaproveita um servidor existente.
 - A configuração lê URL e chaves da stack local (`npx supabase status -o json`) e recusa qualquer host que não seja local. As variáveis de Gemini, Tavily, Telegram e do agendador são definidas vazias, o que tem precedência sobre o `.env.local`.
 - Cada teste cria contas descartáveis (`e2e-…@rolepilot.test`) com um perfil e as apaga no fim.
+- `e2e/resume.spec.ts` cobre:
+  - colar, confirmar, salvar, recarregar e editar;
+  - validação no cliente (sem confirmação nada é salvo);
+  - importação de `e2e/fixtures/resume-text.pdf` (texto em português, 2 páginas) para a prévia editável;
+  - mensagens para PDF escaneado, arquivo que não é PDF e arquivo acima de 5 MB;
+  - download do PDF, relido com `unpdf` para conferir acentos;
+  - carga sob demanda: nenhum código do pdf.js ou do pdfkit é baixado antes do uso;
+  - isolamento: outra conta com `?profileId=` alheio vê "Perfil indisponível" e salva só no próprio perfil.
+- As fixtures de PDF são geradas por `node scripts/fixtures/generate-resume-pdfs.mjs`.
 - Efeito colateral conhecido: o `next dev` do Next 16.5.1 reescreve blocos gerenciados do `AGENTS.md`. Não commite essa alteração junto com outro trabalho; descarte-a ou decida à parte (`agentRules` e `experimental.agentUpgrade` no `next.config`).
+
+## Acessibilidade (axe)
+
+`expectNoAxeViolations(page, known?)` em `e2e/support/axe.ts` falha com qualquer violação WCAG 2.1 A/AA que não esteja na lista de problemas conhecidos. Os conhecidos são anteriores a esta tela e ficam registrados como anotação do teste:
+
+- O `Surface` do FeitozaUI é sempre escuro (#0D1220) e não define cor de texto. No tema claro do app, o texto herdado fica escuro sobre escuro. A tela do currículo usa texto claro dentro do `Surface`; `/jobs/manual` ainda não (título "Nova vaga…" e um controle do FeitozaUI com #94A3B8 sobre #4F525D).
+- O texto de ajuda dos campos do FeitozaUI usa #64748B sobre o `Surface` (3,92:1, abaixo de 4,5:1). A lista aceita só os helpers já existentes nas telas varridas.
+- O botão de tema tem texto visível ("Tema: claro") fora do `aria-label` (`label-content-name-mismatch`).
+
+Correção sugerida, em PR própria: um tema claro de verdade para o FeitozaUI (ou um wrapper `Surface` com cor de texto) e o ajuste do botão de tema.
+
+## Tipos do banco
+
+`npm run db:types` gera `src/features/profiles/types/database.generated.ts` a partir da stack local. O CI roda o comando e falha se o arquivo mudar; depois de uma migration, rode-o e commite o resultado.
 
 ## CI
 
 `.github/workflows/ci.yml` roda em todo push, o que inclui o head de cada PR, e não usa secrets:
 
 - `quality`: format, typecheck, lint, Vitest e build com configuração pública fictícia.
-- `database-and-e2e`: sobe a stack local do Supabase no runner e roda pgTAP, o teste de upgrade e o Playwright. Em falha, publica o relatório como artefato.
+- `database-and-e2e`: sobe a stack local do Supabase no runner, confere os tipos gerados e roda pgTAP, o teste de upgrade e o Playwright. Em falha, publica o relatório como artefato.
 
 `npm run test:db:upgrade` recria o banco local; não rode com dados locais que queira manter.
 

@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment node
+import { HttpResponse } from 'msw/http';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { greenhouseBoard, greenhouseJob, malformedJson } from '@/test/msw/job-sources';
+import { server, installMockNetwork } from '@/test/msw/server';
+import type { TargetCompany } from '@/types/domain';
 import { fetchGreenhouseJobs, greenhouseJobsUrl } from './client';
 import { GreenhouseError } from './errors';
-import type { TargetCompany } from '@/types/domain';
 
 const company: TargetCompany = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -17,7 +21,7 @@ const company: TargetCompany = {
   updatedAt: '2026-01-01T00:00:00Z',
 };
 
-afterEach(() => vi.unstubAllGlobals());
+installMockNetwork();
 
 describe('Greenhouse client', () => {
   it('constructs an official HTTPS API URL and rejects unsafe board identifiers', () => {
@@ -28,48 +32,78 @@ describe('Greenhouse client', () => {
     expect(() => greenhouseJobsUrl('board/name')).toThrow(GreenhouseError);
   });
 
-  it('maps a successful no-store connector response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          jobs: [
-            {
-              id: 1,
-              title: 'Engineer',
-              absolute_url: 'https://boards.greenhouse.io/example/jobs/1',
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
+  it('maps a complete board and requests content for the normalized board', async () => {
+    const requests: URL[] = [];
+    server.use(
+      greenhouseBoard(({ request }) => {
+        requests.push(new URL(request.url));
+        return HttpResponse.json({
+          jobs: [greenhouseJob(1), greenhouseJob(2)],
+          meta: { total: 2 },
+        });
+      }),
     );
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(fetchGreenhouseJobs(company)).resolves.toMatchObject({
-      total: 1,
-      jobs: [{ externalId: '1' }],
-    });
-    expect(fetchMock.mock.calls[0][0]).toContain('boards-api.greenhouse.io');
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
+    const result = await fetchGreenhouseJobs(company);
+    expect(result).toMatchObject({ total: 2, skippedJobs: 0, complete: true });
+    expect(result.jobs.map((job) => job.externalId)).toEqual(['1', '2']);
+    expect(result.jobs[0]).toMatchObject({ provider: 'greenhouse', location: 'Remote - Brazil' });
+    expect(requests[0].pathname).toBe('/v1/boards/example_board/jobs');
+    expect(requests[0].searchParams.get('content')).toBe('true');
   });
 
-  it('returns safe errors for non-success responses, timeout, and malformed payloads', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 404 })));
-    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'not-found' });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+  it('treats a valid empty board as a complete result, which may confirm absence', async () => {
+    server.use(greenhouseBoard(() => HttpResponse.json({ jobs: [], meta: { total: 0 } })));
+    await expect(fetchGreenhouseJobs(company)).resolves.toEqual({
+      jobs: [],
+      total: 0,
+      skippedJobs: 0,
+      complete: true,
+    });
+  });
+
+  it('marks a listing with malformed jobs or a short page as incomplete', async () => {
+    server.use(
+      greenhouseBoard(() =>
+        HttpResponse.json({ jobs: [greenhouseJob(1), { id: 2 }], meta: { total: 2 } }),
+      ),
+    );
+    await expect(fetchGreenhouseJobs(company)).resolves.toMatchObject({
+      skippedJobs: 1,
+      complete: false,
+    });
+
+    server.use(
+      greenhouseBoard(() => HttpResponse.json({ jobs: [greenhouseJob(1)], meta: { total: 5 } })),
+    );
+    await expect(fetchGreenhouseJobs(company)).resolves.toMatchObject({
+      total: 5,
+      complete: false,
+    });
+  });
+
+  it.each([
+    [404, 'not-found'],
+    [503, 'unavailable'],
+  ])('fails the collection on HTTP %s instead of reporting no jobs', async (status, code) => {
+    server.use(greenhouseBoard(() => new HttpResponse(null, { status })));
+    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code });
+  });
+
+  it('fails on malformed JSON, unexpected shapes and network errors', async () => {
+    server.use(greenhouseBoard(malformedJson));
+    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'invalid-response' });
+    server.use(greenhouseBoard(() => HttpResponse.json({ unexpected: true })));
+    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'invalid-response' });
+    server.use(greenhouseBoard(() => HttpResponse.error()));
     await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'unavailable' });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new DOMException('Timed out', 'TimeoutError')),
+  });
+
+  it('maps a timeout', async () => {
+    // AbortSignal.timeout cannot be driven by fake timers; simulate the rejection it produces.
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new DOMException('Timed out', 'TimeoutError'),
     );
     await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'timeout' });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{', { status: 200 })));
-    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'invalid-response' });
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(new Response(JSON.stringify({ unexpected: true }), { status: 200 })),
-    );
-    await expect(fetchGreenhouseJobs(company)).rejects.toMatchObject({ code: 'invalid-response' });
+    vi.restoreAllMocks();
   });
 });
