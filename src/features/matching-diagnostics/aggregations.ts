@@ -84,7 +84,11 @@ export function buildMatchingDiagnostics({
   companyNames: Map<string, string>;
   statuses: Record<string, JobUserStatus>;
 }): MatchingDiagnostics {
-  const diagnostics = sortEvaluations(jobs.map((job) => evaluateJob(profile, job))).map(
+  // Universe: the active jobs visible to the profile (shared and its manual jobs), like the
+  // Caixa. Closed jobs are counted apart and stay out of every rate and breakdown.
+  const activeJobs = jobs.filter((job) => job.isActive ?? true);
+  const closedCount = jobs.length - activeJobs.length;
+  const diagnostics = sortEvaluations(activeJobs.map((job) => evaluateJob(profile, job))).map(
     (evaluation) => {
       const hardReasonCodes = evaluation.reasons
         .filter((reason) => reason.outcome === 'fail')
@@ -123,11 +127,10 @@ export function buildMatchingDiagnostics({
     .sort((left, right) => left.company.localeCompare(right.company));
   return {
     profile,
-    queryCount: 3,
     jobs: {
-      total: diagnostics.length,
-      active: diagnostics.filter((job) => job.job.isActive ?? true).length,
-      inactive: diagnostics.filter((job) => !(job.job.isActive ?? true)).length,
+      total: jobs.length,
+      active: activeJobs.length,
+      inactive: closedCount,
       eligible: eligible.length,
       rejected: rejected.length,
     },

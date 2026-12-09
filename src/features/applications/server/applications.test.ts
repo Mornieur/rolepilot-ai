@@ -14,8 +14,12 @@ vi.mock('@/features/profiles/server/supabase', () => ({
       const result = () => ({ data: db.tables[table] ?? [], error: db.errors[table] ?? null });
       const query: Record<string, unknown> = {
         eq: () => query,
-        in: () => query,
+        // Reads never send id lists: the gateway rejects long URLs (production HTTP 400).
+        in: () => {
+          throw new Error(`unexpected in() filter on ${table}`);
+        },
         order: () => query,
+        range: () => query,
         select: () => query,
         update: (values: unknown) => {
           db.update(values);
@@ -88,52 +92,61 @@ describe('canUndoEvents', () => {
 
 describe('listTrackedApplications', () => {
   it('assembles applications, newest change first, without extra queries per row', async () => {
+    const jobs = {
+      [jobA]: {
+        id: jobA,
+        title: 'Dev',
+        company_name: null,
+        original_url: 'https://x.test/a',
+        is_active: false,
+        owner_profile_id: null,
+        target_company_id: 'c1',
+        target_companies: { name: 'VTEX' },
+      },
+      [jobB]: {
+        id: jobB,
+        title: 'QA',
+        company_name: 'Acme',
+        original_url: 'https://x.test/b',
+        is_active: true,
+        owner_profile_id: profileId,
+        target_company_id: null,
+        target_companies: null,
+      },
+      [jobForeign]: {
+        id: jobForeign,
+        title: 'Hidden',
+        company_name: 'Other',
+        original_url: 'https://x.test/c',
+        is_active: true,
+        owner_profile_id: '99999999-9999-4999-8999-999999999999',
+        target_company_id: null,
+        target_companies: null,
+      },
+    };
     db.tables = {
       job_applications: [
-        application('a1', jobA),
-        application('a2', jobB, 'interview'),
-        application('a3', jobForeign),
-      ],
-      job_application_events: [
-        event('e1', 'a1', 'created', '2026-12-02T00:00:00Z'),
-        event('e2', 'a2', 'created', '2026-12-01T00:00:00Z'),
-        event('e3', 'a2', 'change', '2026-12-05T00:00:00Z'),
-      ],
-      jobs: [
         {
-          id: jobA,
-          title: 'Dev',
-          company_name: null,
-          original_url: 'https://x.test/a',
-          is_active: false,
-          owner_profile_id: null,
-          target_company_id: 'c1',
+          ...application('a1', jobA),
+          jobs: jobs[jobA],
+          job_application_events: [event('e1', 'a1', 'created', '2026-12-02T00:00:00Z')],
         },
         {
-          id: jobB,
-          title: 'QA',
-          company_name: 'Acme',
-          original_url: 'https://x.test/b',
-          is_active: true,
-          owner_profile_id: profileId,
-          target_company_id: null,
+          ...application('a2', jobB, 'interview'),
+          jobs: jobs[jobB],
+          // Embedded rows arrive in any order; the history is sorted by time in the server.
+          job_application_events: [
+            event('e3', 'a2', 'change', '2026-12-05T00:00:00Z'),
+            event('e2', 'a2', 'created', '2026-12-01T00:00:00Z'),
+          ],
         },
-        {
-          id: jobForeign,
-          title: 'Hidden',
-          company_name: 'Other',
-          original_url: 'https://x.test/c',
-          is_active: true,
-          owner_profile_id: '99999999-9999-4999-8999-999999999999',
-          target_company_id: null,
-        },
+        { ...application('a3', jobForeign), jobs: jobs[jobForeign], job_application_events: [] },
       ],
       job_user_statuses: [
         { job_id: jobA, notes: 'nota' },
         { job_id: jobB, notes: null },
       ],
       application_kits: [{ job_id: jobB }],
-      target_companies: [{ id: 'c1', name: 'VTEX' }],
     };
     const result = await listTrackedApplications(profileId);
     expect(result.map((item) => item.jobId)).toEqual([jobB, jobA]);

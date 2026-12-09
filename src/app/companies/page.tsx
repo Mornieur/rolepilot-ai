@@ -6,16 +6,22 @@ import { getLatestCollectionRun } from '@/features/job-collection/server/collect
 import { CollectionControl } from '@/features/job-collection/components/collection-control';
 import { NotificationCandidatesSummary } from '@/features/job-notifications/components/notification-candidates-summary';
 import { listRecentJobNotificationEvents } from '@/features/job-notifications/server/job-notification-events';
-import { requireAdmin, requirePageUser } from '@/features/auth/server/auth';
+import { requirePageUser } from '@/features/auth/server/auth';
+import { AdminRequired } from '@/components/admin-required';
+import { SectionFailureNotice } from '@/components/section-failure';
+import { loadSection } from '@/lib/diagnostics';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CompaniesPage() {
-  requireAdmin(await requirePageUser());
+  const user = await requirePageUser();
+  if (user.role !== 'admin') return <AdminRequired title="Empresas monitoradas" />;
+  // Admin page spanning every profile: these loaders keep the service role on purpose.
+  // A failure is shown as a failure, never as "no run yet" or "no notifications".
   const [result, lastRun, notificationEvents] = await Promise.all([
     loadTargetCompanies(),
-    getLatestCollectionRun().catch(() => null),
-    listRecentJobNotificationEvents().catch(() => []),
+    loadSection('companies.latest_collection_run', () => getLatestCollectionRun()),
+    loadSection('companies.recent_notification_events', () => listRecentJobNotificationEvents()),
   ]);
   if (result.error !== null)
     return (
@@ -36,8 +42,26 @@ export default async function CompaniesPage() {
     <>
       <CompanyManager companies={result.companies} />
       <div className="mx-auto max-w-4xl px-4 pb-8 sm:px-8">
-        <CollectionControl lastRun={lastRun} />
-        <NotificationCandidatesSummary events={notificationEvents} />
+        {lastRun.ok ? (
+          <CollectionControl lastRun={lastRun.data} />
+        ) : (
+          <SectionFailureNotice
+            className="mt-6"
+            failure={lastRun.failure}
+            what="a última coleta"
+            note="Isso não significa que nenhuma coleta rodou."
+          />
+        )}
+        {notificationEvents.ok ? (
+          <NotificationCandidatesSummary events={notificationEvents.data} />
+        ) : (
+          <SectionFailureNotice
+            className="mt-6"
+            failure={notificationEvents.failure}
+            what="as notificações recentes"
+            note="Isso não significa que não houve notificações."
+          />
+        )}
       </div>
     </>
   );

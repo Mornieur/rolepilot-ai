@@ -128,6 +128,10 @@ function OpportunityCard({
         </div>
         <div className="mt-3 flex flex-wrap gap-2" aria-label="Resumo da oportunidade">
           {opportunity.isNew && <Badge variant="info">Nova</Badge>}
+          {(opportunity.job.missingSuccessfulRuns ?? 0) > 0 &&
+            opportunity.job.isActive !== false && (
+              <Badge variant="warning">Em verificação: ausente da última coleta completa</Badge>
+            )}
           <Badge variant={opportunity.priority === 'excellent' ? 'success' : 'primary'}>
             {priorityLabels[opportunity.priority]}
           </Badge>
@@ -246,9 +250,9 @@ export function OpportunityInbox({
       >
         {[
           [summary.compatible, 'oportunidades compatíveis'],
-          [summary.new, 'novas'],
-          [summary.saved, 'salvas'],
-          [summary.excellent, 'excelentes'],
+          [summary.new, 'novas nas últimas 24 h'],
+          [summary.saved, 'salvas entre as compatíveis'],
+          [summary.excellent, 'excelentes (nota 80+)'],
         ].map(([count, label]) => (
           <Surface key={String(label)} className="p-4">
             <strong className="text-2xl">{count}</strong>

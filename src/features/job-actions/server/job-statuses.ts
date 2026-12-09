@@ -2,9 +2,21 @@ import 'server-only';
 import type { JobUserStatus } from '@/types/domain';
 import { jobStatusInputSchema } from '@/features/job-actions/schema';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
+import type { DataClient } from '@/features/auth/server/user-client';
+import { PagedReadError, readAllPages } from '@/lib/paged-reads';
 export class JobStatusDataError extends Error {
-  constructor(message = 'Não foi possível salvar a decisão da vaga.') {
+  /** Safe diagnostic code (PostgREST code or HTTP status), never request data. */
+  readonly code?: string;
+  /** Short operation name shown with the failure, e.g. "carregar decisões". */
+  readonly operation?: string;
+  constructor(
+    message = 'Não foi possível salvar a decisão da vaga.',
+    code?: string,
+    operation?: string,
+  ) {
     super(message);
+    this.code = code;
+    this.operation = operation;
   }
 }
 const allowed: JobUserStatus[] = ['new', 'saved', 'ignored', 'applied', 'rejected'];
@@ -23,19 +35,65 @@ export async function getStatus(profileId: string, jobId: string) {
     : { status: 'new' as const, notes: null };
 }
 
-export async function listStatusesForJobs(profileId: string, jobIds: string[]) {
-  if (!jobIds.length) return {} as Record<string, JobUserStatus>;
-  const { data, error } = await getSupabaseServerClient()
-    .from('job_user_statuses')
-    .select('job_id,status')
-    .eq('profile_id', profileId)
-    .in('job_id', jobIds);
-  if (error) throw new JobStatusDataError('As decisões das vagas não puderam ser carregadas.');
-  return Object.fromEntries(
-    (data ?? [])
-      .filter((row) => isJobUserStatus(row.status))
-      .map((row) => [row.job_id, row.status]),
-  ) as Record<string, JobUserStatus>;
+/**
+ * All of one profile's decisions, read page by page. The filter is the profile only: sending
+ * the visible job ids in `in.(...)` built a ~30 KB URL with 763 jobs, which the Supabase
+ * gateway rejects. A profile has at most one decision per job, so this stays proportional to
+ * what the person actually decided; the join with the jobs on screen happens here.
+ *
+ * Pass the person's session client (RLS: `job_user_statuses_owned`) for reads on their behalf;
+ * the service-role default is for the scheduled notification path, which has no user.
+ */
+async function readProfileStatusRows(profileId: string, client: DataClient) {
+  try {
+    return await readAllPages('carregar decisões', (from, to) =>
+      client
+        .from('job_user_statuses')
+        .select('job_id,status')
+        .eq('profile_id', profileId)
+        .order('job_id', { ascending: true })
+        .range(from, to),
+    );
+  } catch (error) {
+    if (error instanceof PagedReadError)
+      throw new JobStatusDataError(
+        'As decisões das vagas não puderam ser carregadas.',
+        error.code,
+        error.operation,
+      );
+    throw error;
+  }
+}
+
+export type ProfileDecisions = {
+  /** Known decisions by job id. A job without an entry has no decision ("nova"). */
+  statuses: Record<string, JobUserStatus>;
+  /** Jobs whose stored decision is not one RolePilot knows: never shown as "sem decisão". */
+  unknownJobIds: Set<string>;
+};
+
+export async function readProfileDecisions(
+  profileId: string,
+  jobIds: readonly string[],
+  client: DataClient = getSupabaseServerClient(),
+): Promise<ProfileDecisions> {
+  const decisions: ProfileDecisions = { statuses: {}, unknownJobIds: new Set() };
+  if (!jobIds.length) return decisions;
+  const wanted = new Set(jobIds);
+  for (const row of await readProfileStatusRows(profileId, client)) {
+    if (!wanted.has(row.job_id)) continue;
+    if (isJobUserStatus(row.status)) decisions.statuses[row.job_id] = row.status;
+    else decisions.unknownJobIds.add(row.job_id);
+  }
+  return decisions;
+}
+
+export async function listStatusesForJobs(
+  profileId: string,
+  jobIds: readonly string[],
+  client: DataClient = getSupabaseServerClient(),
+) {
+  return (await readProfileDecisions(profileId, jobIds, client)).statuses;
 }
 export async function saveStatus(
   profileId: string,
@@ -68,12 +126,15 @@ export async function saveStatus(
   return { status: data.status as JobUserStatus, notes: data.notes };
 }
 export const updateStatus = saveStatus;
-export async function listStatusCountsByProfile(profileId: string) {
-  const { data, error } = await getSupabaseServerClient()
-    .from('job_user_statuses')
-    .select('status')
-    .eq('profile_id', profileId);
-  if (error) throw new JobStatusDataError('As decisões das vagas não puderam ser carregadas.');
+/** Decision counts for one profile, optionally only for the given jobs (e.g. the active ones). */
+export async function listStatusCountsByProfile(
+  profileId: string,
+  client: DataClient = getSupabaseServerClient(),
+  onlyJobIds?: ReadonlySet<string>,
+) {
+  const data = (await readProfileStatusRows(profileId, client)).filter(
+    (row) => !onlyJobIds || onlyJobIds.has(row.job_id),
+  );
   const counts: Record<JobUserStatus, number> = {
     new: 0,
     saved: 0,

@@ -83,6 +83,20 @@ describe('Gemini job analysis boundary', () => {
       },
     });
   });
+  it('asks for pt-BR in every generated field and sends an English job description as it is', async () => {
+    const english =
+      'We are looking for a Senior Frontend Engineer with React, TypeScript and Node.js (BFF).';
+    vi.mocked(getPersistedJobById).mockResolvedValue({ ...job, descriptionText: english } as never);
+    await analyzeEligibleJob('p', 'j');
+    const request = generateContent.mock.calls[0][0];
+    const instruction: string = request.config.systemInstruction;
+    // Contract test only: it proves what is asked, not what a real model answers.
+    expect(instruction).toContain('Brazilian Portuguese (pt-BR)');
+    expect(instruction).toContain('every item title');
+    expect(instruction).toContain('even when the job description is in English');
+    expect(instruction).toMatch(/Never state or imply that the person has a seniority/);
+    expect(JSON.stringify(request.contents)).toContain('Senior Frontend Engineer with React');
+  });
   it('uses configured model and maps malformed output safely', async () => {
     process.env.GEMINI_MODEL = 'custom';
     generateContent.mockResolvedValue({ text: '{' });
@@ -147,6 +161,12 @@ describe('Gemini job analysis boundary', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('classification=incomplete_output'));
     expect(warn.mock.calls.flat().join(' ')).not.toContain('{');
   });
+  it('does not call Gemini for a job closed at the source', async () => {
+    vi.mocked(getPersistedJobById).mockResolvedValue({ ...job, isActive: false } as never);
+    await expect(analyzeEligibleJob('p', 'j')).rejects.toThrow('encerrada na fonte');
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
   it('does not call Gemini for an ineligible job', async () => {
     vi.mocked(evaluateJob).mockReturnValue({ ...evaluation, eligible: false } as never);
     await expect(analyzeEligibleJob('p', 'j')).rejects.toThrow('apenas para vagas compatíveis');

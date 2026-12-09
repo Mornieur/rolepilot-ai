@@ -167,11 +167,13 @@ export function MatchingDiagnosticsDashboard({
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ['Vagas persistidas', metrics.total],
-            ['Ativas', metrics.active],
-            ['Inativas/fechadas', metrics.inactive],
-            ['Compatíveis', `${metrics.eligible} · ${percent(diagnostics.eligibleRate)}`],
-            ['Descartadas', metrics.rejected],
+            ['Vagas ativas (base do cálculo)', metrics.active],
+            ['Encerradas (fora do cálculo)', metrics.inactive],
+            [
+              'Compatíveis entre as ativas',
+              `${metrics.eligible} · ${percent(diagnostics.eligibleRate)}`,
+            ],
+            ['Descartadas entre as ativas', metrics.rejected],
           ].map(([label, value]) => (
             <Card key={String(label)} className="p-4">
               <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>

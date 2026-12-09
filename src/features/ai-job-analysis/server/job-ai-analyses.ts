@@ -7,10 +7,21 @@ import type {
 } from '@/features/ai-job-analysis/types';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import type { JobAiAnalysisRow } from '@/features/profiles/types/database';
+import type { DataClient } from '@/features/auth/server/user-client';
+import { PagedReadError, readAllPages } from '@/lib/paged-reads';
 
 export class JobAiAnalysisDataError extends Error {
-  constructor(message = 'As análises salvas estão indisponíveis agora. Tente novamente.') {
+  /** Safe diagnostic code (PostgREST code or HTTP status), never request data. */
+  readonly code?: string;
+  readonly operation?: string;
+  constructor(
+    message = 'As análises salvas estão indisponíveis agora. Tente novamente.',
+    code?: string,
+    operation?: string,
+  ) {
     super(message);
+    this.code = code;
+    this.operation = operation;
   }
 }
 
@@ -79,19 +90,42 @@ export async function getLatestAiAnalysis(profileId: string, jobId: string) {
   return data ? mapRow(data) : null;
 }
 
-export async function listLatestAiAnalysesForJobs(profileId: string, jobIds: string[]) {
+/**
+ * The latest analysis of each given job for one profile. Reads the profile's analyses page by
+ * page (newest first) and joins with the jobs in the server: an `in.(...)` filter with every
+ * eligible job id would grow with the catalogue and hit the gateway's URL limit.
+ */
+export async function listLatestAiAnalysesForJobs(
+  profileId: string,
+  jobIds: readonly string[],
+  client: DataClient = getSupabaseServerClient(),
+) {
   if (!jobIds.length) return {} as Record<string, PersistedAiJobAnalysis>;
-  const { data, error } = await getSupabaseServerClient()
-    .from('job_ai_analyses')
-    .select('*')
-    .eq('profile_id', profileId)
-    .in('job_id', jobIds)
-    .order('created_at', { ascending: false });
-  if (error) throw new JobAiAnalysisDataError();
+  const wanted = new Set(jobIds);
+  let rows: JobAiAnalysisRow[];
+  try {
+    rows = await readAllPages<JobAiAnalysisRow>('carregar análises', (from, to) =>
+      client
+        .from('job_ai_analyses')
+        .select('*')
+        .eq('profile_id', profileId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, to),
+    );
+  } catch (error) {
+    if (error instanceof PagedReadError)
+      throw new JobAiAnalysisDataError(
+        'As análises salvas estão indisponíveis agora. Tente novamente.',
+        error.code,
+        error.operation,
+      );
+    throw error;
+  }
   const latest: Record<string, PersistedAiJobAnalysis> = {};
-  for (const item of data ?? []) {
-    const analysis = mapRow(item);
-    if (!latest[analysis.jobId]) latest[analysis.jobId] = analysis;
+  for (const row of rows) {
+    if (!wanted.has(row.job_id) || latest[row.job_id]) continue;
+    latest[row.job_id] = mapRow(row);
   }
   return latest;
 }

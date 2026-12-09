@@ -115,6 +115,17 @@ describe('opportunity research Gemini boundary', () => {
     expect(d.generate.mock.calls[0]?.[0].config.systemInstruction).toContain('pt-BR');
   });
 
+  it('does not research a job closed at the source: no Tavily, Gemini or write', async () => {
+    d.job.mockResolvedValue({ ...(await d.job()), isActive: false });
+    const search = vi.fn().mockResolvedValue([source]);
+    await expect(
+      researchOpportunity('p', 'j', { search, extract: vi.fn() }, 'execution'),
+    ).rejects.toMatchObject({ classification: 'job_closed' });
+    expect(search).not.toHaveBeenCalled();
+    expect(d.generate).not.toHaveBeenCalled();
+    expect(d.persist).not.toHaveBeenCalled();
+  });
+
   it('does not call candidate or persist when company synthesis fails', async () => {
     d.generate.mockReset();
     d.generate.mockRejectedValue({ status: 400, message: '{}' });

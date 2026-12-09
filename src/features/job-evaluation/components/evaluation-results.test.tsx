@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DeterministicJobEvaluation } from '@/features/job-evaluation/types';
 
@@ -157,5 +157,124 @@ describe('EvaluationResults', () => {
       'aria-expanded',
       'false',
     );
+  });
+
+  const withJob = (
+    base: DeterministicJobEvaluation,
+    job: Partial<DeterministicJobEvaluation['job']>,
+  ): DeterministicJobEvaluation => ({ ...base, job: { ...base.job, ...job } });
+
+  it('never says "sem decisão" when decisions failed or the stored decision is unknown', () => {
+    const { rerender } = render(
+      <EvaluationResults results={[result('a', true)]} decisionsUnavailable />,
+    );
+    expect(screen.getByText('Decisão indisponível')).toBeInTheDocument();
+    expect(screen.queryByText(/sem decisão/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    rerender(<EvaluationResults results={[result('a', true)]} unknownJobIds={['a']} />);
+    expect(screen.getByText('Decisão desconhecida')).toBeInTheDocument();
+    expect(screen.queryByText(/sem decisão/)).not.toBeInTheDocument();
+    rerender(<EvaluationResults results={[result('a', true)]} />);
+    expect(screen.getByText('Decisão: sem decisão')).toBeInTheDocument();
+  });
+
+  it('shows "Análise anterior indisponível" instead of "não analisada" when analyses failed', () => {
+    render(<EvaluationResults results={[result('a', true)]} analysesUnavailable />);
+    expect(screen.getByText('Análise anterior indisponível')).toBeInTheDocument();
+    expect(screen.queryByText(/não analisada/)).not.toBeInTheDocument();
+  });
+
+  it('counts only active jobs, offers "Mostrar encerradas" and keeps the profile', () => {
+    render(
+      <EvaluationResults
+        results={[result('a', true), result('b', false)]}
+        profileId="profile 1"
+        closedCount={2}
+      />,
+    );
+    expect(
+      screen.getByText(
+        '2 vagas ativas avaliadas · 1 compatível · 1 descartada · 2 encerradas fora da lista',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mostrar encerradas' })).toHaveAttribute(
+      'href',
+      '/jobs/evaluate?profileId=profile%201&closed=1#closed-jobs-heading',
+    );
+    expect(screen.queryByText('Encerrada na fonte')).not.toBeInTheDocument();
+  });
+
+  it('lists closed jobs apart as history, without candidature actions or AI analysis', () => {
+    const closed = withJob(result('c', true), { isActive: false });
+    render(
+      <EvaluationResults
+        results={[result('a', true), closed]}
+        closedCount={1}
+        includeClosed
+        profileId="profile-1"
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Ocultar encerradas' })).toHaveAttribute(
+      'href',
+      '/jobs/evaluate?profileId=profile-1',
+    );
+    expect(screen.getByRole('heading', { name: '1 oportunidade compatível' })).toBeInTheDocument();
+    const history = screen.getByRole('region', { name: 'Vagas encerradas na fonte' });
+    expect(within(history).getByText('Encerrada na fonte')).toBeInTheDocument();
+    expect(within(history).getByText(/nota com os dados salvos/)).toBeInTheDocument();
+    expect(within(history).queryByRole('status')).not.toBeInTheDocument();
+    expect(within(history).queryByText(/análise manual do Gemini/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recomendada para candidatura/)).not.toBeInTheDocument();
+  });
+
+  it('flags active jobs missing from the last complete collection', () => {
+    render(
+      <EvaluationResults
+        results={[withJob(result('a', true), { isActive: true, missingSuccessfulRuns: 1 })]}
+      />,
+    );
+    expect(
+      screen.getByText('Em verificação: ausente da última coleta completa'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('EvaluationResults staleness wording', () => {
+  const base = {
+    id: 'an',
+    profileId: 'profile-1',
+    jobId: 'e',
+    provider: 'gemini' as const,
+    model: 'm',
+    schemaVersion: '1',
+    createdAt: '2026-08-09T12:00:00.000Z',
+    inputFingerprint: 'x',
+    latencyMs: 1,
+    inputTokens: 1,
+    outputTokens: 1,
+    totalTokens: 2,
+    analysis: {
+      recommendation: 'apply' as const,
+      confidence: 'high' as const,
+      summary: 's',
+      strengths: [],
+      gaps: [],
+      risks: [],
+      interviewFocus: [],
+      deterministicAssessment: { score: 80, eligible: true as const },
+    },
+  };
+  it.each([
+    ['contract', true, 'Análise por IA: versão anterior (pode estar em inglês)'],
+    ['data', true, 'Análise por IA: desatualizada'],
+    [null, false, 'Análise por IA: atual'],
+  ] as const)('shows %s', (staleReason, stale, text) => {
+    render(
+      <EvaluationResults
+        results={[result('e', true)]}
+        latestAnalyses={{ e: { ...base, stale, staleReason } }}
+      />,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });

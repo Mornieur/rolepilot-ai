@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { getAiAnalysisInputFingerprint } from './fingerprint';
+import { createHash } from 'node:crypto';
+
+import { getAiAnalysisInputFingerprint, getAiAnalysisStaleness } from './fingerprint';
+import { shapeAiJobRequest } from './request-shaping';
 
 const profile = {
   id: 'profile',
@@ -75,5 +78,28 @@ describe('AI analysis input fingerprint', () => {
     expect(
       getAiAnalysisInputFingerprint({ ...profile, requiredSkills: ['Python'] }, job, evaluation),
     ).not.toBe(getAiAnalysisInputFingerprint(profile, job, evaluation));
+  });
+});
+
+describe('AI analysis staleness', () => {
+  // What the v1 contract (no language instruction) stored: a hash of the shaped input only.
+  const v1Fingerprint = createHash('sha256')
+    .update(JSON.stringify(shapeAiJobRequest(profile, job, evaluation)))
+    .digest('hex');
+
+  it('treats an analysis made under the current contract with the same data as current', () => {
+    const current = getAiAnalysisInputFingerprint(profile, job, evaluation);
+    expect(getAiAnalysisStaleness(current, profile, job, evaluation)).toBeNull();
+  });
+  it('never shows a v1 (possibly English) analysis as current, and says the contract changed', () => {
+    expect(v1Fingerprint).not.toBe(getAiAnalysisInputFingerprint(profile, job, evaluation));
+    expect(getAiAnalysisStaleness(v1Fingerprint, profile, job, evaluation)).toBe('contract');
+  });
+  it('reports a data change when the job or profile changed, whatever the contract', () => {
+    const changedJob = { ...job, descriptionText: 'Different requirement' };
+    expect(getAiAnalysisStaleness(v1Fingerprint, profile, changedJob, evaluation)).toBe('data');
+    const current = getAiAnalysisInputFingerprint(profile, job, evaluation);
+    expect(getAiAnalysisStaleness(current, profile, changedJob, evaluation)).toBe('data');
+    expect(getAiAnalysisStaleness(null, profile, job, evaluation)).toBe('data');
   });
 });

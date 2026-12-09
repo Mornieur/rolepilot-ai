@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const deps = vi.hoisted(() => ({
-  jobs: vi.fn(),
   profiles: vi.fn(),
   statuses: vi.fn(),
   evaluate: vi.fn(),
@@ -9,7 +8,6 @@ const deps = vi.hoisted(() => ({
   from: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/features/jobs/server/persisted-jobs', () => ({ listPersistedJobsByIds: deps.jobs }));
 vi.mock('@/features/profiles/server/candidate-profiles', () => ({
   listCandidateProfiles: deps.profiles,
 }));
@@ -27,12 +25,12 @@ import {
   markJobNotificationEventSkipped,
 } from './job-notification-events';
 import { priorityForDeterministicScore } from '@/features/job-notifications/types';
+import type { PersistedJob } from '@/types/domain';
 
-const job = { id: 'job-1', isActive: true, title: 'Frontend Engineer' };
+const job = { id: 'job-1', isActive: true, title: 'Frontend Engineer' } as PersistedJob;
 const eligible = { eligible: true, score: 80 };
 describe('createNewEligibleJobNotificationEvents', () => {
   beforeEach(() => {
-    deps.jobs.mockReset().mockResolvedValue([job]);
     deps.profiles.mockReset().mockResolvedValue([{ id: 'profile-a' }]);
     deps.statuses.mockReset().mockResolvedValue({});
     deps.evaluate.mockReset().mockReturnValue(eligible);
@@ -40,7 +38,7 @@ describe('createNewEligibleJobNotificationEvents', () => {
     deps.from.mockReset().mockReturnValue({ upsert: deps.upsert });
   });
   it('creates one pending event for a newly created eligible job', async () => {
-    await expect(createNewEligibleJobNotificationEvents(['job-1'])).resolves.toMatchObject({
+    await expect(createNewEligibleJobNotificationEvents([job])).resolves.toMatchObject({
       pending: 1,
     });
     expect(deps.upsert).toHaveBeenCalledWith(
@@ -58,15 +56,15 @@ describe('createNewEligibleJobNotificationEvents', () => {
   });
   it('does not create events for deterministically rejected jobs', async () => {
     deps.evaluate.mockReturnValue({ eligible: false, score: 20 });
-    await expect(createNewEligibleJobNotificationEvents(['job-1'])).resolves.toMatchObject({
+    await expect(createNewEligibleJobNotificationEvents([job])).resolves.toMatchObject({
       eligible: 0,
     });
     expect(deps.upsert).not.toHaveBeenCalled();
   });
   it('uses one profile-scoped event per eligible profile and database conflict deduplication', async () => {
     deps.profiles.mockResolvedValue([{ id: 'profile-a' }, { id: 'profile-b' }]);
-    await createNewEligibleJobNotificationEvents(['job-1', 'job-1']);
-    expect(deps.jobs).toHaveBeenCalledWith(['job-1']);
+    await createNewEligibleJobNotificationEvents([job, job]);
+    // The inserted rows are used as they are: the same job twice yields one event per profile.
     expect(deps.upsert).toHaveBeenCalledTimes(2);
     expect(deps.upsert).toHaveBeenNthCalledWith(
       2,
@@ -78,7 +76,7 @@ describe('createNewEligibleJobNotificationEvents', () => {
     'records an already decided %s job as skipped',
     async (status) => {
       deps.statuses.mockResolvedValue({ 'job-1': status });
-      await expect(createNewEligibleJobNotificationEvents(['job-1'])).resolves.toMatchObject({
+      await expect(createNewEligibleJobNotificationEvents([job])).resolves.toMatchObject({
         skipped: 1,
         pending: 0,
       });

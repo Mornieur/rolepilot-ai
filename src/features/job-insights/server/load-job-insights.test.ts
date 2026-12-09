@@ -16,8 +16,8 @@ vi.mock('@/features/jobs/server/persisted-jobs', () => ({ listPersistedJobs: dep
 vi.mock('@/features/companies/server/target-companies', () => ({
   listTargetCompanies: dependencies.companies,
 }));
-vi.mock('@/features/profiles/server/supabase', () => ({
-  getSupabaseServerClient: () => ({ from: dependencies.from }),
+vi.mock('@/features/auth/server/user-client', () => ({
+  getSupabaseUserClient: async () => ({ from: dependencies.from }),
 }));
 vi.mock('@google/genai', () => ({ GoogleGenAI: dependencies.gemini }));
 vi.mock('@/features/job-evaluation/evaluate', () => ({ evaluateJob: dependencies.evaluate }));
@@ -42,9 +42,11 @@ describe('loadJobInsights', () => {
     dependencies.jobs.mockReset().mockResolvedValue([]);
     dependencies.companies.mockReset().mockResolvedValue([]);
     dependencies.evaluate.mockReset();
-    dependencies.from
-      .mockReset()
-      .mockReturnValue({ select: () => ({ eq: async () => ({ data: [], error: null }) }) });
+    dependencies.from.mockReset().mockReturnValue({
+      select: () => ({
+        eq: () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }) }),
+      }),
+    });
   });
   it('loads persisted sources with one selected-profile status query and no writes or external providers', async () => {
     const result = await loadJobInsights(profile.id, '30d');

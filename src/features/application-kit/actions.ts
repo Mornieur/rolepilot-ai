@@ -67,6 +67,13 @@ export async function generateApplicationKitAction(
     const existing = await findApplicationKitByRequest(requestId, profileId, jobId);
     if (existing) return { status: 'success', message: 'Kit gerado.', kit: existing };
 
+    // A closed job keeps its kits as history but gets no new one (no Gemini call).
+    if (job.isActive === false)
+      return {
+        status: 'error',
+        message: 'Esta vaga foi encerrada na fonte. Os kits anteriores continuam no histórico.',
+      };
+
     const resume = await getResume(profileId);
     if (!resume)
       return {

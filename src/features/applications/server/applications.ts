@@ -10,6 +10,8 @@ import {
 } from '@/features/applications/types';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import type { JobApplicationEventRow } from '@/features/profiles/types/database';
+import type { DataClient } from '@/features/auth/server/user-client';
+import { PagedReadError, readAllPages } from '@/lib/paged-reads';
 
 /** Messages are generic on purpose: notes and database details never reach logs or the page. */
 export class ApplicationTrackingDataError extends Error {
@@ -67,76 +69,98 @@ function toEvent(row: JobApplicationEventRow): ApplicationEvent | null {
   };
 }
 
+type AppliedJob = {
+  id: string;
+  title: string;
+  company_name: string | null;
+  original_url: string | null;
+  is_active: boolean | null;
+  owner_profile_id: string | null;
+  target_company_id: string | null;
+  target_companies: { name: string } | null;
+};
+type ApplicationWithRelations = {
+  id: string;
+  profile_id: string;
+  job_id: string;
+  stage: string;
+  applied_at: string | null;
+  updated_at: string;
+  jobs: AppliedJob | null;
+  job_application_events: JobApplicationEventRow[] | null;
+};
+
+/** Pages through a read and turns any failure into the generic tracking error. */
+async function readTracking<T>(readPage: Parameters<typeof readAllPages<T>>[1]) {
+  try {
+    return await readAllPages('carregar candidaturas', readPage);
+  } catch (error) {
+    if (error instanceof PagedReadError) {
+      console.error(`Application tracking read failed (${error.code}).`);
+      throw new ApplicationTrackingDataError();
+    }
+    throw error;
+  }
+}
+
+/**
+ * One profile's applications with their job, company and stage history, joined by PostgREST
+ * through the foreign keys in the same request. Notes and kits are read for the profile and
+ * joined here. No request carries a list of ids, so the number of applications never grows a
+ * URL past the gateway's limit.
+ */
 async function loadTrackedApplications(
   profileId: string,
   jobId?: string,
+  client: DataClient = getSupabaseServerClient(),
 ): Promise<TrackedApplication[]> {
-  const client = getSupabaseServerClient();
-  let query = client.from('job_applications').select('*').eq('profile_id', profileId);
-  if (jobId) query = query.eq('job_id', jobId);
-  const applicationsResult = await query;
-  if (applicationsResult.error) throw new ApplicationTrackingDataError();
-  const applications = applicationsResult.data ?? [];
+  const [applications, statusRows, kitRows] = await Promise.all([
+    readTracking<ApplicationWithRelations>((from, to) => {
+      let query = client
+        .from('job_applications')
+        .select(
+          '*, jobs(id,title,company_name,original_url,is_active,owner_profile_id,target_company_id,target_companies(name)), job_application_events(*)',
+        )
+        .eq('profile_id', profileId);
+      if (jobId) query = query.eq('job_id', jobId);
+      // The hand-written Database type has no relationships; the foreign keys exist.
+      return query.order('id', { ascending: true }).range(from, to) as unknown as PromiseLike<{
+        data: ApplicationWithRelations[] | null;
+        error: { code?: string } | null;
+        status?: number;
+      }>;
+    }),
+    readTracking<{ job_id: string; notes: string | null }>((from, to) =>
+      client
+        .from('job_user_statuses')
+        .select('job_id,notes')
+        .eq('profile_id', profileId)
+        .order('job_id', { ascending: true })
+        .range(from, to),
+    ),
+    readTracking<{ job_id: string }>((from, to) =>
+      client
+        .from('application_kits')
+        .select('job_id')
+        .eq('profile_id', profileId)
+        .order('job_id', { ascending: true })
+        .range(from, to),
+    ),
+  ]);
   if (!applications.length) return [];
 
-  const applicationIds = applications.map((application) => application.id);
-  const jobIds = [...new Set(applications.map((application) => application.job_id))];
-  const [eventsResult, jobsResult, statusesResult, kitsResult] = await Promise.all([
-    client
-      .from('job_application_events')
-      .select('*')
-      .in('application_id', applicationIds)
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true }),
-    client
-      .from('jobs')
-      .select('id,title,company_name,original_url,is_active,owner_profile_id,target_company_id')
-      .in('id', jobIds),
-    client
-      .from('job_user_statuses')
-      .select('job_id,notes')
-      .eq('profile_id', profileId)
-      .in('job_id', jobIds),
-    client
-      .from('application_kits')
-      .select('job_id')
-      .eq('profile_id', profileId)
-      .in('job_id', jobIds),
-  ]);
-  if (eventsResult.error || jobsResult.error || statusesResult.error || kitsResult.error)
-    throw new ApplicationTrackingDataError();
-
-  const jobs = new Map((jobsResult.data ?? []).map((job) => [job.id, job]));
-  const companyIds = [
-    ...new Set(
-      (jobsResult.data ?? [])
-        .filter((job) => !job.company_name && job.target_company_id)
-        .map((job) => job.target_company_id as string),
-    ),
-  ];
-  const companyNames = new Map<string, string>();
-  if (companyIds.length) {
-    const companies = await client.from('target_companies').select('id,name').in('id', companyIds);
-    if (companies.error) throw new ApplicationTrackingDataError();
-    for (const company of companies.data ?? []) companyNames.set(company.id, company.name);
-  }
-
-  const eventRowsByApplication = new Map<string, JobApplicationEventRow[]>();
-  for (const row of eventsResult.data ?? []) {
-    const list = eventRowsByApplication.get(row.application_id) ?? [];
-    list.push(row);
-    eventRowsByApplication.set(row.application_id, list);
-  }
-  const notesByJob = new Map((statusesResult.data ?? []).map((row) => [row.job_id, row.notes]));
-  const jobsWithKit = new Set((kitsResult.data ?? []).map((row) => row.job_id));
+  const notesByJob = new Map(statusRows.map((row) => [row.job_id, row.notes]));
+  const jobsWithKit = new Set(kitRows.map((row) => row.job_id));
+  const byTime = (a: JobApplicationEventRow, b: JobApplicationEventRow) =>
+    Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id);
 
   const tracked: TrackedApplication[] = [];
   for (const application of applications) {
-    const job = jobs.get(application.job_id);
+    const job = application.jobs;
     // Defense in depth: the database already refuses jobs the profile cannot see.
     if (!job || (job.owner_profile_id && job.owner_profile_id !== profileId)) continue;
     if (!isApplicationStage(application.stage)) continue;
-    const rows = eventRowsByApplication.get(application.id) ?? [];
+    const rows = [...(application.job_application_events ?? [])].sort(byTime);
     const events = rows.map(toEvent).filter((event): event is ApplicationEvent => event !== null);
     tracked.push({
       id: application.id,
@@ -150,9 +174,7 @@ async function loadTrackedApplications(
       hasKit: jobsWithKit.has(application.job_id),
       job: {
         title: job.title,
-        companyName:
-          job.company_name ??
-          (job.target_company_id ? (companyNames.get(job.target_company_id) ?? null) : null),
+        companyName: job.company_name ?? job.target_companies?.name ?? null,
         originalUrl: job.original_url ?? null,
         isActive: job.is_active ?? true,
       },
@@ -163,10 +185,11 @@ async function loadTrackedApplications(
 }
 
 /** Newest change first. Callers must have authorized the profile. */
-export const listTrackedApplications = (profileId: string) => loadTrackedApplications(profileId);
+export const listTrackedApplications = (profileId: string, client?: DataClient) =>
+  loadTrackedApplications(profileId, undefined, client);
 
-export async function getTrackedApplication(profileId: string, jobId: string) {
-  return (await loadTrackedApplications(profileId, jobId))[0] ?? null;
+export async function getTrackedApplication(profileId: string, jobId: string, client?: DataClient) {
+  return (await loadTrackedApplications(profileId, jobId, client))[0] ?? null;
 }
 
 function parseOutcome(data: unknown): ApplicationStageResult {

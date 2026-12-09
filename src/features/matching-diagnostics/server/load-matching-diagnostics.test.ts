@@ -9,7 +9,7 @@ vi.mock('@/features/companies/server/target-companies', () => ({
 vi.mock('@/features/job-actions/server/job-statuses', () => ({
   listStatusesForJobs: dependencies.statuses,
 }));
-import { MatchingDiagnosticsDataError, loadMatchingDiagnostics } from './load-matching-diagnostics';
+import { loadMatchingDiagnostics } from './load-matching-diagnostics';
 
 const profile = {
   id: 'p1',
@@ -28,17 +28,18 @@ describe('loadMatchingDiagnostics', () => {
     dependencies.companies.mockResolvedValue([]);
     dependencies.statuses.mockResolvedValue({});
     const diagnostics = await loadMatchingDiagnostics(profile);
-    expect(diagnostics.queryCount).toBe(3);
+    expect(diagnostics).not.toHaveProperty('queryCount');
     expect(dependencies.jobs).toHaveBeenCalledTimes(1);
     expect(dependencies.companies).toHaveBeenCalledTimes(1);
     expect(dependencies.statuses).toHaveBeenCalledTimes(1);
-    expect(dependencies.statuses).toHaveBeenCalledWith('p1', []);
+    expect(dependencies.statuses).toHaveBeenCalledWith('p1', [], undefined);
   });
-  it('returns a controlled error when a repository fails', async () => {
-    dependencies.jobs.mockRejectedValue(new Error('provider details must not escape'));
+  it('propagates the repository error with its code, for the section diagnostics', async () => {
+    // The page wraps this loader in loadSection, which shows only operation, code and
+    // reference; the message itself never reaches the person.
+    const failure = Object.assign(new Error('provider details'), { code: 'HTTP_400' });
+    dependencies.jobs.mockRejectedValue(failure);
     dependencies.companies.mockResolvedValue([]);
-    await expect(loadMatchingDiagnostics(profile)).rejects.toBeInstanceOf(
-      MatchingDiagnosticsDataError,
-    );
+    await expect(loadMatchingDiagnostics(profile)).rejects.toBe(failure);
   });
 });

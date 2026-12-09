@@ -4,7 +4,8 @@ import { Alert, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
 import { GreenhousePreview } from '@/features/job-sources/greenhouse/components/greenhouse-preview';
 import { loadTargetCompanyById } from '@/features/companies/server/load-companies';
-import { requireAdmin, requirePageUser } from '@/features/auth/server/auth';
+import { requirePageUser } from '@/features/auth/server/auth';
+import { AdminRequired } from '@/components/admin-required';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,8 @@ export default async function JobsPreviewPage({
 }: {
   params: Promise<{ companyId: string }>;
 }) {
-  requireAdmin(await requirePageUser());
+  const user = await requirePageUser();
+  if (user.role !== 'admin') return <AdminRequired title="Prévia de vagas" />;
   const { companyId } = await params;
   const result = await loadTargetCompanyById(companyId);
   if (result.error !== null || result.company === null)

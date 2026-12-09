@@ -12,6 +12,8 @@ vi.mock('@/features/profiles/server/supabase', () => ({
       select: () => {
         const query = {
           eq: () => query,
+          order: () => query,
+          range: () => query,
           maybeSingle: async () => ({ data: database.data, error: database.error }),
           then: (resolve: (value: unknown) => unknown) =>
             resolve({ data: database.data, error: database.error }),

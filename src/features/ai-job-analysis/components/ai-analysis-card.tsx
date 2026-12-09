@@ -25,11 +25,15 @@ export function AiAnalysisCard({
 }: {
   profileId: string;
   jobId: string;
-  latestAnalysis?: (PersistedAiJobAnalysis & { stale: boolean }) | null;
+  latestAnalysis?:
+    (PersistedAiJobAnalysis & { stale: boolean; staleReason?: 'contract' | 'data' | null }) | null;
 }) {
   const [state, action, pending] = useActionState(analyzeJobAction, initialAiAnalysisActionState);
   const displayed =
-    state.status === 'success' ? { ...state.analysis, stale: false } : latestAnalysis;
+    state.status === 'success'
+      ? { ...state.analysis, stale: false, staleReason: null }
+      : latestAnalysis;
+  const olderContract = displayed?.staleReason === 'contract';
   return (
     <Surface className="mt-4 p-4" aria-labelledby={`ai-${jobId}`}>
       <h3 id={`ai-${jobId}`} className="font-semibold">
@@ -40,7 +44,9 @@ export function AiAnalysisCard({
       </p>
       {displayed?.stale && (
         <p role="status" className="mt-3 text-sm text-amber-800 dark:text-amber-200">
-          Esta análise está desatualizada porque o perfil ou a vaga mudou após o salvamento.
+          {olderContract
+            ? 'Esta análise foi gerada pela versão anterior da análise e pode estar em inglês. Ela continua salva no histórico; para uma nova em português, use “Reanalisar em português”.'
+            : 'Esta análise está desatualizada porque o perfil ou a vaga mudou após o salvamento.'}
         </p>
       )}
       {displayed && (
@@ -79,7 +85,13 @@ export function AiAnalysisCard({
         <input type="hidden" name="profileId" value={profileId} />
         <input type="hidden" name="jobId" value={jobId} />
         <Button type="submit" disabled={pending}>
-          {pending ? 'Analisando…' : displayed ? 'Reanalisar com Gemini' : 'Analisar com Gemini'}
+          {pending
+            ? 'Analisando…'
+            : olderContract
+              ? 'Reanalisar em português'
+              : displayed
+                ? 'Reanalisar com Gemini'
+                : 'Analisar com Gemini'}
         </Button>
       </form>
       {state.status === 'error' && (

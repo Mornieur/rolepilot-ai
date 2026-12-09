@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Badge, Button, Card, EmptyState } from '@/components/feitoza-ui';
 import type { DeterministicJobEvaluation, EvaluationReason } from '@/features/job-evaluation/types';
 import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysis-card';
@@ -17,22 +18,50 @@ function warningReasons(reasons: EvaluationReason[]) {
   );
 }
 
-function AiState({ analysis }: { analysis?: PersistedAiJobAnalysis & { stale: boolean } }) {
+const decisionLabels: Record<JobUserStatus, string> = {
+  new: 'sem decisão',
+  saved: 'salva',
+  ignored: 'ignorada',
+  applied: 'candidatada',
+  rejected: 'não tenho interesse',
+};
+
+type EvaluationAnalysis = PersistedAiJobAnalysis & {
+  stale: boolean;
+  staleReason?: 'contract' | 'data' | null;
+};
+
+type DecisionState = { kind: 'known'; status: JobUserStatus } | { kind: 'unavailable' | 'unknown' };
+
+function AiState({
+  analysis,
+  unavailable,
+}: {
+  analysis?: EvaluationAnalysis;
+  unavailable: boolean;
+}) {
+  if (unavailable) return <span>Análise anterior indisponível</span>;
   if (!analysis) return <span>Análise por IA: ainda não analisada</span>;
+  if (analysis.staleReason === 'contract')
+    return <span>Análise por IA: versão anterior (pode estar em inglês)</span>;
   return <span>Análise por IA: {analysis.stale ? 'desatualizada' : 'atual'}</span>;
 }
 
 function JobCard({
   result,
-  status,
+  decision,
   analysis,
+  analysesUnavailable,
   companyName,
 }: {
   result: DeterministicJobEvaluation;
-  status: JobUserStatus;
-  analysis?: PersistedAiJobAnalysis & { stale: boolean };
+  decision: DecisionState;
+  analysis?: EvaluationAnalysis;
+  analysesUnavailable: boolean;
   companyName?: string;
 }) {
+  const closed = result.job.isActive === false;
+  const verifying = !closed && (result.job.missingSuccessfulRuns ?? 0) > 0;
   const warnings = warningReasons(result.reasons);
   const detailsId = `deterministic-details-${result.job.id}`;
   return (
@@ -46,25 +75,31 @@ function JobCard({
               {result.job.location ?? 'Localização não informada'}
             </p>
           </div>
-          <Badge variant={result.eligible ? 'success' : 'neutral'}>
-            Pontuação: {result.score}/100
+          <Badge variant={result.eligible && !closed ? 'success' : 'neutral'}>
+            Pontuação: {result.score}/100{closed ? ' (nota com os dados salvos)' : ''}
           </Badge>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Estado da oportunidade">
-          <Badge variant={status === 'new' ? 'neutral' : 'primary'}>
-            Decisão:{' '}
-            {
-              {
-                new: 'sem decisão',
-                saved: 'salva',
-                ignored: 'ignorada',
-                applied: 'candidatada',
-                rejected: 'não tenho interesse',
-              }[status]
-            }
-          </Badge>
+          {closed && <Badge variant="warning">Encerrada na fonte</Badge>}
+          {verifying && (
+            <Badge
+              variant="warning"
+              title="Ainda aberta, mas não apareceu na última coleta completa. Ela é encerrada se faltar em 3 coletas completas seguidas, ou volta ao normal se reaparecer."
+            >
+              Em verificação: ausente da última coleta completa
+            </Badge>
+          )}
+          {decision.kind === 'known' ? (
+            <Badge variant={decision.status === 'new' ? 'neutral' : 'primary'}>
+              Decisão: {decisionLabels[decision.status]}
+            </Badge>
+          ) : (
+            <Badge variant="warning">
+              {decision.kind === 'unavailable' ? 'Decisão indisponível' : 'Decisão desconhecida'}
+            </Badge>
+          )}
           <Badge variant={analysis?.stale ? 'warning' : analysis ? 'info' : 'neutral'}>
-            <AiState analysis={analysis} />
+            <AiState analysis={analysis} unavailable={analysesUnavailable} />
           </Badge>
         </div>
         {warnings.length > 0 && (
@@ -100,12 +135,23 @@ function JobCard({
             ))}
           </ul>
         </details>
-        <JobStatusControls
-          profileId={result.profileId}
-          jobId={result.job.id}
-          currentStatus={status}
-        />
-        {result.eligible ? (
+        {closed ? (
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            Esta vaga foi encerrada na fonte: fica só como histórico, sem candidatura nem análise
+            nova.
+          </p>
+        ) : decision.kind === 'known' ? (
+          <JobStatusControls
+            profileId={result.profileId}
+            jobId={result.job.id}
+            currentStatus={decision.status}
+          />
+        ) : (
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            Os controles de decisão voltam quando a decisão desta vaga puder ser lida.
+          </p>
+        )}
+        {closed ? null : result.eligible ? (
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400">
               Abrir análise manual do Gemini
@@ -137,17 +183,49 @@ function JobCard({
 export function EvaluationResults({
   results,
   statuses = {},
+  decisionsUnavailable = false,
+  unknownJobIds = [],
   latestAnalyses = {},
+  analysesUnavailable = false,
   companyNames = {},
+  profileId,
+  closedCount = 0,
+  includeClosed = false,
 }: {
   results: DeterministicJobEvaluation[];
   statuses?: Record<string, JobUserStatus>;
-  latestAnalyses?: Record<string, PersistedAiJobAnalysis & { stale: boolean }>;
+  /** The decisions read failed: never present a job as "sem decisão" in that case. */
+  decisionsUnavailable?: boolean;
+  /** Jobs whose stored decision is not recognised. */
+  unknownJobIds?: string[];
+  latestAnalyses?: Record<string, EvaluationAnalysis>;
+  analysesUnavailable?: boolean;
   companyNames?: Record<string, string>;
+  profileId?: string;
+  /** Closed jobs of the profile's universe, counted even when not listed. */
+  closedCount?: number;
+  includeClosed?: boolean;
 }) {
   const [showRejected, setShowRejected] = useState(false);
-  const eligibleResults = results.filter((result) => result.eligible);
-  const rejectedResults = results.filter((result) => !result.eligible);
+  const isClosed = (result: DeterministicJobEvaluation) => result.job.isActive === false;
+  const activeResults = results.filter((result) => !isClosed(result));
+  const closedResults = results.filter(isClosed);
+  const eligibleResults = activeResults.filter((result) => result.eligible);
+  const rejectedResults = activeResults.filter((result) => !result.eligible);
+  const unknown = new Set(unknownJobIds);
+  const decisionOf = (jobId: string): DecisionState =>
+    decisionsUnavailable
+      ? { kind: 'unavailable' }
+      : unknown.has(jobId)
+        ? { kind: 'unknown' }
+        : { kind: 'known', status: statuses[jobId] ?? 'new' };
+  const owner = profileId ?? results[0]?.profileId;
+  const toggleHref = owner
+    ? `/jobs/evaluate?profileId=${encodeURIComponent(owner)}${includeClosed ? '' : '&closed=1#closed-jobs-heading'}`
+    : null;
+  const nameOf = (result: DeterministicJobEvaluation) =>
+    result.job.companyName ??
+    (result.job.targetCompanyId ? companyNames[result.job.targetCompanyId] : undefined);
   const rejectionReasons = [
     ...rejectedResults
       .flatMap((result) => result.reasons.filter((reason) => reason.outcome === 'fail'))
@@ -164,9 +242,21 @@ export function EvaluationResults({
         Resultados da avaliação
       </h2>
       <p className="mt-1 text-slate-600 dark:text-slate-300">
-        {results.length} avaliadas · {eligibleResults.length} compatíveis · {rejectedResults.length}{' '}
-        descartadas
+        {activeResults.length}{' '}
+        {activeResults.length === 1 ? 'vaga ativa avaliada' : 'vagas ativas avaliadas'} ·{' '}
+        {eligibleResults.length} {eligibleResults.length === 1 ? 'compatível' : 'compatíveis'} ·{' '}
+        {rejectedResults.length} {rejectedResults.length === 1 ? 'descartada' : 'descartadas'} ·{' '}
+        {closedCount} {closedCount === 1 ? 'encerrada' : 'encerradas'}{' '}
+        {includeClosed ? 'listadas à parte' : 'fora da lista'}
       </p>
+      {toggleHref && (closedCount > 0 || includeClosed) && (
+        <Link
+          href={toggleHref}
+          className="mt-2 inline-block text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+        >
+          {includeClosed ? 'Ocultar encerradas' : 'Mostrar encerradas'}
+        </Link>
+      )}
       {rejectionReasons.length > 0 && (
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Principais motivos de descarte:{' '}
@@ -174,7 +264,14 @@ export function EvaluationResults({
         </p>
       )}
       {results.length === 0 ? (
-        <EmptyState className="mt-4" title="Não há vagas salvas para avaliar" />
+        <EmptyState
+          className="mt-4"
+          title={
+            closedCount > 0
+              ? 'Não há vagas ativas para avaliar'
+              : 'Não há vagas salvas para avaliar'
+          }
+        />
       ) : (
         <>
           <section className="mt-6" aria-labelledby="eligible-jobs-heading">
@@ -199,14 +296,10 @@ export function EvaluationResults({
                   <JobCard
                     key={result.job.id}
                     result={result}
-                    status={statuses[result.job.id] ?? 'new'}
+                    decision={decisionOf(result.job.id)}
                     analysis={latestAnalyses[result.job.id]}
-                    companyName={
-                      result.job.companyName ??
-                      (result.job.targetCompanyId
-                        ? companyNames[result.job.targetCompanyId]
-                        : undefined)
-                    }
+                    analysesUnavailable={analysesUnavailable}
+                    companyName={nameOf(result)}
                   />
                 ))}
               </div>
@@ -238,17 +331,34 @@ export function EvaluationResults({
                     <JobCard
                       key={result.job.id}
                       result={result}
-                      status={statuses[result.job.id] ?? 'new'}
-                      companyName={
-                        result.job.companyName ??
-                        (result.job.targetCompanyId
-                          ? companyNames[result.job.targetCompanyId]
-                          : undefined)
-                      }
+                      decision={decisionOf(result.job.id)}
+                      analysesUnavailable={analysesUnavailable}
+                      companyName={nameOf(result)}
                     />
                   ))}
                 </div>
               )}
+            </section>
+          )}
+          {closedResults.length > 0 && (
+            <section className="mt-8" aria-labelledby="closed-jobs-heading">
+              <h3 id="closed-jobs-heading" className="text-lg font-semibold">
+                Vagas encerradas na fonte
+              </h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Histórico: não entram nas contagens nem na lista de candidatura.
+              </p>
+              <div className="mt-4 space-y-4">
+                {closedResults.map((result) => (
+                  <JobCard
+                    key={result.job.id}
+                    result={result}
+                    decision={decisionOf(result.job.id)}
+                    analysesUnavailable={false}
+                    companyName={nameOf(result)}
+                  />
+                ))}
+              </div>
             </section>
           )}
         </>

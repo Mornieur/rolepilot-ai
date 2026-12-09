@@ -47,4 +47,14 @@ describe('OpportunityResearchPanel', () => {
       screen.getByRole('button', { name: 'Pesquisar empresa e preparar candidatura' }),
     ).toBeInTheDocument();
   });
+
+  it('offers no new research for a closed job but keeps the past dossier', () => {
+    const { rerender } = render(
+      <OpportunityResearchPanel {...props} dossier={dossier} isCurrent={false} jobClosed />,
+    );
+    expect(screen.getByText('Dossier histórico')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    rerender(<OpportunityResearchPanel {...props} dossier={null} isCurrent={false} jobClosed />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });

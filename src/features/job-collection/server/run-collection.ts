@@ -93,11 +93,10 @@ export async function runCollection(
           malformed: saved.malformed,
           skipped: saved.skipped,
         };
-        const createdJobIds = (saved.jobs ?? [])
-          .filter((job) => job.status === 'created')
-          .map((job) => job.persistedJobId);
         try {
-          await createNewEligibleJobNotificationEvents(createdJobIds);
+          // The inserted rows themselves, not a re-read by id list or by time window: exactly
+          // the jobs this run created, with their stored identity.
+          await createNewEligibleJobNotificationEvents(saved.createdJobs ?? []);
         } catch {
           result.notificationFailures = (result.notificationFailures ?? 0) + 1;
           companyResult.notificationErrorCategory = 'notification';

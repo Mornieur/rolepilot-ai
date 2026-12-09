@@ -8,13 +8,15 @@ vi.mock('@/features/profiles/server/supabase', () => ({
     const chain = {
       select: () => chain,
       order: () => chain,
+      range: () => Promise.resolve({ data: [], error: null }),
+      then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
       or: (filter: string) => {
         calls.or(filter);
-        return Promise.resolve({ data: [], error: null });
+        return chain;
       },
       is: (column: string, value: unknown) => {
         calls.is(column, value);
-        return Promise.resolve({ data: [], error: null });
+        return chain;
       },
       eq: (column: string, value: unknown) => {
         calls.eq(column, value);
