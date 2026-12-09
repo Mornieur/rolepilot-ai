@@ -39,7 +39,7 @@ describe('loadOpportunityInbox', () => {
     await loadOpportunityInbox(profile);
     expect(dependencies.jobs).toHaveBeenCalledTimes(1);
     expect(dependencies.companies).toHaveBeenCalledTimes(1);
-    expect(dependencies.statuses).toHaveBeenCalledWith('profile', []);
+    expect(dependencies.statuses).toHaveBeenCalledWith('profile', [], undefined);
     expect(dependencies.gemini).not.toHaveBeenCalled();
   });
 });

@@ -1,26 +1,23 @@
 import Link from 'next/link';
 import { Alert, Button, EmptyState, Select, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
+import { SectionFailureNotice } from '@/components/section-failure';
 import { EvaluationResults } from '@/features/job-evaluation/components/evaluation-results';
-import { evaluatePersistedJobs } from '@/features/job-evaluation/server';
+import { loadEvaluation, type EvaluationView } from '@/features/job-evaluation/load-evaluation';
 import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
 import { loadTargetCompanies } from '@/features/companies/server/load-companies';
-import { listStatusesForJobs } from '@/features/job-actions/server/job-statuses';
-import type { PersistedAiJobAnalysis } from '@/features/ai-job-analysis/types';
-import { listLatestAiAnalysesForJobs } from '@/features/ai-job-analysis/server/job-ai-analyses';
-import { getAiAnalysisInputFingerprint } from '@/features/ai-job-analysis/fingerprint';
-import type { JobUserStatus } from '@/types/domain';
 import { requirePageUser } from '@/features/auth/server/auth';
+import { getSupabaseUserClient } from '@/features/auth/server/user-client';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EvaluateJobsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ profileId?: string }>;
+  searchParams: Promise<{ profileId?: string; closed?: string }>;
 }) {
   const currentUser = await requirePageUser();
-  const [{ profileId }, profiles, companies] = await Promise.all([
+  const [{ profileId, closed }, profiles, companies] = await Promise.all([
     searchParams,
     loadCandidateProfiles(currentUser),
     loadTargetCompanies(),
@@ -36,48 +33,16 @@ export default async function EvaluateJobsPage({
       </PageContainer>
     );
 
-  let results = null;
-  let statuses: Record<string, JobUserStatus> = {};
-  let latestAnalyses: Record<string, PersistedAiJobAnalysis & { stale: boolean }> = {};
+  let view: EvaluationView | null = null;
   let error: string | null = null;
   const profile = profiles.profiles.find((candidate) => candidate.id === profileId);
-  if (profileId)
-    try {
-      if (!profile) throw new Error('Selected profile is unavailable.');
-      results = await evaluatePersistedJobs(profile);
-      const eligibleResults = results.filter((result) => result.eligible);
-      const [loadedStatuses, loadedAnalyses] = await Promise.all([
-        listStatusesForJobs(
-          profile.id,
-          results.map((result) => result.job.id),
-        ),
-        listLatestAiAnalysesForJobs(
-          profile.id,
-          eligibleResults.map((result) => result.job.id),
-        ),
-      ]);
-      statuses = loadedStatuses;
-      latestAnalyses = Object.fromEntries(
-        eligibleResults.flatMap((result) => {
-          const latest = loadedAnalyses[result.job.id];
-          return latest
-            ? [
-                [
-                  result.job.id,
-                  {
-                    ...latest,
-                    stale:
-                      latest.inputFingerprint !==
-                      getAiAnalysisInputFingerprint(profile, result.job, result),
-                  },
-                ],
-              ]
-            : [];
-        }),
-      );
-    } catch {
-      error = 'A avaliação não pôde ser concluída. Selecione um perfil atual e tente novamente.';
+  if (profileId) {
+    if (!profile) error = 'Perfil indisponível. Selecione um dos seus perfis e tente novamente.';
+    else {
+      const client = await getSupabaseUserClient();
+      view = await loadEvaluation(profile, { includeClosed: closed === '1', client });
     }
+  }
 
   const companyNames = Object.fromEntries(
     (companies.companies ?? []).map((company) => [company.id, company.name]),
@@ -148,15 +113,60 @@ export default async function EvaluateJobsPage({
             {error}
           </Alert>
         )}
-        {results && (
-          <EvaluationResults
-            results={results}
-            statuses={statuses}
-            latestAnalyses={latestAnalyses}
-            companyNames={companyNames}
-          />
+        {view && (
+          <EvaluationRegion view={view} profileId={profile?.id} companyNames={companyNames} />
         )}
       </PageContent>
     </PageContainer>
+  );
+}
+
+function EvaluationRegion({
+  view,
+  profileId,
+  companyNames,
+}: {
+  view: EvaluationView;
+  profileId?: string;
+  companyNames: Record<string, string>;
+}) {
+  const { ranking, decisions, analyses } = view;
+  if (!ranking.ok)
+    return (
+      <section className="mt-8" aria-label="Resultados da avaliação">
+        <SectionFailureNotice failure={ranking.failure} what="a avaliação das vagas" />
+      </section>
+    );
+  return (
+    <>
+      {decisions && !decisions.ok && (
+        <SectionFailureNotice
+          className="mt-6"
+          failure={decisions.failure}
+          what="as suas decisões"
+          note="Decisões indisponíveis — as vagas aparecem sem a sua decisão até recarregar."
+        />
+      )}
+      {analyses && !analyses.ok && (
+        <SectionFailureNotice
+          className="mt-4"
+          failure={analyses.failure}
+          what="as análises anteriores"
+          note="Análises anteriores indisponíveis — o estado delas não é mostrado até recarregar."
+        />
+      )}
+      <EvaluationResults
+        results={ranking.data.results}
+        statuses={decisions?.ok ? decisions.data.statuses : {}}
+        decisionsUnavailable={decisions ? !decisions.ok : false}
+        unknownJobIds={decisions?.ok ? decisions.data.unknownJobIds : []}
+        latestAnalyses={analyses?.ok ? analyses.data : {}}
+        analysesUnavailable={analyses ? !analyses.ok : false}
+        companyNames={companyNames}
+        profileId={profileId}
+        closedCount={ranking.data.closedCount}
+        includeClosed={ranking.data.includeClosed}
+      />
+    </>
   );
 }

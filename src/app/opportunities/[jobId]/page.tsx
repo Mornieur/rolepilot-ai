@@ -86,6 +86,7 @@ export default async function OpportunityPage({
     dossier,
     opportunityResearchFingerprint(profile, job, resolveGeminiModel()),
   );
+  const closed = job.isActive === false;
   const warnings = evaluation.reasons
     .filter((reason) => reason.outcome === 'fail' || reason.code === 'required-partial')
     .map((reason) => reason.message);
@@ -98,7 +99,7 @@ export default async function OpportunityPage({
         <PageHeader
           eyebrow={job.companyName ?? company?.name ?? 'Empresa monitorada'}
           title={job.title}
-          description={`${job.location ?? 'Localização não informada'} · ${job.isActive === false ? 'Encerrada' : 'Ativa'}`}
+          description={job.location ?? 'Localização não informada'}
           actions={
             <a
               href={job.originalUrl}
@@ -106,18 +107,33 @@ export default async function OpportunityPage({
               rel="noreferrer"
               className="text-sm font-medium text-sky-700 underline dark:text-cyan-300"
             >
-              Abrir fonte
+              {closed ? 'Ver registro na fonte' : 'Abrir fonte'}
             </a>
           }
         />
+        {closed && (
+          <Alert className="mt-6" variant="warning" title="Encerrada na fonte">
+            Esta vaga não está mais aberta na fonte, então a candidatura não está disponível. Seu
+            histórico (decisão, notas, kit, análises e candidaturas) continua visível abaixo.
+          </Alert>
+        )}
         <div className="mt-6 flex flex-wrap gap-2">
-          <Badge variant="success">Compatibilidade {evaluation.score}/100</Badge>
-          <Badge variant={evaluation.score >= 80 ? 'success' : 'primary'}>
-            {evaluation.score >= 80 ? 'Excelente' : evaluation.score >= 70 ? 'Boa' : 'Revisar'}
+          <Badge variant={closed ? 'neutral' : 'success'}>
+            {closed ? 'Nota com os dados salvos' : 'Compatibilidade'} {evaluation.score}/100
           </Badge>
-          {isNewOpportunity(job, new Date()) && <Badge variant="info">Nova</Badge>}
+          {!closed && (
+            <Badge variant={evaluation.score >= 80 ? 'success' : 'primary'}>
+              {evaluation.score >= 80 ? 'Excelente' : evaluation.score >= 70 ? 'Boa' : 'Revisar'}
+            </Badge>
+          )}
+          {!closed && isNewOpportunity(job, new Date()) && <Badge variant="info">Nova</Badge>}
+          {!closed && (job.missingSuccessfulRuns ?? 0) > 0 && (
+            <Badge variant="warning">Em verificação: ausente da última coleta completa</Badge>
+          )}
           <Badge variant="neutral">{jobDecisionLabels[decision.status]}</Badge>
-          {job.isActive === false && <Badge variant="warning">Encerrada</Badge>}
+          <Badge variant={closed ? 'warning' : 'info'}>
+            {closed ? 'Encerrada na fonte' : 'Vaga aberta na fonte'}
+          </Badge>
         </div>
         <Card className="mt-6 p-5">
           <p className="text-sm">
@@ -126,16 +142,28 @@ export default async function OpportunityPage({
               new Date(job.firstSeenAt),
             )}
           </p>
-          <JobStatusControls
-            profileId={profile.id}
-            jobId={job.id}
-            currentStatus={decision.status}
-          />
+          {closed ? (
+            <p className="mt-3 text-sm">
+              Decisão registrada: <strong>{jobDecisionLabels[decision.status]}</strong>. As ações de
+              candidatura ficam indisponíveis porque a vaga foi encerrada.
+            </p>
+          ) : (
+            <JobStatusControls
+              profileId={profile.id}
+              jobId={job.id}
+              currentStatus={decision.status}
+            />
+          )}
         </Card>
         <section className="mt-8" aria-labelledby="fit-heading">
           <h2 id="fit-heading" className="text-2xl font-semibold">
-            Por que combina com seu perfil
+            {closed ? 'Avaliação com os dados salvos' : 'Por que combina com seu perfil'}
           </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            {closed
+              ? 'Calculada com os dados salvos; a vaga não está mais aberta na fonte.'
+              : 'Análise atual para os dados salvos desta vaga.'}
+          </p>
           <Card className="mt-4 p-5">
             <h3 className="font-semibold">Pontos fortes</h3>
             <ul className="mt-2 list-disc pl-5 text-sm">
@@ -158,6 +186,7 @@ export default async function OpportunityPage({
           isCurrent={dossierIsCurrent}
           profileId={profile.id}
           jobId={job.id}
+          jobClosed={closed}
         />
         <ApplicationKitPanel
           profileId={profile.id}

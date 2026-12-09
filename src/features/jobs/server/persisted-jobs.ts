@@ -5,15 +5,34 @@ import type { CollectedJobProvider, ExternalJobPreview } from '@/features/job-so
 import { collectionStatus, type CollectionStatus } from '@/features/jobs/collection';
 import { previewToJobFields, toPersistedJob } from '@/features/jobs/server/job-mapper';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
+import type { DataClient } from '@/features/auth/server/user-client';
+import { PagedReadError, readAllPages } from '@/lib/paged-reads';
 
 export class PersistedJobDataError extends Error {
-  constructor(message = 'Não foi possível salvar as vagas coletadas. Tente novamente.') {
+  /** Safe diagnostic code (PostgREST code or HTTP status), never request data. */
+  readonly code?: string;
+  readonly operation?: string;
+  constructor(
+    message = 'Não foi possível salvar as vagas coletadas. Tente novamente.',
+    code?: string,
+    operation?: string,
+  ) {
     super(message);
+    this.code = code;
+    this.operation = operation;
   }
 }
 const fail = (operation: string): never => {
   console.error(`Persisted job ${operation} failed.`);
   throw new PersistedJobDataError();
+};
+const failRead = (operation: string, code?: string): never => {
+  console.error(`Persisted job ${operation} failed${code ? ` (${code})` : ''}.`);
+  throw new PersistedJobDataError(
+    'Não foi possível carregar as vagas coletadas. Tente novamente.',
+    code,
+    'carregar vagas',
+  );
 };
 
 export type JobCollectionResult = {
@@ -30,6 +49,21 @@ export type JobCollectionResult = {
   jobs: { externalId: string; title: string; status: CollectionStatus; persistedJobId: string }[];
 };
 
+/** Server-only extension: the rows inserted by this run, exactly as stored. */
+export type PersistedCollection = JobCollectionResult & { createdJobs: PersistedJob[] };
+
+async function read<T>(
+  operation: string,
+  readPage: Parameters<typeof readAllPages<T>>[1],
+): Promise<T[]> {
+  try {
+    return await readAllPages(`jobs.${operation}`, readPage);
+  } catch (error) {
+    if (error instanceof PagedReadError) failRead(operation, error.code);
+    throw error;
+  }
+}
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -38,28 +72,34 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  * of other profiles are never returned.
  */
 export async function listPersistedJobs(
-  options: { profileId?: string } = {},
+  options: { profileId?: string; client?: DataClient } = {},
 ): Promise<PersistedJob[]> {
-  const query = getSupabaseServerClient()
-    .from('jobs')
-    .select('*')
-    .order('last_seen_at', { ascending: false });
-  if (options.profileId !== undefined && !uuidPattern.test(options.profileId)) fail('list');
-  const { data, error } = options.profileId
-    ? await query.or(`owner_profile_id.is.null,owner_profile_id.eq.${options.profileId}`)
-    : await query.is('owner_profile_id', null);
-  if (error) fail('list');
-  return (data ?? []).map(toPersistedJob);
+  if (options.profileId !== undefined && !uuidPattern.test(options.profileId)) failRead('list');
+  // With the person's session client, RLS (`jobs_select_visible`) also applies; the explicit
+  // owner filter stays because an admin's RLS would otherwise include other profiles' jobs.
+  const client = options.client ?? getSupabaseServerClient();
+  const rows = await read('list', (from, to) => {
+    const query = client.from('jobs').select('*');
+    const visible = options.profileId
+      ? query.or(`owner_profile_id.is.null,owner_profile_id.eq.${options.profileId}`)
+      : query.is('owner_profile_id', null);
+    // `id` breaks ties so consecutive pages never overlap or skip a job.
+    return visible
+      .order('last_seen_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to);
+  });
+  return rows.map(toPersistedJob);
 }
 export async function listManualJobsForProfile(profileId: string): Promise<PersistedJob[]> {
-  if (!uuidPattern.test(profileId)) fail('list manual');
+  if (!uuidPattern.test(profileId)) failRead('list manual');
   const { data, error } = await getSupabaseServerClient()
     .from('jobs')
     .select('*')
     .eq('provider', 'manual')
     .eq('owner_profile_id', profileId)
     .order('created_at', { ascending: false });
-  if (error) fail('list manual');
+  if (error) failRead('list manual', error.code);
   return (data ?? []).map(toPersistedJob);
 }
 export async function getPersistedJobById(id: string): Promise<PersistedJob | null> {
@@ -68,26 +108,29 @@ export async function getPersistedJobById(id: string): Promise<PersistedJob | nu
     .select('*')
     .eq('id', id)
     .maybeSingle();
-  if (error) fail('lookup');
+  if (error) failRead('lookup', error.code);
   return data ? toPersistedJob(data) : null;
 }
+/**
+ * Every job of a company and provider, closed history included. Collection matches incoming
+ * postings against this list, so a truncated read (PostgREST returns at most 1,000 rows per
+ * request) would re-insert known jobs and fail on the unique source identity.
+ */
 export async function listPersistedJobsByCompany(
   companyId: string,
   provider: CollectedJobProvider,
 ): Promise<PersistedJob[]> {
-  const { data, error } = await getSupabaseServerClient()
-    .from('jobs')
-    .select('*')
-    .eq('target_company_id', companyId)
-    .eq('provider', provider);
-  if (error) fail('list');
-  return (data ?? []).map(toPersistedJob);
-}
-export async function listPersistedJobsByIds(ids: string[]): Promise<PersistedJob[]> {
-  if (!ids.length) return [];
-  const { data, error } = await getSupabaseServerClient().from('jobs').select('*').in('id', ids);
-  if (error) fail('list by ids');
-  return (data ?? []).map(toPersistedJob);
+  const client = getSupabaseServerClient();
+  const rows = await read('list', (from, to) =>
+    client
+      .from('jobs')
+      .select('*')
+      .eq('target_company_id', companyId)
+      .eq('provider', provider)
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  return rows.map(toPersistedJob);
 }
 
 /**
@@ -100,14 +143,14 @@ export async function persistCollectedJobs(
   malformed: number,
   startedAt: string,
   options: { provider?: CollectedJobProvider; confirmAbsence?: boolean } = {},
-): Promise<JobCollectionResult> {
+): Promise<PersistedCollection> {
   const provider = options.provider ?? 'greenhouse';
   const confirmAbsence = options.confirmAbsence ?? true;
   const existing = await listPersistedJobsByCompany(companyId, provider);
   const byIdentity = new Map(
     existing.map((job) => [`${job.provider}:${job.targetCompanyId}:${job.externalId}`, job]),
   );
-  const result: JobCollectionResult = {
+  const result: PersistedCollection = {
     companyId,
     provider,
     startedAt,
@@ -119,6 +162,7 @@ export async function persistCollectedJobs(
     skipped: 0,
     malformed,
     jobs: [],
+    createdJobs: [],
   };
   const client = getSupabaseServerClient();
   const seen = new Set<string>();
@@ -143,6 +187,7 @@ export async function persistCollectedJobs(
       if (error) fail(error.code === '23505' ? 'unique conflict' : 'create');
       if (!data) throw new PersistedJobDataError();
       result.created += 1;
+      result.createdJobs.push(toPersistedJob(data));
       result.jobs.push({
         externalId: preview.externalId,
         title: preview.title,

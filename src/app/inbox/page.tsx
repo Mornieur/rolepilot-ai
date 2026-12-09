@@ -5,10 +5,10 @@ import { selectAccessibleProfile } from '@/features/auth/policy';
 import { requirePageUser } from '@/features/auth/server/auth';
 import { OpportunityInbox } from '@/features/opportunity-inbox/components/opportunity-inbox';
 import { InboxProfileSelector } from '@/features/opportunity-inbox/components/inbox-profile-selector';
-import {
-  OpportunityInboxDataError,
-  loadOpportunityInbox,
-} from '@/features/opportunity-inbox/server/load-opportunity-inbox';
+import { loadOpportunityInbox } from '@/features/opportunity-inbox/server/load-opportunity-inbox';
+import { getSupabaseUserClient } from '@/features/auth/server/user-client';
+import { SectionFailureNotice } from '@/components/section-failure';
+import { loadSection } from '@/lib/diagnostics';
 import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
 
 export const dynamic = 'force-dynamic';
@@ -30,17 +30,11 @@ export default async function InboxPage({
     );
   const profile = selectAccessibleProfile(profiles.profiles, params.profileId);
   const error = params.profileId && !profile ? 'Perfil indisponível.' : null;
-  let inbox = null;
-  let loadError = error;
-  if (profile)
-    try {
-      inbox = await loadOpportunityInbox(profile);
-    } catch (caught) {
-      loadError =
-        caught instanceof OpportunityInboxDataError
-          ? caught.message
-          : 'A Caixa de oportunidades está indisponível neste momento.';
-    }
+  const inbox = profile
+    ? await loadSection('carregar a Caixa de oportunidades', async () =>
+        loadOpportunityInbox(profile, new Date(), await getSupabaseUserClient()),
+      )
+    : null;
   return (
     <PageContainer>
       <PageContent>
@@ -70,21 +64,28 @@ export default async function InboxPage({
             description="Um perfil é necessário antes de abrir a Caixa de oportunidades."
           />
         )}
-        {loadError && (
+        {error && (
           <Alert
             className="mt-6"
             variant="danger"
             title="Caixa de oportunidades indisponível"
             role="alert"
           >
-            {loadError}
+            {error}
           </Alert>
         )}
-        {profile && inbox && (
+        {inbox && !inbox.ok && (
+          <SectionFailureNotice
+            className="mt-6"
+            failure={inbox.failure}
+            what="a Caixa de oportunidades"
+          />
+        )}
+        {profile && inbox?.ok && (
           <OpportunityInbox
             profileId={profile.id}
-            opportunities={inbox.opportunities}
-            summary={inbox.summary}
+            opportunities={inbox.data.opportunities}
+            summary={inbox.data.summary}
           />
         )}
       </PageContent>

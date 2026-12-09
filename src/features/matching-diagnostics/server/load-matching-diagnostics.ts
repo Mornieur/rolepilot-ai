@@ -1,16 +1,11 @@
 import 'server-only';
 
+import type { DataClient } from '@/features/auth/server/user-client';
 import { listTargetCompanies } from '@/features/companies/server/target-companies';
 import { listStatusesForJobs } from '@/features/job-actions/server/job-statuses';
 import { listPersistedJobs } from '@/features/jobs/server/persisted-jobs';
 import type { CandidateProfile } from '@/types/domain';
 import { buildMatchingDiagnostics } from '../aggregations';
-
-export class MatchingDiagnosticsDataError extends Error {
-  constructor() {
-    super('O diagnóstico do matching está indisponível no momento. Tente novamente.');
-  }
-}
 
 function within<T>(promise: Promise<T>, timeoutMs = 12_000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -28,24 +23,25 @@ function within<T>(promise: Promise<T>, timeoutMs = 12_000): Promise<T> {
   });
 }
 
-export async function loadMatchingDiagnostics(profile: CandidateProfile) {
-  try {
-    const [jobs, companies] = await within(
-      Promise.all([listPersistedJobs(), listTargetCompanies()]),
-    );
-    const statuses = await within(
-      listStatusesForJobs(
-        profile.id,
-        jobs.map((job) => job.id),
-      ),
-    );
-    return buildMatchingDiagnostics({
-      profile,
-      jobs,
-      companyNames: new Map(companies.map((company) => [company.id, company.name])),
-      statuses,
-    });
-  } catch {
-    throw new MatchingDiagnosticsDataError();
-  }
+/**
+ * Same universe as the Caixa: the jobs visible to the selected profile, its manual jobs
+ * included. Errors keep their code for the page's section diagnostics.
+ */
+export async function loadMatchingDiagnostics(profile: CandidateProfile, client?: DataClient) {
+  const [jobs, companies] = await within(
+    Promise.all([listPersistedJobs({ profileId: profile.id, client }), listTargetCompanies()]),
+  );
+  const statuses = await within(
+    listStatusesForJobs(
+      profile.id,
+      jobs.map((job) => job.id),
+      client,
+    ),
+  );
+  return buildMatchingDiagnostics({
+    profile,
+    jobs,
+    companyNames: new Map(companies.map((company) => [company.id, company.name])),
+    statuses,
+  });
 }

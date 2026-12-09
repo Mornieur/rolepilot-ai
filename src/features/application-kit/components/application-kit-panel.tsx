@@ -94,7 +94,12 @@ export function ApplicationKitPanel({
         {live}
       </div>
       <Surface className="mt-4 grid gap-4 p-5 text-slate-900 dark:text-slate-100">
-        {loadError ? null : resumeUpdatedAt === null ? (
+        {loadError ? null : jobClosed ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Esta vaga foi encerrada na fonte, então nenhum kit novo é gerado.
+            {kits.length > 0 ? ' Os kits anteriores continuam abaixo.' : ''}
+          </p>
+        ) : resumeUpdatedAt === null ? (
           <Alert variant="info" title="Falta o currículo-base" {...quiet}>
             <p>Este perfil ainda não tem currículo-base. Cadastre-o para gerar o kit.</p>
             <Link
@@ -128,12 +133,6 @@ export function ApplicationKitPanel({
               exceto as pessoais. Seu nome e contato ficam de fora. O kit só reaproveita trechos do
               seu currículo e da vaga; revise tudo antes de usar.
             </p>
-            {jobClosed && (
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                Esta vaga está encerrada. Você ainda pode gerar o kit, mas talvez não consiga se
-                candidatar.
-              </p>
-            )}
             <Textarea
               id="kit-questions"
               name="questions"
@@ -205,13 +204,15 @@ export function ApplicationKitPanel({
           </details>
         )}
 
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          O RolePilot não envia candidaturas. Copie o que quiser e candidate-se pelo{' '}
-          <a href={jobUrl} target="_blank" rel="noreferrer" className="font-medium underline">
-            site da vaga <span className="sr-only">(abre em nova aba)</span>
-          </a>
-          .
-        </p>
+        {!jobClosed && (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            O RolePilot não envia candidaturas. Copie o que quiser e candidate-se pelo{' '}
+            <a href={jobUrl} target="_blank" rel="noreferrer" className="font-medium underline">
+              site da vaga <span className="sr-only">(abre em nova aba)</span>
+            </a>
+            .
+          </p>
+        )}
       </Surface>
     </section>
   );

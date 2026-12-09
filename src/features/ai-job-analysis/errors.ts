@@ -7,6 +7,10 @@ export const aiError = {
   configuration: () => new AiJobAnalysisError('A análise de IA não está configurada.'),
   profile: () => new AiJobAnalysisError('Perfil não encontrado.'),
   job: () => new AiJobAnalysisError('Vaga salva não encontrada.'),
+  closed: () =>
+    new AiJobAnalysisError(
+      'Esta vaga foi encerrada na fonte. As análises anteriores continuam no histórico.',
+    ),
   ineligible: () =>
     new AiJobAnalysisError('A análise de IA está disponível apenas para vagas compatíveis.'),
   timeout: () => new AiJobAnalysisError('A análise de IA expirou. Tente novamente.'),

@@ -15,33 +15,37 @@ vi.mock('@/features/profiles/server/supabase', () => ({
   getSupabaseServerClient: () => ({
     from: () => ({
       select: () => ({
-        // listPersistedJobsByCompany filters by company and then by provider.
+        // listPersistedJobsByCompany filters by company and provider, then pages in id order.
         eq: () => ({
-          eq: () =>
-            Promise.resolve({
-              data: database.jobs.map((job) => ({
-                id: job.id,
-                provider: job.provider,
-                target_company_id: job.targetCompanyId,
-                external_id: job.externalId,
-                title: job.title,
-                location: job.location,
-                description_text: job.descriptionText,
-                original_url: job.originalUrl,
-                source_updated_at: job.sourceUpdatedAt,
-                language: job.language,
-                departments: job.departments,
-                offices: job.offices,
-                first_seen_at: job.firstSeenAt,
-                last_seen_at: job.lastSeenAt,
-                created_at: job.createdAt,
-                updated_at: job.updatedAt,
-                is_active: job.isActive,
-                missing_successful_runs: job.missingSuccessfulRuns,
-                closed_at: job.closedAt,
-              })),
-              error: null,
+          eq: () => ({
+            order: () => ({
+              range: () =>
+                Promise.resolve({
+                  data: database.jobs.map((job) => ({
+                    id: job.id,
+                    provider: job.provider,
+                    target_company_id: job.targetCompanyId,
+                    external_id: job.externalId,
+                    title: job.title,
+                    location: job.location,
+                    description_text: job.descriptionText,
+                    original_url: job.originalUrl,
+                    source_updated_at: job.sourceUpdatedAt,
+                    language: job.language,
+                    departments: job.departments,
+                    offices: job.offices,
+                    first_seen_at: job.firstSeenAt,
+                    last_seen_at: job.lastSeenAt,
+                    created_at: job.createdAt,
+                    updated_at: job.updatedAt,
+                    is_active: job.isActive,
+                    missing_successful_runs: job.missingSuccessfulRuns,
+                    closed_at: job.closedAt,
+                  })),
+                  error: null,
+                }),
             }),
+          }),
         }),
       }),
       update: (values: Record<string, unknown>) => ({
@@ -54,11 +58,12 @@ vi.mock('@/features/profiles/server/supabase', () => ({
           };
         },
       }),
-      insert: () => {
+      insert: (values: Record<string, unknown>) => {
         database.inserts += 1;
+        // The stored row comes back from the insert and is handed to the notification step.
         return {
           select: () => ({
-            single: async () => ({ data: { id: 'new-job' }, error: null }),
+            single: async () => ({ data: { id: 'new-job', ...values }, error: null }),
           }),
         };
       },

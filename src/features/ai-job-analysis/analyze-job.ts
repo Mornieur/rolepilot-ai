@@ -90,6 +90,8 @@ export async function generateEligibleJobAnalysis(
   ]);
   if (!profile) throw aiError.profile();
   if (!job || !isJobVisibleToProfile(job, profileId)) throw aiError.job();
+  // A closed job keeps its analyses as history but gets no new Gemini call.
+  if (job.isActive === false) throw aiError.closed();
   const evaluation = evaluateJob(profile, job);
   if (!evaluation.eligible) throw aiError.ineligible();
   const input = shapeAiJobRequest(profile, job, evaluation);

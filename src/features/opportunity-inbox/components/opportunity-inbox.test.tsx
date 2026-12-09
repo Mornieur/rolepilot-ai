@@ -159,3 +159,20 @@ describe('OpportunityInbox interactivity', () => {
     expect(screen.queryByText('Senior Frontend Engineer frontend-job')).not.toBeInTheDocument();
   });
 });
+
+describe('OpportunityInbox verification badge', () => {
+  it('flags active jobs absent from the last complete collection', () => {
+    const waiting = opportunity('w', 'Acme', 'new');
+    waiting.job.missingSuccessfulRuns = 1;
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[waiting, opportunity('ok', 'Acme', 'new')]}
+        summary={{ compatible: 2, new: 0, saved: 0, excellent: 2 }}
+      />,
+    );
+    expect(screen.getAllByText('Em verificação: ausente da última coleta completa')).toHaveLength(
+      1,
+    );
+  });
+});

@@ -44,6 +44,7 @@ const saved = {
   malformed: 0,
   skipped: 0,
   jobs: [{ status: 'created', persistedJobId: 'job-new' }],
+  createdJobs: [{ id: 'job-new' }],
 };
 describe('runCollection', () => {
   beforeEach(() => {
@@ -69,7 +70,7 @@ describe('runCollection', () => {
       updated: 1,
       unchanged: 1,
     });
-    expect(deps.notifications).toHaveBeenCalledWith(['job-new']);
+    expect(deps.notifications).toHaveBeenCalledWith([{ id: 'job-new' }]);
     expect(deps.finish).toHaveBeenCalledWith(
       'run-1',
       expect.objectContaining({
@@ -90,7 +91,7 @@ describe('runCollection', () => {
       expect.objectContaining({ status: 'success' }),
     );
   });
-  it('only sends newly created job IDs to notification candidate generation', async () => {
+  it('only sends the rows created in this run to notification candidate generation', async () => {
     deps.companies.mockResolvedValue([greenhouse]);
     deps.persist.mockResolvedValue({
       ...saved,
@@ -98,6 +99,7 @@ describe('runCollection', () => {
         { status: 'updated', persistedJobId: 'old' },
         { status: 'unchanged', persistedJobId: 'same' },
       ],
+      createdJobs: [],
     });
     await runCollection('manual');
     expect(deps.notifications).toHaveBeenCalledWith([]);

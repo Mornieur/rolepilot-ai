@@ -1,22 +1,23 @@
-import { Dashboard } from '@/features/jobs/components/dashboard';
-import { jobAnalyses, jobs } from '@/features/jobs/mock-data';
-import { loadTargetCompanies } from '@/features/companies/server/load-companies';
-import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
-import { loadPersistedJobs } from '@/features/jobs/server/load-jobs';
-import { listStatusCountsByProfile } from '@/features/job-actions/server/job-statuses';
-import type { JobUserStatus } from '@/types/domain';
 import Link from 'next/link';
+
 import { requirePageUser } from '@/features/auth/server/auth';
+import { getSupabaseUserClient } from '@/features/auth/server/user-client';
+import { listTargetCompanies } from '@/features/companies/server/target-companies';
+import { loadHomeProfileSummary, loadLastCollection } from '@/features/home/server/load-home';
+import { Dashboard } from '@/features/jobs/components/dashboard';
+import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
+import { loadSection } from '@/lib/diagnostics';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ profileId?: string }>;
+}) {
+  const { profileId } = await searchParams;
   const currentUser = await requirePageUser();
-  const [profileResult, companyResult, persistedJobs] = await Promise.all([
-    loadCandidateProfiles(currentUser),
-    loadTargetCompanies(),
-    loadPersistedJobs(),
-  ]);
+  const profileResult = await loadCandidateProfiles(currentUser);
   if (profileResult.error !== null)
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -35,30 +36,30 @@ export default async function Home() {
         </div>
       </main>
     );
-  let jobStatusCountsByProfile: Record<string, Record<JobUserStatus, number>> = {};
-  let jobStatusCountsError: string | null = null;
-  try {
-    jobStatusCountsByProfile = Object.fromEntries(
-      await Promise.all(
-        profileResult.profiles.map(async (profile) => [
-          profile.id,
-          await listStatusCountsByProfile(profile.id),
-        ]),
-      ),
-    );
-  } catch {
-    jobStatusCountsError = 'Tente novamente.';
-  }
+  const selected =
+    profileResult.profiles.find((profile) => profile.id === profileId) ?? profileResult.profiles[0];
+  const client = await getSupabaseUserClient();
+  // Each section is independent: one failing never blanks the others.
+  const [summaryEntries, companies, lastCollection] = await Promise.all([
+    // Only the selected profile: an admin sees every profile and each summary reads all its jobs.
+    selected
+      ? loadHomeProfileSummary(selected, client).then(
+          (summary) => [[selected.id, summary]] as const,
+        )
+      : Promise.resolve([] as const),
+    loadSection('carregar empresas', async () => {
+      const list = await listTargetCompanies();
+      return { total: list.length, enabled: list.filter((company) => company.enabled).length };
+    }),
+    loadLastCollection(client),
+  ]);
   return (
     <Dashboard
       profiles={profileResult.profiles}
-      jobs={jobs}
-      analyses={jobAnalyses}
-      companies={companyResult.companies ?? []}
-      companyError={companyResult.error}
-      persistedJobCount={persistedJobs.jobs?.length ?? 0}
-      jobStatusCountsByProfile={jobStatusCountsByProfile}
-      jobStatusCountsError={jobStatusCountsError}
+      summaries={Object.fromEntries(summaryEntries)}
+      companies={companies}
+      lastCollection={lastCollection}
+      selectedProfileId={selected?.id}
     />
   );
 }

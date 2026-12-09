@@ -13,7 +13,7 @@ export type Count = { label: string; count: number; percentage?: number };
 
 export type MatchingDiagnostics = {
   profile: CandidateProfile;
-  queryCount: 3;
+  /** total = active + inactive (closed). eligible/rejected and every breakdown are over active. */
   jobs: { total: number; active: number; inactive: number; eligible: number; rejected: number };
   eligibleRate: number;
   byCompany: Array<{ company: string; eligible: number; rejected: number }>;

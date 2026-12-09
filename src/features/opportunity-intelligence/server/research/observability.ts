@@ -33,6 +33,7 @@ export type OpportunityResearchFailureClassification =
   | 'authorization'
   | 'profile_not_found'
   | 'job_not_found'
+  | 'job_closed'
   | 'data_access'
   | 'cache_read'
   | 'company_load'

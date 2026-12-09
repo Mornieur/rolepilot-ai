@@ -5,7 +5,7 @@ import { listStatusesForJobs } from '@/features/job-actions/server/job-statuses'
 import { listCandidateProfiles } from '@/features/profiles/server/candidate-profiles';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
-import { listPersistedJobsByIds } from '@/features/jobs/server/persisted-jobs';
+import type { PersistedJob } from '@/types/domain';
 import type {
   JobNotificationErrorClassification,
   JobNotificationEvent,
@@ -50,22 +50,24 @@ const mapEvent = (row: {
   createdAt: row.created_at,
 });
 
+/**
+ * Creates "new eligible job" events for the jobs a collection run just inserted. It receives the
+ * inserted rows themselves (not ids to re-read), so each event keeps the exact job identity of
+ * that run and no request ever carries a list of job ids.
+ */
 export async function createNewEligibleJobNotificationEvents(
-  createdJobIds: string[],
+  createdJobs: readonly PersistedJob[],
 ): Promise<NotificationCandidateResult> {
-  const uniqueJobIds = [...new Set(createdJobIds)];
+  const jobs = [...new Map(createdJobs.map((job) => [job.id, job])).values()];
   const result: NotificationCandidateResult = {
-    consideredJobIds: uniqueJobIds,
+    consideredJobIds: jobs.map((job) => job.id),
     eligible: 0,
     pending: 0,
     skipped: 0,
   };
-  if (!uniqueJobIds.length) return result;
+  if (!jobs.length) return result;
 
-  const [jobs, profiles] = await Promise.all([
-    listPersistedJobsByIds(uniqueJobIds),
-    listCandidateProfiles(),
-  ]);
+  const profiles = await listCandidateProfiles();
   const client = getSupabaseServerClient();
   for (const profile of profiles) {
     const statuses = await listStatusesForJobs(
@@ -136,13 +138,32 @@ export async function claimJobNotificationEventDelivery(
 }
 
 export async function listRecentJobNotificationEvents(limit = 5): Promise<JobNotificationEvent[]> {
+  return (await listRecentJobNotificationEventsWithJobTitle(limit)).map((row) => {
+    const event: JobNotificationEvent & { jobTitle?: string | null } = { ...row };
+    delete event.jobTitle;
+    return event;
+  });
+}
+
+/**
+ * Recent events with the title of their job, joined by PostgREST through the `job_id` foreign
+ * key in the same request: each event keeps its own job, with no second read by id list.
+ */
+export async function listRecentJobNotificationEventsWithJobTitle(
+  limit = 5,
+): Promise<Array<JobNotificationEvent & { jobTitle: string | null }>> {
   const { data, error } = await getSupabaseServerClient()
     .from('job_notification_events')
-    .select('*')
+    .select('*, jobs(title)')
     .order('created_at', { ascending: false })
+    .order('id', { ascending: true })
     .limit(limit);
   if (error) throw new JobNotificationEventDataError();
-  return (data ?? []).map(mapEvent);
+  return (data ?? []).map((row) => ({
+    ...mapEvent(row),
+    // The app's hand-written Database type has no relationships; the FK exists in the schema.
+    jobTitle: (row.jobs as unknown as { title: string } | null)?.title ?? null,
+  }));
 }
 
 export async function markJobNotificationEventDelivered(

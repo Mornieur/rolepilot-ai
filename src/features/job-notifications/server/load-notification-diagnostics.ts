@@ -1,10 +1,9 @@
 import 'server-only';
 
-import { listPersistedJobsByIds } from '@/features/jobs/server/persisted-jobs';
 import { listCandidateProfiles } from '@/features/profiles/server/candidate-profiles';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import type { JobNotificationEvent } from '@/features/job-notifications/types';
-import { listRecentJobNotificationEvents } from '@/features/job-notifications/server/job-notification-events';
+import { listRecentJobNotificationEventsWithJobTitle } from '@/features/job-notifications/server/job-notification-events';
 
 export type NotificationDiagnostics = {
   telegramConfigured: boolean;
@@ -60,12 +59,11 @@ export async function loadNotificationDiagnostics(): Promise<NotificationDiagnos
     latestTimestamp('last_attempt_at'),
     latestTimestamp('delivered_at'),
   ]);
-  const events: JobNotificationEvent[] = await listRecentJobNotificationEvents(12);
-  const [jobs, profiles] = await Promise.all([
-    listPersistedJobsByIds(events.map((event) => event.jobId)),
+  // Admin-only operational page: it spans every profile, so it keeps the service-role client.
+  const [events, profiles] = await Promise.all([
+    listRecentJobNotificationEventsWithJobTitle(12),
     listCandidateProfiles(),
   ]);
-  const jobsById = new Map(jobs.map((job) => [job.id, job]));
   const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
   return {
     telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
@@ -75,7 +73,6 @@ export async function loadNotificationDiagnostics(): Promise<NotificationDiagnos
     lastSuccessfulDeliveryAt,
     events: events.map((event) => ({
       ...event,
-      jobTitle: jobsById.get(event.jobId)?.title ?? null,
       profileName: profilesById.get(event.profileId)?.name ?? null,
     })),
   };

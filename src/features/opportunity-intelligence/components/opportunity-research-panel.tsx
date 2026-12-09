@@ -8,11 +8,14 @@ export function OpportunityResearchPanel({
   isCurrent,
   profileId,
   jobId,
+  jobClosed = false,
 }: {
   dossier: ResearchDossier | null;
   isCurrent: boolean;
   profileId: string;
   jobId: string;
+  /** A closed job shows its past research only: no new research is offered. */
+  jobClosed?: boolean;
 }) {
   const hasCompletedDossier = dossier?.status === 'completed' && dossier.structuredResult;
 
@@ -20,7 +23,7 @@ export function OpportunityResearchPanel({
     return (
       <>
         <OpportunityDossierView dossier={dossier} isCurrent={isCurrent} />
-        {!isCurrent && (
+        {!isCurrent && !jobClosed && (
           <section className="mt-4" aria-labelledby="refresh-research-heading">
             <Alert variant="warning" title="Pesquisa desatualizada">
               Este resultado anterior é exibido apenas como histórico. Atualize a pesquisa para usar
@@ -37,6 +40,8 @@ export function OpportunityResearchPanel({
         )}
       </>
     );
+
+  if (jobClosed) return null;
 
   return (
     <section className="mt-8">

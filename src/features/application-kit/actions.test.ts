@@ -147,6 +147,15 @@ describe('generateApplicationKitAction', () => {
     nothingGenerated();
   });
 
+  it('does not generate a new kit for a job closed at the source', async () => {
+    deps.job.mockResolvedValue({ ...(await deps.job()), isActive: false });
+    await expect(act()).resolves.toEqual({
+      status: 'error',
+      message: 'Esta vaga foi encerrada na fonte. Os kits anteriores continuam no histórico.',
+    });
+    nothingGenerated();
+  });
+
   it('asks for a base résumé before calling Gemini', async () => {
     deps.resume.mockResolvedValue(null);
     const state = await act();

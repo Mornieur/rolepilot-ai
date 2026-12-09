@@ -53,7 +53,11 @@ export const MAX_GEMINI_ATTEMPTS_PER_SUBCALL = 2;
 
 export class OpportunityResearchError extends Error {
   constructor(public classification: OpportunityResearchFailureClassification) {
-    super('Não foi possível concluir a pesquisa da oportunidade agora.');
+    super(
+      classification === 'job_closed'
+        ? 'Esta vaga foi encerrada na fonte. A pesquisa anterior continua no histórico.'
+        : 'Não foi possível concluir a pesquisa da oportunidade agora.',
+    );
   }
 }
 
@@ -258,6 +262,8 @@ export async function researchOpportunity(
     if (!profile) throw new OpportunityResearchError('profile_not_found');
     if (!job || !isJobVisibleToProfile(job, profileId))
       throw new OpportunityResearchError('job_not_found');
+    // A closed job keeps its history but gets no new research (no Tavily or Gemini call).
+    if (job.isActive === false) throw new OpportunityResearchError('job_closed');
     logOpportunityResearch({
       execution,
       stage: 'data_load',
@@ -426,7 +432,7 @@ export async function researchOpportunity(
         title: job.title,
         location: job.location,
         description: (job.descriptionText ?? '').slice(0, 8000),
-        active: job.isActive !== false,
+        active: true, // closed jobs are refused above
       },
       deterministicFit: {
         score: evaluation.score,
