@@ -18,6 +18,9 @@ export type MatchingDiagnostics = {
   eligibleRate: number;
   byCompany: Array<{ company: string; eligible: number; rejected: number }>;
   scoreBuckets: Count[];
+  /** Each discarded job once, under its main reason: the counts add up to `jobs.rejected`. */
+  primaryRejectionReasons: Count[];
+  /** Every failing rule: a job with two failures counts in both. */
   rejectionReasons: Count[];
   warnings: Count[];
   workModels: Count[];

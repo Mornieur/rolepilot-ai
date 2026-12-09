@@ -16,6 +16,15 @@ forem aplicados.
 | **"Mostrar encerradas"** é um link com `closed=1` e âncora para a seção de encerradas.                                                                                                                                                                                                       | Preserva o perfil na URL, e o clique leva direto ao resultado.                                            |
 | **Permissão em páginas de admin** (`src/components/admin-required.tsx`). Quem não é admin vê um aviso com link para o início, em vez de uma página de erro.                                                                                                                                  | Permissão negada é um estado esperado, não uma falha.                                                     |
 
+## Fase 2 (2026-12-08)
+
+| Decisão                                                                                                                                                                           | Motivo                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Filtros do perfil em três grupos.** Cada grupo é um `fieldset` com legenda: Obrigatório (descarta), Preferido (soma pontos) e Excluir (descarta), com uma frase sobre o efeito. | A pessoa vê o que cada campo faz antes de salvar. O leitor de tela anuncia o grupo.                                         |
+| **"Ver impacto" é um botão secundário** que não envia o formulário. O resultado aparece numa região `role="status"` e diz "nada foi salvo".                                       | Mostra o efeito do filtro antes de salvar sem apagar as edições, porque o React reinicia o formulário depois de uma action. |
+| **Senioridade continua só na nota por padrão.** Descartar por ela é uma opção explícita.                                                                                          | Evita perder vagas boas sem perceber.                                                                                       |
+| **"Motivo principal de descarte"** conta cada vaga uma vez, e a lista de todos os bloqueios fica à parte.                                                                         | Assim a soma bate com o total de descartadas.                                                                               |
+
 ### Desvios conhecidos, para a Fase 3
 
 - Classes Tailwind com cores fixas (`sky-*`, `slate-*`, `cyan-*`) nas telas tocadas. Esperam a origem

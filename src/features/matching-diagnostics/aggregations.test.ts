@@ -74,6 +74,13 @@ describe('matching diagnostics aggregations', () => {
       diagnostics.rejectionReasons.find((item) => item.label === 'Modelo de trabalho incompatível')
         ?.count,
     ).toBe(2);
+    // Main reasons count each discarded job once: they add up to the discards.
+    expect(diagnostics.primaryRejectionReasons.reduce((total, item) => total + item.count, 0)).toBe(
+      diagnostics.jobs.rejected,
+    );
+    expect(
+      diagnostics.rejectionReasons.reduce((total, item) => total + item.count, 0),
+    ).toBeGreaterThanOrEqual(diagnostics.jobs.rejected);
     expect(
       diagnostics.warnings.find((item) => item.label === 'Cobertura parcial de skills obrigatórias')
         ?.count,

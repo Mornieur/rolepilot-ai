@@ -88,6 +88,26 @@ insert into public.job_notification_events (profile_id, job_id, event_type, stat
   ('ab500002-0000-4000-8000-000000000001', 'ab500004-0000-4000-8000-000000000005', 'new_eligible_job', 'skipped', 'review', 61, 0, null, null);
 `,
   },
+  {
+    name: 'pre-Phase 2 (up to 202612110001): profiles before the matching filter groups',
+    baseVersion: '202612110001',
+    testsDir: 'supabase/upgrade-tests/pre-phase2',
+    data: `
+insert into auth.users (id, email) values ('eaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pre-phase2@rolepilot.test');
+insert into public.app_users (user_id, role) values ('eaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'user');
+insert into public.candidate_profiles (id, user_id, name, accepted_seniorities, required_skills) values
+  ('5aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'eaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Staff', array['senior', 'staff'], array['React']),
+  ('5aaaaaa3-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'eaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Mid', array['mid', 'senior'], array['SQL']),
+  ('5aaaaaa4-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'eaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Has lead', array['staff', 'lead'], array['Go']);
+insert into public.target_companies (id, name, provider, board_identifier)
+  values ('6aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Pre Phase 2 Co', 'greenhouse', 'pre-phase2-upgrade');
+insert into public.jobs (id, provider, target_company_id, external_id, title, original_url)
+  values ('7aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'greenhouse', '6aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          'pre-phase2-1', 'Staff Engineer', 'https://job-boards.greenhouse.io/prephase2/jobs/1');
+insert into public.job_user_statuses (profile_id, job_id, status)
+  values ('5aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '7aaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'saved');
+`,
+  },
 ];
 
 let failed = false;

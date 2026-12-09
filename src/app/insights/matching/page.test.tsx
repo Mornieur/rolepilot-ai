@@ -46,6 +46,7 @@ const diagnostics = {
   eligibleRate: 0,
   byCompany: [],
   scoreBuckets: [],
+  primaryRejectionReasons: [],
   rejectionReasons: [],
   warnings: [],
   workModels: [],

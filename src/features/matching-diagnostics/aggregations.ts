@@ -1,5 +1,9 @@
 import { jobCompanyName } from '@/features/jobs/server/job-mapper';
-import { evaluateJob, sortEvaluations } from '@/features/job-evaluation/evaluate';
+import {
+  countPrimaryRejections,
+  evaluateJob,
+  sortEvaluations,
+} from '@/features/job-evaluation/evaluate';
 import type { CandidateProfile, JobUserStatus, PersistedJob } from '@/types/domain';
 import type { DiagnosticJob, MatchingDiagnostics } from './types';
 
@@ -14,6 +18,11 @@ const labels: Record<string, string> = {
   required: 'Skills obrigatórias insuficientes',
   excluded: 'Skill excluída',
   'work-model': 'Modelo de trabalho incompatível',
+  'remote-scope': 'Remoto restrito a outro país',
+  seniority: 'Senioridade fora das aceitas',
+  lead: 'Tech Lead',
+  manager: 'Gerência',
+  head: 'Head / Diretoria',
   'required-partial': 'Cobertura parcial de skills obrigatórias',
   'seniority-mismatch': 'Senioridade diferente',
   'seniority-unknown': 'Senioridade desconhecida',
@@ -24,7 +33,7 @@ const labels: Record<string, string> = {
   junior: 'Júnior',
   mid: 'Pleno',
   senior: 'Sênior',
-  staff: 'Staff',
+  staff: 'Staff / Principal',
   remote: 'Remoto',
   hybrid: 'Híbrido',
   'on-site': 'Presencial',
@@ -139,6 +148,11 @@ export function buildMatchingDiagnostics({
     scoreBuckets: ['90–100', '80–89', '70–79', '60–69', '50–59', '<50'].map((label) => ({
       label,
       count: diagnostics.filter((job) => bucket(job.score) === label).length,
+    })),
+    primaryRejectionReasons: countPrimaryRejections(rejected).map(({ label, count }) => ({
+      label,
+      count,
+      percentage: rejected.length ? count / rejected.length : 0,
     })),
     rejectionReasons: counted(
       rejected.flatMap((job) => job.hardReasonCodes),

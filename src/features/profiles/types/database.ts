@@ -20,6 +20,9 @@ export type CandidateProfileRow = {
   excluded_skills: string[] | null;
   accepted_work_models: string[] | null;
   locations: string[] | null;
+  seniority_blocking?: boolean;
+  remote_scope?: string;
+  required_coverage_percent?: number;
   created_at: string;
   updated_at: string;
 };

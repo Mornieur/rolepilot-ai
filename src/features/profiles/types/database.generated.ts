@@ -164,6 +164,9 @@ export type Database = {
           excluded_skills: string[];
           id: string;
           locations: string[];
+          remote_scope: string;
+          required_coverage_percent: number;
+          seniority_blocking: boolean;
           name: string;
           preferred_skills: string[];
           required_skills: string[];
@@ -179,6 +182,9 @@ export type Database = {
           excluded_skills?: string[];
           id?: string;
           locations?: string[];
+          remote_scope?: string;
+          required_coverage_percent?: number;
+          seniority_blocking?: boolean;
           name: string;
           preferred_skills?: string[];
           required_skills?: string[];
@@ -193,6 +199,9 @@ export type Database = {
           excluded_skills?: string[];
           id?: string;
           locations?: string[];
+          remote_scope?: string;
+          required_coverage_percent?: number;
+          seniority_blocking?: boolean;
           name?: string;
           preferred_skills?: string[];
           required_skills?: string[];
