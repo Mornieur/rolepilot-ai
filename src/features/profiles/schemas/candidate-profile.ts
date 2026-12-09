@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { seniorities, workModels } from '@/types/domain';
+import { matchingDefaults, remoteScopes, seniorities, workModels } from '@/types/domain';
 
 const listItem = z
   .string()
@@ -41,6 +41,14 @@ export const candidateProfileInputSchema = z.object({
     .min(1, 'Escolha ao menos um modelo de trabalho.')
     .transform((items) => [...new Set(items)]),
   locations: list(1, 'Adicione ao menos uma localização.'),
+  seniorityBlocking: z.boolean().default(matchingDefaults.seniorityBlocking),
+  remoteScope: z.enum(remoteScopes).default(matchingDefaults.remoteScope),
+  requiredCoveragePercent: z.coerce
+    .number({ message: 'Informe um número de 0 a 100.' })
+    .int('Use um número inteiro de 0 a 100.')
+    .min(0, 'Use um número de 0 a 100.')
+    .max(100, 'Use um número de 0 a 100.')
+    .default(matchingDefaults.requiredCoveragePercent),
 });
 
 export const candidateProfileIdSchema = z.string().uuid('O identificador do perfil é inválido.');
@@ -48,6 +56,8 @@ export type CandidateProfileInput = z.output<typeof candidateProfileInputSchema>
 
 const splitList = (value: FormDataEntryValue | null) =>
   typeof value === 'string' ? value.split(',').filter((item) => item.trim()) : [];
+const optionalNumber = (value: FormDataEntryValue | null) =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 const selectedValues = (formData: FormData, field: string) =>
   formData.getAll(field).filter((value): value is string => typeof value === 'string');
 
@@ -61,5 +71,8 @@ export function parseCandidateProfileFormData(formData: FormData) {
     excludedSkills: splitList(formData.get('excludedSkills')),
     acceptedWorkModels: selectedValues(formData, 'acceptedWorkModels'),
     locations: splitList(formData.get('locations')),
+    seniorityBlocking: formData.get('seniorityBlocking') === 'on',
+    remoteScope: formData.get('remoteScope') ?? undefined,
+    requiredCoveragePercent: optionalNumber(formData.get('requiredCoveragePercent')),
   });
 }

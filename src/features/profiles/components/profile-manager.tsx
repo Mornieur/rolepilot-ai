@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useId } from 'react';
+import { startTransition, useActionState, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import {
@@ -10,20 +10,32 @@ import {
 } from '@/features/profiles/actions';
 import {
   initialProfileActionState,
+  initialProfileImpactState,
   type ProfileActionState,
+  type ProfileImpactState,
 } from '@/features/profiles/action-state';
+import { previewProfileImpactAction } from '@/features/profiles/impact-actions';
 import { canDeleteCandidateProfile } from '@/features/profiles/profile-policy';
-import type { CandidateProfile, Seniority, WorkModel } from '@/types/domain';
+import {
+  matchingDefaults,
+  seniorities,
+  type CandidateProfile,
+  type Seniority,
+  type WorkModel,
+} from '@/types/domain';
 import { Surface } from '@feitoza-ui/core';
 
 type ProfileManagerProps = { profiles: CandidateProfile[] };
-const seniorityOptions: Seniority[] = ['junior', 'mid', 'senior', 'staff'];
+const seniorityOptions: Seniority[] = [...seniorities];
 const workModelOptions: WorkModel[] = ['remote', 'hybrid', 'on-site'];
 const optionLabels: Record<string, string> = {
   junior: 'Júnior',
   mid: 'Pleno',
   senior: 'Sênior',
-  staff: 'Staff',
+  staff: 'Staff / Principal',
+  lead: 'Tech Lead',
+  manager: 'Gerência',
+  head: 'Head / Diretoria',
   remote: 'Remoto',
   hybrid: 'Híbrido',
   'on-site': 'Presencial',
@@ -113,11 +125,22 @@ function ProfileForm({
   profile?: CandidateProfile;
 }) {
   const [state, formAction, pending] = useActionState(action, initialProfileActionState);
-  const values = profile ?? emptyProfile;
+  const [preview, previewAction, previewPending] = useActionState(
+    previewProfileImpactAction,
+    initialProfileImpactState,
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  // Set when a field changes after the last "Ver impacto": the result no longer matches the form.
+  const [previewStale, setPreviewStale] = useState(false);
+  const seniorityHintId = useId();
+  const values = { ...emptyProfile, ...matchingDefaults, ...profile };
+  const errors = state.fieldErrors ?? preview.fieldErrors;
   return (
     <form
+      ref={formRef}
       action={formAction}
-      className="mt-4 grid gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-2"
+      onChange={() => setPreviewStale(true)}
+      className="mt-4 grid gap-6 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
       noValidate
     >
       {profile && <input type="hidden" name="id" value={profile.id} />}
@@ -125,68 +148,249 @@ function ProfileForm({
         name="name"
         label="Nome do perfil"
         value={values.name}
-        error={state.fieldErrors?.name?.[0]}
+        error={errors?.name?.[0]}
         required
       />
-      <TextField
-        name="desiredRoles"
-        label="Cargos desejados"
-        value={values.desiredRoles.join(', ')}
-        error={state.fieldErrors?.desiredRoles?.[0]}
-        hint="Exemplo: Frontend Engineer, React Engineer"
-        required
-      />
-      <CheckGroup
-        name="acceptedSeniorities"
-        label="Senioridades aceitas"
-        options={seniorityOptions}
-        selected={values.acceptedSeniorities}
-        error={state.fieldErrors?.acceptedSeniorities?.[0]}
-      />
-      <CheckGroup
-        name="acceptedWorkModels"
-        label="Modelos de trabalho aceitos"
-        options={workModelOptions}
-        selected={values.acceptedWorkModels}
-        error={state.fieldErrors?.acceptedWorkModels?.[0]}
-      />
-      <TextField
-        name="requiredSkills"
-        label="Competências obrigatórias"
-        value={values.requiredSkills.join(', ')}
-        error={state.fieldErrors?.requiredSkills?.[0]}
-        required
-      />
-      <TextField
-        name="preferredSkills"
-        label="Competências preferenciais"
-        value={values.preferredSkills.join(', ')}
-        error={state.fieldErrors?.preferredSkills?.[0]}
-      />
-      <TextField
-        name="excludedSkills"
-        label="Competências excluídas"
-        value={values.excludedSkills.join(', ')}
-        error={state.fieldErrors?.excludedSkills?.[0]}
-      />
-      <TextField
-        name="locations"
-        label="Localizações"
-        value={values.locations.join(', ')}
-        error={state.fieldErrors?.locations?.[0]}
-        required
-      />
-      <div className="sm:col-span-2">
+      <FilterGroup
+        title="Obrigatório"
+        description="Uma vaga que não atende a estes critérios é descartada."
+      >
+        <TextField
+          name="desiredRoles"
+          label="Cargos desejados"
+          value={values.desiredRoles.join(', ')}
+          error={errors?.desiredRoles?.[0]}
+          hint="Exemplo: Frontend Engineer, React Engineer"
+          required
+        />
+        <TextField
+          name="requiredSkills"
+          label="Competências obrigatórias"
+          value={values.requiredSkills.join(', ')}
+          error={errors?.requiredSkills?.[0]}
+          required
+        />
+        <TextField
+          name="requiredCoveragePercent"
+          label="Cobertura mínima das competências obrigatórias (%)"
+          value={String(values.requiredCoveragePercent)}
+          error={errors?.requiredCoveragePercent?.[0]}
+          hint="De 0 a 100. Com 50, a vaga precisa citar ao menos metade delas."
+          type="number"
+        />
+        <CheckGroup
+          name="acceptedWorkModels"
+          label="Modelos de trabalho aceitos"
+          options={workModelOptions}
+          selected={values.acceptedWorkModels}
+          error={errors?.acceptedWorkModels?.[0]}
+        />
+        <RadioGroup
+          name="remoteScope"
+          label="Vagas remotas"
+          options={[
+            ['any', 'Remoto de qualquer país'],
+            ['brazil', 'Só remoto elegível para o Brasil'],
+          ]}
+          selected={values.remoteScope}
+          hint="Com a segunda opção, uma vaga remota restrita a outro país é descartada, a não ser que ela também ofereça outro modelo aceito; sem país informado, fica com um aviso."
+        />
+      </FilterGroup>
+      <FilterGroup
+        title="Senioridade"
+        description="Muda a nota. Só descarta vagas se você marcar a opção abaixo."
+      >
+        <CheckGroup
+          name="acceptedSeniorities"
+          label="Senioridades aceitas"
+          options={seniorityOptions}
+          selected={values.acceptedSeniorities}
+          error={errors?.acceptedSeniorities?.[0]}
+        />
+        <div className="sm:col-span-2">
+          <label className="flex items-start gap-2 text-sm font-medium">
+            <input
+              name="seniorityBlocking"
+              type="checkbox"
+              defaultChecked={values.seniorityBlocking}
+              aria-describedby={seniorityHintId}
+              className="mt-0.5 size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+            />
+            Descartar vagas de outra senioridade
+          </label>
+          <p id={seniorityHintId} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Vagas sem senioridade no título nunca são descartadas por esta opção.
+          </p>
+        </div>
+      </FilterGroup>
+      <FilterGroup title="Preferido" description="Somam pontos na nota; não descartam vagas.">
+        <TextField
+          name="preferredSkills"
+          label="Competências preferenciais"
+          value={values.preferredSkills.join(', ')}
+          error={errors?.preferredSkills?.[0]}
+        />
+        <TextField
+          name="locations"
+          label="Localizações"
+          value={values.locations.join(', ')}
+          error={errors?.locations?.[0]}
+          required
+        />
+      </FilterGroup>
+      <FilterGroup title="Excluir" description="Uma vaga que cita qualquer um destes é descartada.">
+        <TextField
+          name="excludedSkills"
+          label="Competências excluídas"
+          value={values.excludedSkills.join(', ')}
+          error={errors?.excludedSkills?.[0]}
+        />
+      </FilterGroup>
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        Grafias diferentes do mesmo termo contam como iguais: por exemplo, Front-end, Frontend e
+        Front end; React e React.js; Next.js e NextJS.
+      </p>
+      <div>
         <ActionMessage state={state} />
-        <button
-          type="submit"
-          disabled={pending}
-          className="mt-3 rounded-md bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60"
-        >
-          {pending ? 'Salvando…' : submitLabel}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="rounded-md bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60"
+          >
+            {pending ? 'Salvando…' : submitLabel}
+          </button>
+          <button
+            type="button"
+            // Not a form submission: React resets an uncontrolled form after a form action, which
+            // would throw away the unsaved edits the person is previewing.
+            onClick={() => {
+              if (formRef.current) {
+                const data = new FormData(formRef.current);
+                setPreviewStale(false);
+                startTransition(() => previewAction(data));
+              }
+            }}
+            disabled={previewPending}
+            className="rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60 dark:border-slate-600 dark:text-slate-100 dark:focus:ring-cyan-400"
+          >
+            {previewPending ? 'Calculando…' : 'Ver impacto'}
+          </button>
+        </div>
+        <ImpactPanel state={preview} stale={previewStale && !previewPending} />
       </div>
     </form>
+  );
+}
+
+function ImpactPanel({ state, stale }: { state: ProfileImpactState; stale: boolean }) {
+  const impact = state.status === 'success' ? state.impact : undefined;
+  // One live region, always mounted, so screen readers announce each new result.
+  return (
+    <div role="status" aria-live="polite" className="mt-3 text-sm">
+      {state.status === 'error' && (
+        <p className="text-red-700 dark:text-red-300">{state.message}</p>
+      )}
+      {impact && (
+        <div
+          className={`rounded-md border border-slate-200 p-4 dark:border-slate-700 ${stale ? 'opacity-60' : ''}`}
+        >
+          {stale && (
+            <p className="mb-2 font-medium text-amber-800 dark:text-amber-200">
+              Desatualizado: você mudou os filtros depois do cálculo. Clique em “Ver impacto” de
+              novo.
+            </p>
+          )}
+          <p className="font-semibold">
+            Impacto nas {impact.activeJobs} vagas ativas (nada foi salvo)
+          </p>
+          <ul className="mt-2 space-y-1">
+            <li>
+              Compatíveis com estes filtros:{' '}
+              <strong>
+                {impact.draftCompatible} de {impact.activeJobs}
+              </strong>
+              {impact.currentCompatible !== null &&
+                ` (hoje, com o perfil salvo: ${impact.currentCompatible})`}
+            </li>
+            {impact.currentCompatible !== null && (
+              <>
+                <li>Passariam a ser compatíveis: {impact.newlyCompatible}</li>
+                <li>Deixariam de ser compatíveis: {impact.noLongerCompatible}</li>
+              </>
+            )}
+          </ul>
+          {impact.discardReasons.length > 0 && (
+            <>
+              <p className="mt-3 font-medium">
+                {impact.activeJobs - impact.draftCompatible} descartadas, cada uma pelo motivo
+                principal:
+              </p>
+              <ul className="mt-1 space-y-1">
+                {impact.discardReasons.map((reason) => (
+                  <li key={reason.label}>
+                    {reason.label}: {reason.count}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilterGroup({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="rounded-md border border-slate-200 p-4 dark:border-slate-700">
+      <legend className="px-1 text-base font-semibold">{title}</legend>
+      <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+function RadioGroup({
+  name,
+  label,
+  options,
+  selected,
+  hint,
+}: {
+  name: string;
+  label: string;
+  options: [string, string][];
+  selected: string;
+  hint?: string;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">{label}</legend>
+      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      <div className="mt-2 flex flex-wrap gap-3">
+        {options.map(([value, text]) => (
+          <label key={value} className="flex items-center gap-2 text-sm">
+            <input
+              name={name}
+              type="radio"
+              value={value}
+              defaultChecked={selected === value}
+              className="size-4 border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+            />
+            {text}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -233,6 +437,7 @@ function TextField({
   hint,
   error,
   required = false,
+  type = 'text',
 }: {
   name: string;
   label: string;
@@ -240,6 +445,7 @@ function TextField({
   hint?: string;
   error?: string;
   required?: boolean;
+  type?: 'text' | 'number';
 }) {
   // The create form and every saved profile render the same fields: keep their ids unique.
   const id = `profile-${name}-${useId()}`;
@@ -248,13 +454,22 @@ function TextField({
       <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {hint}
+        </p>
+      )}
       <input
         id={id}
         name={name}
         defaultValue={value}
         required={required}
-        aria-describedby={error ? `${id}-error` : undefined}
+        type={type}
+        {...(type === 'number' ? { min: 0, max: 100, step: 1, inputMode: 'numeric' as const } : {})}
+        aria-describedby={
+          [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') ||
+          undefined
+        }
         className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
       />
       {error && (

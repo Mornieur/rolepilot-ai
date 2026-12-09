@@ -1,9 +1,16 @@
-import type { CandidateProfile, Seniority, WorkModel } from '@/types/domain';
+import {
+  matchingDefaults,
+  remoteScopes,
+  seniorities,
+  type CandidateProfile,
+  type Seniority,
+  type WorkModel,
+} from '@/types/domain';
 
 import type { CandidateProfileInput } from '@/features/profiles/schemas/candidate-profile';
 import type { CandidateProfileRow } from '@/features/profiles/types/database';
 
-const seniorityValues: Seniority[] = ['junior', 'mid', 'senior', 'staff'];
+const seniorityValues: readonly Seniority[] = seniorities;
 const workModelValues: WorkModel[] = ['remote', 'hybrid', 'on-site'];
 
 function isSeniority(value: string): value is Seniority {
@@ -25,6 +32,11 @@ export function toCandidateProfile(row: CandidateProfileRow): CandidateProfile {
     excludedSkills: arrayOrEmpty(row.excluded_skills),
     acceptedWorkModels: arrayOrEmpty(row.accepted_work_models).filter(isWorkModel),
     locations: arrayOrEmpty(row.locations),
+    seniorityBlocking: row.seniority_blocking ?? matchingDefaults.seniorityBlocking,
+    remoteScope:
+      remoteScopes.find((scope) => scope === row.remote_scope) ?? matchingDefaults.remoteScope,
+    requiredCoveragePercent:
+      row.required_coverage_percent ?? matchingDefaults.requiredCoveragePercent,
   };
 }
 
@@ -38,5 +50,8 @@ export function toCandidateProfileInsert(input: CandidateProfileInput) {
     excluded_skills: input.excludedSkills,
     accepted_work_models: input.acceptedWorkModels,
     locations: input.locations,
+    seniority_blocking: input.seniorityBlocking,
+    remote_scope: input.remoteScope,
+    required_coverage_percent: input.requiredCoveragePercent,
   };
 }

@@ -57,4 +57,41 @@ describe('candidate profile validation', () => {
       'Night shifts',
     ]);
   });
+
+  it('reads the matching settings from the form, with defaults that keep the old behaviour', () => {
+    const formData = new FormData();
+    Object.entries({
+      name: 'Perfil',
+      desiredRoles: 'Engineer',
+      requiredSkills: 'React',
+      locations: 'Brazil',
+    }).forEach(([key, value]) => formData.set(key, value));
+    formData.append('acceptedSeniorities', 'lead');
+    formData.append('acceptedWorkModels', 'remote');
+    const defaults = parseCandidateProfileFormData(formData);
+    expect(defaults.success && defaults.data).toMatchObject({
+      acceptedSeniorities: ['lead'],
+      seniorityBlocking: false,
+      remoteScope: 'any',
+      requiredCoveragePercent: 50,
+    });
+    formData.set('seniorityBlocking', 'on');
+    formData.set('remoteScope', 'brazil');
+    formData.set('requiredCoveragePercent', '75');
+    const set = parseCandidateProfileFormData(formData);
+    expect(set.success && set.data).toMatchObject({
+      seniorityBlocking: true,
+      remoteScope: 'brazil',
+      requiredCoveragePercent: 75,
+    });
+    formData.set('remoteScope', 'mars');
+    formData.set('requiredCoveragePercent', '12.5');
+    const invalid = parseCandidateProfileFormData(formData);
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      const errors = invalid.error.flatten().fieldErrors;
+      expect(errors.remoteScope).toBeDefined();
+      expect(errors.requiredCoveragePercent?.[0]).toBe('Use um número inteiro de 0 a 100.');
+    }
+  });
 });

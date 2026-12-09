@@ -8,6 +8,7 @@ import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysi
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
 import type { JobUserStatus } from '@/types/domain';
 import type { PersistedAiJobAnalysis } from '@/features/ai-job-analysis/types';
+import { countPrimaryRejections } from '@/features/job-evaluation/evaluate';
 
 function warningReasons(reasons: EvaluationReason[]) {
   return reasons.filter(
@@ -226,16 +227,8 @@ export function EvaluationResults({
   const nameOf = (result: DeterministicJobEvaluation) =>
     result.job.companyName ??
     (result.job.targetCompanyId ? companyNames[result.job.targetCompanyId] : undefined);
-  const rejectionReasons = [
-    ...rejectedResults
-      .flatMap((result) => result.reasons.filter((reason) => reason.outcome === 'fail'))
-      .reduce(
-        (counts, reason) => counts.set(reason.message, (counts.get(reason.message) ?? 0) + 1),
-        new Map<string, number>(),
-      ),
-  ]
-    .sort(([, left], [, right]) => right - left)
-    .slice(0, 3);
+  // Each discarded job counts once, under its main reason, so the numbers add up to the discards.
+  const rejectionReasons = countPrimaryRejections(rejectedResults);
   return (
     <section className="mt-8" aria-live="polite" aria-labelledby="evaluation-results-heading">
       <h2 id="evaluation-results-heading" className="text-xl font-semibold">
@@ -259,8 +252,8 @@ export function EvaluationResults({
       )}
       {rejectionReasons.length > 0 && (
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          Principais motivos de descarte:{' '}
-          {rejectionReasons.map(([reason, count]) => `${reason} (${count})`).join(' · ')}
+          Motivo principal de descarte (cada vaga conta uma vez):{' '}
+          {rejectionReasons.map(({ label, count }) => `${label} (${count})`).join(' · ')}
         </p>
       )}
       {results.length === 0 ? (

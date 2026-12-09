@@ -1,8 +1,20 @@
 export const workModels = ['remote', 'hybrid', 'on-site'] as const;
 export type WorkModel = (typeof workModels)[number];
 
-export const seniorities = ['junior', 'mid', 'senior', 'staff'] as const;
+// 'staff' is Staff/Principal; Tech Lead, Manager and Head/Director are separate levels.
+export const seniorities = ['junior', 'mid', 'senior', 'staff', 'lead', 'manager', 'head'] as const;
 export type Seniority = (typeof seniorities)[number];
+
+/** 'any': any remote job; 'brazil': a remote job must not be restricted to another country. */
+export const remoteScopes = ['any', 'brazil'] as const;
+export type RemoteScope = (typeof remoteScopes)[number];
+
+/** Matching settings stored per profile; these defaults keep the behaviour before Phase 2. */
+export const matchingDefaults = {
+  seniorityBlocking: false,
+  remoteScope: 'any' as RemoteScope,
+  requiredCoveragePercent: 50,
+};
 
 export const recommendations = ['recommended', 'consider', 'skipped'] as const;
 export type Recommendation = (typeof recommendations)[number];
@@ -23,6 +35,11 @@ export type CandidateProfile = {
   excludedSkills: string[];
   acceptedWorkModels: WorkModel[];
   locations: string[];
+  /** Discard jobs whose title shows a seniority not accepted. Unknown seniority never discards. */
+  seniorityBlocking?: boolean;
+  remoteScope?: RemoteScope;
+  /** Minimum share (0–100) of the required skills a job must mention. */
+  requiredCoveragePercent?: number;
 };
 
 export type TargetCompany = {

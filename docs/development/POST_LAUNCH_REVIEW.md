@@ -176,3 +176,67 @@ vagas de front-end, sem relaxar o filtro.
   `edge_logs` de produção e os testes de volume, que falham no código de `develop`.
 - **Leitores de tela reais:** o axe cobre WCAG 2.1 A/AA nas telas alteradas, nos dois temas, no
   desktop. NVDA e VoiceOver não foram testados.
+
+## 8. Fase 2 — filtro e matching (branch `feat/matching-filter-groups`)
+
+Base: `develop` `d11321f`, que já contém a Fase 1 (PR #49). Não há dependência pendente.
+
+**O que mudou no matching** (`src/features/job-evaluation/evaluate.ts`):
+
+| Antes                                                     | Agora                                                                                                                                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "Front-end" e "Frontend" eram termos diferentes           | grafias do mesmo termo contam como iguais (Front-end/Frontend/Front end, Back-end, Full stack, React.js, Next.js, Node.js, Vue.js, TypeScript, JavaScript). A lista é genérica e não tem dado pessoal. |
+| Tech Lead, Manager, Head e Director contavam como "staff" | `staff` (Staff/Principal), `lead`, `manager` e `head` são níveis separados                                                                                                                             |
+| senioridade só mudava a nota                              | continua assim por padrão. Com "Descartar vagas de outra senioridade", vira filtro. Vaga sem senioridade no título nunca é descartada por isso                                                         |
+| remoto era só remoto                                      | "Só remoto elegível para o Brasil" descarta remoto restrito a outro país. Se o país não aparece, a vaga fica com um aviso                                                                              |
+| cobertura mínima fixa em 50%                              | configurável por perfil (0 a 100%, padrão 50%)                                                                                                                                                         |
+| motivos de descarte contavam a mesma vaga várias vezes    | "Motivo principal de descarte": cada vaga conta uma vez e a soma bate com o total de descartadas. A lista de todos os bloqueios continua no Diagnóstico                                                |
+
+**Perfil.** Os campos ficam em três grupos: Obrigatório (descarta), Preferido (soma pontos) e
+Excluir (descarta).
+
+- **"Ver impacto":** calcula, sem salvar, quantas vagas ativas ficariam compatíveis, quantas
+  entram, quantas saem e os descartes por motivo principal.
+- **Leitura:** usa a sessão da pessoa. O RLS impede ver o perfil de outra pessoa.
+- **Formulário:** o cálculo não envia o formulário, para o React não apagar as edições ainda não
+  salvas.
+
+**Migração local** `202612120001_matching_filter_groups.sql`, não aplicada em produção:
+
+- **Colunas novas:** `seniority_blocking` (padrão false), `remote_scope` (`any` ou `brazil`, padrão
+  `any`) e `required_coverage_percent` (0 a 100, padrão 50).
+- **Comportamento existente:** os padrões mantêm o matching de hoje.
+- **Perfis que aceitavam `staff`:** ganham `lead`, `manager` e `head`, para continuar recebendo as
+  mesmas vagas. A pessoa pode desmarcar depois.
+
+**Testes:**
+
+- **pgTAP:** formato, padrões, restrições e RLS.
+- **Upgrade:** cenário pre-Phase 2.
+- **Vitest:** motor, schema, mapper, agregações, formulário e ação de impacto.
+- **Playwright:** `e2e/profile-filters.spec.ts`, com axe.
+- **Falham sem a mudança:** os 6 testes novos do motor, e o teste do formulário que pega o reset.
+
+**Ajustes depois da revisão independente:**
+
+- **País da vaga remota:**
+  - O local da vaga decide primeiro, então "Remote - US (anywhere in the US)" conta como restrito.
+  - Uma menção ao Brasil na descrição não vale contra um local em outro país.
+  - Outros países da América Latina geram aviso, não descarte.
+- **Senioridade:** "Lead Generation" não conta mais como Tech Lead.
+- **Mensagem de remoto:** a mensagem ficou correta para a vaga remota restrita que também oferece outro
+  modelo aceito.
+- **Formulário de perfil (revisão de UX):**
+  - A Senioridade tem um grupo próprio, porque só descarta quando a opção está marcada.
+  - O resultado de "Ver impacto" passa a mostrar "Desatualizado" quando um filtro muda depois do
+    cálculo.
+  - Há uma região `role="status"` única, sempre montada.
+  - Os números mostram o universo: "N de M" e "hoje, com o perfil salvo".
+  - As dicas ficam ligadas aos campos por `aria-describedby`.
+- **E2E de perfis:** não depende mais do total de vagas do banco local.
+- **Fica para a Fase 3** (registrado na revisão de UX):
+  - marcar visualmente os campos exigidos;
+  - decidir se "Localizações" continua obrigatória;
+  - alvos de toque de 24 px;
+  - estados dos botões;
+  - simplificar as bordas aninhadas do formulário.

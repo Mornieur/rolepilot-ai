@@ -166,7 +166,10 @@ export type Database = {
           locations: string[];
           name: string;
           preferred_skills: string[];
+          remote_scope: string;
+          required_coverage_percent: number;
           required_skills: string[];
+          seniority_blocking: boolean;
           updated_at: string;
           user_id: string | null;
         };
@@ -181,7 +184,10 @@ export type Database = {
           locations?: string[];
           name: string;
           preferred_skills?: string[];
+          remote_scope?: string;
+          required_coverage_percent?: number;
           required_skills?: string[];
+          seniority_blocking?: boolean;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -195,7 +201,10 @@ export type Database = {
           locations?: string[];
           name?: string;
           preferred_skills?: string[];
+          remote_scope?: string;
+          required_coverage_percent?: number;
           required_skills?: string[];
+          seniority_blocking?: boolean;
           updated_at?: string;
           user_id?: string | null;
         };

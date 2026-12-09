@@ -209,7 +209,12 @@ export function MatchingDiagnosticsDashboard({
               <CountList items={diagnostics.scoreBuckets} />
             </Card>
             <Card className="p-4">
-              <h2 className="text-lg font-semibold">Motivos de descarte</h2>
+              <h2 className="text-lg font-semibold">Motivo principal de descarte</h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Cada vaga descartada conta uma vez; a soma é o total de descartadas.
+              </p>
+              <CountList items={diagnostics.primaryRejectionReasons} />
+              <h3 className="mt-4 text-sm font-semibold">Todos os bloqueios</h3>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 Uma vaga pode contribuir para mais de um bloqueio.
               </p>

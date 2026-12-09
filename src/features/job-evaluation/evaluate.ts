@@ -1,4 +1,10 @@
-import type { CandidateProfile, PersistedJob, Seniority, WorkModel } from '@/types/domain';
+import {
+  matchingDefaults,
+  type CandidateProfile,
+  type PersistedJob,
+  type Seniority,
+  type WorkModel,
+} from '@/types/domain';
 import type { DeterministicJobEvaluation, EvaluationReason } from '@/features/job-evaluation/types';
 
 export function normalizeText(value: string | null | undefined) {
@@ -11,10 +17,35 @@ export function normalizeText(value: string | null | undefined) {
     .trim();
 }
 
-const unique = (values: string[]) => [...new Set(values.map(normalizeText).filter(Boolean))];
+/**
+ * Spelling variants of the same term, on normalized text. Both the job text and the profile terms
+ * go through it, so "Front-end", "Frontend" and "front end" match each other. Generic technology
+ * spellings only: a profile's own terms come from what the person fills in.
+ */
+const aliases: [RegExp, string][] = [
+  [/\bfront end\b/g, 'frontend'],
+  [/\bback end\b/g, 'backend'],
+  [/\bfull stack\b/g, 'fullstack'],
+  [/\breact ?js\b/g, 'react'],
+  [/\bnext ?js\b/g, 'nextjs'],
+  [/\bnode ?js\b/g, 'nodejs'],
+  [/\bvue ?js\b/g, 'vue'],
+  [/\btype ?script\b/g, 'typescript'],
+  [/\bjava ?script\b/g, 'javascript'],
+];
+
+/** Normalized text with the spelling variants above folded into one form. */
+export function canonicalText(value: string | null | undefined) {
+  return aliases.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    normalizeText(value),
+  );
+}
+
+const unique = (values: string[]) => [...new Set(values.map(canonicalText).filter(Boolean))];
 
 function includesTerm(text: string, term: string) {
-  const normalized = normalizeText(term);
+  const normalized = canonicalText(term);
   return normalized
     ? new RegExp(`(^|\\s)${normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=\\s|$)`).test(text)
     : false;
@@ -73,7 +104,11 @@ const seniorityPatterns: [Seniority, RegExp][] = [
   ['junior', /\b(intern|internship|trainee|junior|jr)\b/],
   ['mid', /\b(mid level|mid|pleno)\b/],
   ['senior', /\b(senior|sr)\b/],
-  ['staff', /\b(staff|principal|lead|tech lead|manager|head|director)\b/],
+  ['staff', /\b(staff|principal)\b/],
+  // "Lead" as a role, not "Lead Generation" / "Lead Gen".
+  ['lead', /\b(lead(?! gen)|leader|lider)\b/],
+  ['manager', /\b(manager|gerente|coordenador|coordinator)\b/],
+  ['head', /\b(head|director|diretor|vp|vice president)\b/],
 ];
 
 function detectSeniorities(title: string) {
@@ -102,17 +137,84 @@ function detectModels(text: string, location: string | null, offices: string[]):
   return result;
 }
 
+const brazilNamed = /\b(brazil|brasil|latam|latin america|america latina|south america)\b/;
+const anyCountry = /\b(americas|anywhere|worldwide|global)\b/;
+// Countries and regions that exclude Brazil. Other Latin American countries are left out on
+// purpose: a "Remote - Mexico" job may hire across LATAM, so it gets a warning, not a discard.
+const otherCountry =
+  /\b(us|usa|united states|estados unidos|north america|canada|uk|united kingdom|europe|emea|germany|france|spain|portugal|netherlands|poland|ireland|india|apac|australia|japan|singapore)\b/;
+
+/**
+ * For a remote job: true when it can be done from Brazil, false when the location names only
+ * another country or region, null when nothing says either way. The location decides first:
+ * "Remote - US (anywhere in the US)" is restricted to the US, and a description that merely
+ * mentions Brazil does not override a location in another country.
+ */
+function remoteFromBrazil(job: PersistedJob): boolean | null {
+  const place = normalizeText([job.location, ...job.offices].filter(Boolean).join(' '));
+  if (brazilNamed.test(place)) return true;
+  if (otherCountry.test(place)) return false;
+  if (anyCountry.test(place)) return true;
+  if (brazilNamed.test(normalizeText(job.descriptionText))) return true;
+  return null;
+}
+
+/** Order used to give each discarded job exactly one main reason. */
+export const rejectionOrder = [
+  'excluded',
+  'title',
+  'required',
+  'work-model',
+  'remote-scope',
+  'seniority',
+] as const;
+
+/** The first failing gate in `rejectionOrder`: counts each discarded job once. */
+export function primaryRejectionReason(evaluation: DeterministicJobEvaluation) {
+  if (evaluation.eligible) return null;
+  const failed = new Set(
+    evaluation.reasons.filter((reason) => reason.outcome === 'fail').map((reason) => reason.code),
+  );
+  return rejectionOrder.find((code) => failed.has(code)) ?? 'unknown';
+}
+
+export const rejectionReasonLabels: Record<(typeof rejectionOrder)[number] | 'unknown', string> = {
+  excluded: 'Competência excluída',
+  title: 'Cargo incompatível',
+  required: 'Competências obrigatórias insuficientes',
+  'work-model': 'Modelo de trabalho incompatível',
+  'remote-scope': 'Remoto restrito a outro país',
+  seniority: 'Senioridade fora das aceitas',
+  unknown: 'Não identificado',
+};
+
+/** Discarded jobs by main reason: each job counted once, so the counts add up to the discards. */
+export function countPrimaryRejections(evaluations: DeterministicJobEvaluation[]) {
+  const counts = new Map<string, number>();
+  for (const evaluation of evaluations) {
+    const reason = primaryRejectionReason(evaluation);
+    if (reason) counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([code, count]) => ({
+      code,
+      label: rejectionReasonLabels[code as keyof typeof rejectionReasonLabels] ?? code,
+      count,
+    }))
+    .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label));
+}
+
 export function evaluateJob(
   profile: CandidateProfile,
   job: PersistedJob,
 ): DeterministicJobEvaluation {
-  const title = normalizeText(job.title);
-  const searchable = normalizeText(
+  const title = canonicalText(job.title);
+  const searchable = canonicalText(
     [job.title, job.descriptionText, job.location, ...job.departments, ...job.offices]
       .filter(Boolean)
       .join(' '),
   );
-  const frontendEvidence = normalizeText(
+  const frontendEvidence = canonicalText(
     [job.descriptionText, job.location, ...job.departments, ...job.offices]
       .filter(Boolean)
       .join(' '),
@@ -127,12 +229,13 @@ export function evaluateJob(
   const detectedSeniorities = detectSeniorities(title);
   const detectedModels = detectModels(searchable, job.location, job.offices);
   const locationTerms = job.location
-    ? terms(normalizeText([job.location, ...job.offices].join(' ')), profile.locations)
+    ? terms(canonicalText([job.location, ...job.offices].join(' ')), profile.locations)
     : [];
 
   const requiredTotal = unique(profile.requiredSkills).length;
   const requiredCoverage = requiredTotal ? required.length / requiredTotal : 1;
-  const requiredOk = requiredCoverage >= 0.5;
+  const settings = { ...matchingDefaults, ...definedOnly(profile) };
+  const requiredOk = requiredCoverage >= settings.requiredCoveragePercent / 100;
   const titleOk = profile.desiredRoles.length === 0 || titleTerms.length > 0;
   const excludedOk = excluded.length === 0;
   const seniorityOk =
@@ -145,6 +248,17 @@ export function evaluateJob(
     detectedModels.length === 0 || profile.acceptedWorkModels.length === 0
       ? null
       : detectedModels.some((model) => profile.acceptedWorkModels.includes(model));
+  // "Remoto elegível para o Brasil": only matters when the job is remote and the profile asks for it.
+  const remoteScopeOk =
+    settings.remoteScope === 'brazil' && detectedModels.includes('remote')
+      ? remoteFromBrazil(job)
+      : null;
+  // A remote job restricted to another country is still fine if another model it offers is accepted.
+  const otherAcceptedModel = detectedModels.some(
+    (model) => model !== 'remote' && profile.acceptedWorkModels.includes(model),
+  );
+  const remoteScopeBlocks = remoteScopeOk === false && !otherAcceptedModel;
+  const seniorityBlocks = settings.seniorityBlocking && seniorityOk === false;
 
   if (titleOk) {
     score += profile.desiredRoles.length ? 25 : 0;
@@ -165,7 +279,7 @@ export function evaluateJob(
     reasons.push({
       code: 'required',
       outcome: 'fail',
-      message: 'Cobertura mínima de skills obrigatórias não atingida.',
+      message: `Cobertura mínima de skills obrigatórias não atingida (${required.length}/${requiredTotal}; mínimo ${settings.requiredCoveragePercent}%).`,
     });
   if (preferred.length) {
     score += Math.min(15, preferred.length * 5);
@@ -185,6 +299,22 @@ export function evaluateJob(
       message: 'Uma palavra-chave excluída foi encontrada.',
     });
   }
+  if (remoteScopeBlocks)
+    reasons.push({
+      code: 'remote-scope',
+      outcome: 'fail',
+      message: 'Remoto restrito a outro país; o perfil pede remoto elegível para o Brasil.',
+    });
+  else if (settings.remoteScope === 'brazil' && detectedModels.includes('remote'))
+    reasons.push({
+      code: 'remote-scope',
+      outcome: remoteScopeOk ? 'pass' : 'neutral',
+      message: remoteScopeOk
+        ? 'Remoto elegível para o Brasil.'
+        : remoteScopeOk === false
+          ? 'Remoto restrito a outro país, mas a vaga também oferece outro modelo aceito.'
+          : 'Remoto sem país informado; confira se aceita o Brasil.',
+    });
   for (const [code, value, label] of [
     ['seniority', seniorityOk, 'Senioridade'],
     ['location', locationOk, 'Localização'],
@@ -197,11 +327,14 @@ export function evaluateJob(
       score -= 10;
       reasons.push({
         code,
-        outcome: code === 'work-model' ? 'fail' : 'neutral',
+        outcome:
+          code === 'work-model' || (code === 'seniority' && seniorityBlocks) ? 'fail' : 'neutral',
         message:
           code === 'work-model'
             ? 'Modelo de trabalho incompatível com o perfil.'
-            : `${label} diferente; revise manualmente.`,
+            : code === 'seniority' && seniorityBlocks
+              ? 'Senioridade fora das aceitas pelo perfil.'
+              : `${label} diferente; revise manualmente.`,
       });
     } else
       reasons.push({
@@ -211,7 +344,13 @@ export function evaluateJob(
       });
   }
 
-  const eligible = requiredOk && titleOk && excludedOk && workModelOk !== false;
+  const eligible =
+    requiredOk &&
+    titleOk &&
+    excludedOk &&
+    workModelOk !== false &&
+    !remoteScopeBlocks &&
+    !seniorityBlocks;
   return {
     job,
     profileId: profile.id,
@@ -232,6 +371,14 @@ export function evaluateJob(
     locationMatch: { matched: locationOk, matchedTerms: locationTerms },
     workModelMatch: { matched: workModelOk, detectedModels },
   };
+}
+
+function definedOnly(profile: CandidateProfile) {
+  return Object.fromEntries(
+    (['seniorityBlocking', 'remoteScope', 'requiredCoveragePercent'] as const)
+      .filter((key) => profile[key] !== undefined)
+      .map((key) => [key, profile[key]]),
+  ) as Partial<typeof matchingDefaults>;
 }
 
 export function sortEvaluations(results: DeterministicJobEvaluation[]) {
