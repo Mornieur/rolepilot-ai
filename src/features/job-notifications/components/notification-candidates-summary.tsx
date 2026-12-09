@@ -12,26 +12,26 @@ export function NotificationCandidatesSummary({ events }: { events: JobNotificat
       <h2 id="notification-candidates-heading" className="text-lg font-semibold">
         Candidatos de notificação
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         Eventos determinísticos para vagas novas e compatíveis. A entrega pelo Telegram é feita por
         um worker protegido.
       </p>
       <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Pendentes</dt>
+          <dt className="text-fg-muted">Pendentes</dt>
           <dd className="text-lg font-semibold">{count('pending')}</dd>
         </div>
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Entregues</dt>
+          <dt className="text-fg-muted">Entregues</dt>
           <dd className="text-lg font-semibold">{count('delivered')}</dd>
         </div>
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Falhos</dt>
+          <dt className="text-fg-muted">Falhos</dt>
           <dd className="text-lg font-semibold">{count('failed')}</dd>
         </div>
       </dl>
       {events[0]?.errorClassification && (
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-3 text-sm text-fg-muted">
           Última classificação de falha: {events[0].errorClassification}.
         </p>
       )}

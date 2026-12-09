@@ -71,7 +71,7 @@ function JobCard({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h3 className="break-words text-lg font-semibold">{result.job.title}</h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-fg-muted">
               {companyName ?? 'Empresa não identificada'} ·{' '}
               {result.job.location ?? 'Localização não informada'}
             </p>
@@ -105,7 +105,7 @@ function JobCard({
         </div>
         {warnings.length > 0 && (
           <section
-            className="mt-3 border-l-4 border-amber-500 pl-3"
+            className="mt-3 border-l-4 border-warning-line pl-3"
             aria-label="Atenção necessária"
           >
             <h4 className="text-sm font-semibold">Atenção antes de decidir</h4>
@@ -117,7 +117,7 @@ function JobCard({
           </section>
         )}
         <details id={detailsId} className="mt-4 text-sm">
-          <summary className="cursor-pointer font-medium focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <summary className="cursor-pointer font-medium focus:outline-none focus:ring-2 focus:ring-focus">
             Ver detalhes da avaliação determinística
           </summary>
           <ul className="mt-2 space-y-1">
@@ -137,7 +137,7 @@ function JobCard({
           </ul>
         </details>
         {closed ? (
-          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-3 text-sm text-fg-muted">
             Esta vaga foi encerrada na fonte: fica só como histórico, sem candidatura nem análise
             nova.
           </p>
@@ -148,13 +148,13 @@ function JobCard({
             currentStatus={decision.status}
           />
         ) : (
-          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-3 text-sm text-fg-muted">
             Os controles de decisão voltam quando a decisão desta vaga puder ser lida.
           </p>
         )}
         {closed ? null : result.eligible ? (
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400">
+            <summary className="cursor-pointer text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus">
               Abrir análise manual do Gemini
             </summary>
             <AiAnalysisCard
@@ -164,7 +164,7 @@ function JobCard({
             />
           </details>
         ) : (
-          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-3 text-sm text-fg-muted">
             A análise manual do Gemini fica disponível somente para oportunidades compatíveis.
           </p>
         )}
@@ -172,7 +172,7 @@ function JobCard({
           href={result.job.originalUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-4 inline-block text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+          className="mt-4 inline-block text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
         >
           Abrir fonte <span className="sr-only">(abre em nova aba)</span>
         </a>
@@ -234,7 +234,7 @@ export function EvaluationResults({
       <h2 id="evaluation-results-heading" className="text-xl font-semibold">
         Resultados da avaliação
       </h2>
-      <p className="mt-1 text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-fg-muted">
         {activeResults.length}{' '}
         {activeResults.length === 1 ? 'vaga ativa avaliada' : 'vagas ativas avaliadas'} ·{' '}
         {eligibleResults.length} {eligibleResults.length === 1 ? 'compatível' : 'compatíveis'} ·{' '}
@@ -245,13 +245,13 @@ export function EvaluationResults({
       {toggleHref && (closedCount > 0 || includeClosed) && (
         <Link
           href={toggleHref}
-          className="mt-2 inline-block text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+          className="mt-2 inline-block text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
         >
           {includeClosed ? 'Ocultar encerradas' : 'Mostrar encerradas'}
         </Link>
       )}
       {rejectionReasons.length > 0 && (
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm text-fg-muted">
           Motivo principal de descarte (cada vaga conta uma vez):{' '}
           {rejectionReasons.map(({ label, count }) => `${label} (${count})`).join(' · ')}
         </p>
@@ -274,7 +274,7 @@ export function EvaluationResults({
                 ? 'oportunidade compatível'
                 : 'oportunidades compatíveis'}
             </h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-fg-muted">
               Estas são as oportunidades prioritárias para sua revisão.
             </p>
             {eligibleResults.length === 0 ? (
@@ -303,7 +303,7 @@ export function EvaluationResults({
               <h3 id="rejected-jobs-heading" className="text-lg font-semibold">
                 Diagnóstico de vagas descartadas
               </h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-fg-muted">
                 Use esta lista para validar as regras, sem misturá-la ao fluxo principal.
               </p>
               <Button
@@ -338,7 +338,7 @@ export function EvaluationResults({
               <h3 id="closed-jobs-heading" className="text-lg font-semibold">
                 Vagas encerradas na fonte
               </h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-fg-muted">
                 Histórico: não entram nas contagens nem na lista de candidatura.
               </p>
               <div className="mt-4 space-y-4">

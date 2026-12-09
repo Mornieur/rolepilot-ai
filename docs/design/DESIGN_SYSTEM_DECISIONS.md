@@ -1,8 +1,8 @@
 # Decisões do design system
 
-Registro curto: cada decisão vem com o motivo. Os tokens, os estados de botão, o padrão de
-carregamento e o menu serão definidos na Fase 3 (`docs/plano-fase-3.md`) e registrados aqui quando
-forem aplicados.
+Registro curto: cada decisão vem com o motivo. A identidade aprovada (monograma, logos e prancha
+dos temas) está em `docs/design/brand/`; a prancha é referência de estilo e hierarquia, não de
+conteúdo.
 
 ## Fase 1 (2026-12-08)
 
@@ -27,7 +27,67 @@ forem aplicados.
 
 ### Desvios conhecidos, para a Fase 3
 
-- Classes Tailwind com cores fixas (`sky-*`, `slate-*`, `cyan-*`) nas telas tocadas. Esperam a origem
-  única de tokens.
+- ~~Classes Tailwind com cores fixas nas telas tocadas.~~ Resolvido na Fase 3.
 - `src/app/page.tsx` ainda usa um bloco de erro próprio para a falha ao carregar os perfis. Deve passar
-  a usar o mesmo componente de falha.
+  a usar o mesmo componente de falha. Continua pendente.
+
+## Fase 3 (2026-12-08)
+
+### Tokens
+
+**Origem única:** `src/lib/design-tokens.ts`. Dela saem as variáveis `--rp-*`, para os dois temas, e
+as cores do Tailwind (`bg-surface`, `text-fg-muted`, `ring-focus`…). O FeitozaUI recebe aliases
+`--fz-* → --rp-*`, gerados por `src/lib/feitoza-theme.ts`. Os blocos do `globals.css` ficam entre
+marcadores, e `design-tokens.test.ts` e `feitoza-theme.test.ts` falham se eles se desviarem da origem.
+O tema do Tailwind começa com `--color-*: initial`, então uma classe da paleta pronta, como
+`text-sky-700`, não gera CSS.
+
+| Token                                                                           | Escuro             | Claro              | Origem                                                                                |
+| ------------------------------------------------------------------------------- | ------------------ | ------------------ | ------------------------------------------------------------------------------------- |
+| canvas, chrome, surface, line, fg, fg-muted, primary, primary-hover, on-primary | conforme a prancha | conforme a prancha | paleta aprovada, sem alteração                                                        |
+| primary-pressed                                                                 | #06B6D4            | #164E63            | estado pressionado, um passo além do hover                                            |
+| primary-subtle                                                                  | ciano 12%          | #DDF6FA            | item de menu ativo, como na prancha                                                   |
+| link                                                                            | = primary          | = primary          | substitui os azuis avulsos de links                                                   |
+| focus                                                                           | #67E8F9            | #0E7490            | anel de foco com 3:1 ou mais em todo fundo                                            |
+| fg-subtle                                                                       | #8B9AB0            | #5B6779            | ajuda e placeholder com 4.5:1 ou mais                                                 |
+| line-strong                                                                     | #6B7C94            | #7A8BA0            | contorno de controles com 3:1 (WCAG 1.4.11)                                           |
+| success, info (claro)                                                           | —                  | #116B3A, #0B6680   | escurecidos: o badge do FeitozaUI pinta o texto sobre 9% da própria cor (4.4:1 antes) |
+| brand, on-brand                                                                 | #22D3EE / #0F172A  | iguais             | monograma RP, igual nos dois temas                                                    |
+
+Os contrastes medidos ficam em `src/lib/design-tokens.test.ts`: texto 4.5:1 em canvas, chrome, surface
+e surface-sunken; texto sobre ação em repouso, hover e pressionado; item ativo do menu; foco e
+contornos com 3:1. Nenhum valor da paleta aprovada mudou.
+
+### Decisões
+
+| Decisão                                                                                                                                                                                                                                         | Motivo                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A cor de destaque do FeitozaUI (coral) vira o ciano primário.** `accent.brand` aponta para `primary`.                                                                                                                                         | A identidade aprovada tem uma cor de marca só.                                                                                                              |
+| **Todo papel de fonte do FeitozaUI usa a Geist Sans**, inclusive rótulos e badges (papel `data`). A monoespaçada (Geist Mono) fica com o app, por `font-mono`, para IDs e dados técnicos.                                                       | O FeitozaUI pede Inter, Outfit e JetBrains Mono, que o app não carrega. Os papéis `code` e `data` têm a mesma família, então o CSS não consegue separá-los. |
+| **Geist via `next/font/google`**, auto-hospedada no build.                                                                                                                                                                                      | Sem requisição ao Google a partir do navegador, e o build valida o download.                                                                                |
+| **Um cabeçalho em toda largura**, com o botão de menu e a marca à esquerda e o sino à direita, como na prancha.                                                                                                                                 | O sino precisava ir para o canto superior direito, e o botão de recolher fica sempre no mesmo lugar.                                                        |
+| **Sino só para admin**, como link com `aria-label="Notificações"`, sem badge. Saiu da lista "Análises".                                                                                                                                         | Pedido da Fase 3. Não há contagem de não lidas para mostrar.                                                                                                |
+| **Um único botão de recolher**, que troca de nome ("Recolher menu"/"Expandir menu") e de ícone e mantém o foco.                                                                                                                                 | Antes havia dois botões, e o foco saltava de um para o outro.                                                                                               |
+| **A barra lateral anima largura e visibilidade (200 ms).** Recolhida, ela fica `inert` e invisível. A gaveta do celular entra e sai deslizando (200 ms), com `@starting-style`. Sob `prefers-reduced-motion`, as transições ficam instantâneas. | Entrada e saída fluidas sem tirar o menu da ordem de tabulação errada.                                                                                      |
+| **Estados de botão em `src/components/button-styles.ts`** (contorno, ícone, primário e link), todos com hover, `focus-ring`, `active:` e desabilitado. O `focus-ring` (`globals.css`) é um contorno de 2 px na cor `focus`.                     | Um só padrão para os poucos botões que o app estiliza. O resto usa o `Button` do FeitozaUI.                                                                 |
+| **Avaliar vagas navega no cliente, numa transição.** O botão vira "Avaliando…" com `aria-busy`, e só a região de resultados mostra o skeleton, com `role="status"`. O roteador do Next fica só com a última navegação.                          | Feedback imediato, sem recarregar o documento. Menu, cabeçalho e formulário continuam utilizáveis.                                                          |
+| **O `loading.tsx` de Avaliar** mostra o cabeçalho real e o mesmo skeleton.                                                                                                                                                                      | Quem chega de outra página vê o título na hora.                                                                                                             |
+
+### Desvios do FeitozaUI (com arquivo e motivo)
+
+- `src/app/globals.css`: regra `div:has(> input|select|textarea):not(:hover, :focus-within, …)`, que
+  pinta com `line-strong` o contorno em repouso dos campos. O FeitozaUI 0.3 desenha esse contorno com
+  `border.default`, o mesmo papel da borda de cartão (1.4:1). **Proposta para o pacote:** usar
+  `border.strong` no campo em repouso. Quando isso for aceito, a regra sai.
+- `src/components/app-shell.tsx`: cabeçalho, menu e gaveta continuam sendo HTML próprio com classes de
+  token. O catálogo do FeitozaUI não tem um componente de navegação.
+- `src/features/resume/pdf/resume-pdf.tsx`: as cores do PDF continuam em hex. O PDF não segue o tema
+  da tela.
+
+### Diferenças em relação à prancha
+
+- A prancha mostra um avatar no canto superior direito. O app não guarda foto, então o nome da conta,
+  o tema e "Sair" continuam no rodapé do menu.
+- A prancha mostra só quatro itens de menu. O app mantém todos os grupos e rotas atuais.
+- A busca da Caixa na prancha não existe no app. Os filtros atuais (perfil, status, prioridade e
+  empresa) foram mantidos.

@@ -19,9 +19,8 @@ partir deste arquivo: ele não depende do histórico da conversa.
    - Não adicione biblioteca sem aprovação.
 3. **Pré-condição.** Antes de começar, a prancha aprovada da Caixa, a fonte Geist e o monograma RP
    precisam estar no repositório. Se faltar algum, pare e pergunte. Não invente a referência.
-   - Em 2026-12-08, os SVGs (favicon e os logos dos temas claro e escuro) e a prancha de temas foram
-     enviados pela usuária na conversa, mas ainda não estão no repositório.
-   - A Geist não está instalada.
+   - Atendida na branch da Fase 3: os SVGs e a prancha estão em `docs/design/brand/`, o favicon em
+     `src/app/icon.svg`, e a Geist vem de `next/font/google` (`src/app/layout.tsx`).
 4. **Equipe:**
    - O frontend implementa.
    - A UX revisa a tela em execução.

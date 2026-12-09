@@ -43,20 +43,20 @@ const optionLabels: Record<string, string> = {
 
 export function ProfileManager({ profiles }: ProfileManagerProps) {
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-8">
+    <main className="min-h-screen bg-canvas px-4 py-8 text-fg sm:px-8">
       <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
         <Link
           href="/"
-          className="text-sm font-medium text-blue-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-cyan-300 dark:focus:ring-cyan-400"
+          className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
         >
           Voltar ao início
         </Link>
-        <header className="mt-6 border-b border-slate-200 pb-6 dark:border-slate-700">
-          <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 uppercase dark:text-cyan-300">
+        <header className="mt-6 border-b border-line pb-6">
+          <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
             RolePilot AI
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Perfis de candidatura</h1>
-          <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
+          <p className="mt-2 max-w-2xl text-fg-muted">
             Os perfis de candidatura definem quais vagas interessam a você. Nos campos de lista,
             separe os itens por vírgula.
           </p>
@@ -72,7 +72,7 @@ export function ProfileManager({ profiles }: ProfileManagerProps) {
             Perfis de candidatura salvos
           </h2>
           {profiles.length === 0 ? (
-            <p className="mt-3 rounded-lg border border-slate-200 bg-white p-5 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <p className="mt-3 rounded-lg border border-line bg-surface p-5 text-fg-muted">
               Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão
               geral.
             </p>
@@ -97,9 +97,9 @@ function ProfileCard({
   totalProfiles: number;
 }) {
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <article className="rounded-lg border border-line bg-surface p-5 shadow-sm">
       <details>
-        <summary className="cursor-pointer text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400">
+        <summary className="cursor-pointer text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-focus">
           {profile.name}
         </summary>
         <div className="mt-5">
@@ -140,7 +140,7 @@ function ProfileForm({
       ref={formRef}
       action={formAction}
       onChange={() => setPreviewStale(true)}
-      className="mt-4 grid gap-6 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+      className="mt-4 grid gap-6 rounded-lg border border-line bg-surface p-5"
       noValidate
     >
       {profile && <input type="hidden" name="id" value={profile.id} />}
@@ -214,11 +214,11 @@ function ProfileForm({
               type="checkbox"
               defaultChecked={values.seniorityBlocking}
               aria-describedby={seniorityHintId}
-              className="mt-0.5 size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+              className="mt-0.5 size-4 rounded border-line-strong text-link focus:ring-focus"
             />
             Descartar vagas de outra senioridade
           </label>
-          <p id={seniorityHintId} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p id={seniorityHintId} className="mt-1 text-xs text-fg-subtle">
             Vagas sem senioridade no título nunca são descartadas por esta opção.
           </p>
         </div>
@@ -246,7 +246,7 @@ function ProfileForm({
           error={errors?.excludedSkills?.[0]}
         />
       </FilterGroup>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-fg-muted">
         Grafias diferentes do mesmo termo contam como iguais: por exemplo, Front-end, Frontend e
         Front end; React e React.js; Next.js e NextJS.
       </p>
@@ -256,7 +256,7 @@ function ProfileForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60"
+            className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
           >
             {pending ? 'Salvando…' : submitLabel}
           </button>
@@ -272,7 +272,7 @@ function ProfileForm({
               }
             }}
             disabled={previewPending}
-            className="rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60 dark:border-slate-600 dark:text-slate-100 dark:focus:ring-cyan-400"
+            className="rounded-md border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
           >
             {previewPending ? 'Calculando…' : 'Ver impacto'}
           </button>
@@ -288,15 +288,11 @@ function ImpactPanel({ state, stale }: { state: ProfileImpactState; stale: boole
   // One live region, always mounted, so screen readers announce each new result.
   return (
     <div role="status" aria-live="polite" className="mt-3 text-sm">
-      {state.status === 'error' && (
-        <p className="text-red-700 dark:text-red-300">{state.message}</p>
-      )}
+      {state.status === 'error' && <p className="text-danger-fg">{state.message}</p>}
       {impact && (
-        <div
-          className={`rounded-md border border-slate-200 p-4 dark:border-slate-700 ${stale ? 'opacity-60' : ''}`}
-        >
+        <div className={`rounded-md border border-line p-4 ${stale ? 'opacity-60' : ''}`}>
           {stale && (
-            <p className="mb-2 font-medium text-amber-800 dark:text-amber-200">
+            <p className="mb-2 font-medium text-warning-fg">
               Desatualizado: você mudou os filtros depois do cálculo. Clique em “Ver impacto” de
               novo.
             </p>
@@ -351,9 +347,9 @@ function FilterGroup({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="rounded-md border border-slate-200 p-4 dark:border-slate-700">
+    <fieldset className="rounded-md border border-line p-4">
       <legend className="px-1 text-base font-semibold">{title}</legend>
-      <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
+      <p className="text-sm text-fg-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
@@ -375,7 +371,7 @@ function RadioGroup({
   return (
     <fieldset>
       <legend className="text-sm font-medium">{label}</legend>
-      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
       <div className="mt-2 flex flex-wrap gap-3">
         {options.map(([value, text]) => (
           <label key={value} className="flex items-center gap-2 text-sm">
@@ -384,7 +380,7 @@ function RadioGroup({
               type="radio"
               value={value}
               defaultChecked={selected === value}
-              className="size-4 border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+              className="size-4 border-line-strong text-link focus:ring-focus"
             />
             {text}
           </label>
@@ -409,7 +405,7 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
         )
           event.preventDefault();
       }}
-      className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700"
+      className="mt-4 border-t border-line pt-4"
     >
       <input type="hidden" name="id" value={id} />
       <ActionMessage state={state} />
@@ -417,14 +413,12 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
         type="submit"
         disabled={disabled || pending}
         title={disabled ? 'Pelo menos um perfil deve permanecer.' : undefined}
-        className="mt-2 rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 dark:border-red-800 dark:text-red-300 dark:focus:ring-red-800 dark:disabled:border-slate-700"
+        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg focus:outline-none focus:ring-2 focus:ring-danger-line disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle"
       >
         {pending ? 'Excluindo…' : 'Excluir perfil'}
       </button>
       {disabled && (
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Pelo menos um perfil deve permanecer.
-        </p>
+        <p className="mt-2 text-sm text-fg-subtle">Pelo menos um perfil deve permanecer.</p>
       )}
     </form>
   );
@@ -455,7 +449,7 @@ function TextField({
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-fg-subtle">
           {hint}
         </p>
       )}
@@ -470,10 +464,10 @@ function TextField({
           [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') ||
           undefined
         }
-        className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
+        className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
       />
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-red-700 dark:text-red-300">
+        <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">
           {error}
         </p>
       )}
@@ -505,13 +499,13 @@ function CheckGroup<T extends string>({
               type="checkbox"
               value={option}
               defaultChecked={selected.includes(option)}
-              className="size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+              className="size-4 rounded border-line-strong text-link focus:ring-focus"
             />
             {optionLabels[option as string] ?? option}
           </label>
         ))}
       </div>
-      {error && <p className="mt-1 text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger-fg">{error}</p>}
     </fieldset>
   );
 }
@@ -520,11 +514,7 @@ function ActionMessage({ state }: { state: ProfileActionState }) {
   return state.status === 'idle' ? null : (
     <p
       role="status"
-      className={
-        state.status === 'error'
-          ? 'text-sm text-red-700 dark:text-red-300'
-          : 'text-sm text-emerald-700 dark:text-emerald-300'
-      }
+      className={state.status === 'error' ? 'text-sm text-danger-fg' : 'text-sm text-success-fg'}
     >
       {state.message}
     </p>

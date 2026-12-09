@@ -89,7 +89,7 @@ function OpportunityActions({
         <p className="mt-2 text-sm">
           <Link
             href={`/applications?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+            className="font-medium text-link underline underline-offset-4"
           >
             Ver em Candidaturas
           </Link>
@@ -117,7 +117,7 @@ function OpportunityCard({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h3 className="break-words text-lg font-semibold">{opportunity.job.title}</h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-fg-muted">
               {opportunity.companyName} · {opportunity.job.location ?? 'Localização não informada'}
               {workModels.length
                 ? ` · ${workModels.map((model) => workModelLabels[model]).join(', ')}`
@@ -139,9 +139,7 @@ function OpportunityCard({
             {decisionLabels[opportunity.decision]}
           </Badge>
         </div>
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-          {relativeDate(opportunity.job.firstSeenAt)}
-        </p>
+        <p className="mt-3 text-sm text-fg-muted">{relativeDate(opportunity.job.firstSeenAt)}</p>
         {opportunity.matchedRequiredKeywords.length > 0 && (
           <p className="mt-3 text-sm">
             <strong>Obrigatórias:</strong> {opportunity.matchedRequiredKeywords.join(', ')}
@@ -152,10 +150,10 @@ function OpportunityCard({
             <strong>Desejáveis:</strong> {opportunity.matchedPreferredKeywords.join(', ')}
           </p>
         )}
-        {why && <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">{why}</p>}
+        {why && <p className="mt-3 text-sm text-fg-muted">{why}</p>}
         {warnings.length > 0 && (
           <section
-            className="mt-3 border-l-4 border-amber-500 pl-3"
+            className="mt-3 border-l-4 border-warning-line pl-3"
             aria-label="Atenção antes de decidir"
           >
             <h4 className="text-sm font-semibold">Atenção</h4>
@@ -170,7 +168,7 @@ function OpportunityCard({
         <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
           <Link
             href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+            className="text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
           >
             Ver oportunidade
           </Link>
@@ -178,7 +176,7 @@ function OpportunityCard({
             href={opportunity.job.originalUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+            className="text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
           >
             Abrir fonte <span className="sr-only">(abre em nova aba)</span>
           </a>
@@ -256,7 +254,7 @@ export function OpportunityInbox({
         ].map(([count, label]) => (
           <Surface key={String(label)} className="p-4">
             <strong className="text-2xl">{count}</strong>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
+            <p className="text-sm text-fg-muted">{label}</p>
           </Surface>
         ))}
       </div>
@@ -305,7 +303,7 @@ export function OpportunityInbox({
       <h2 id="inbox-heading" className="mt-8 text-xl font-semibold">
         Oportunidades para revisar
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         Ordenadas por prioridade e, dentro de cada grupo, por descoberta mais recente.
       </p>
       {visible.length ? (

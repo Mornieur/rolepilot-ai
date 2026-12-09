@@ -42,19 +42,19 @@ export function ManualJobList({
                 </Badge>
               </div>
               <h3 className="mt-2 font-semibold">{job.title}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-fg-muted">
                 {job.companyName ?? 'Empresa não informada'}
                 {job.location ? ` · ${job.location}` : ''}
               </p>
               <div className="mt-3 flex flex-wrap gap-4 text-sm">
                 <Link
-                  className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+                  className="font-medium text-link underline underline-offset-4"
                   href={`/opportunities/${job.id}?profileId=${encodeURIComponent(profile.id)}`}
                 >
                   Abrir oportunidade
                 </Link>
                 <a
-                  className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+                  className="font-medium text-link underline underline-offset-4"
                   href={job.originalUrl}
                   target="_blank"
                   rel="noopener noreferrer"

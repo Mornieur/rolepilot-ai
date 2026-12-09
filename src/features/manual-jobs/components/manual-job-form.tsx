@@ -97,7 +97,7 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
           {pending ? 'Salvando vaga…' : 'Salvar vaga'}
         </Button>
         {pending && (
-          <span role="status" className="text-sm text-slate-600 dark:text-slate-300">
+          <span role="status" className="text-sm text-fg-muted">
             Salvando…
           </span>
         )}

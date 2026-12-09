@@ -1,8 +1,8 @@
 export default function ProfilesLoading() {
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 px-4 py-12 text-slate-900 dark:text-slate-100">
+    <main className="min-h-screen bg-canvas px-4 py-12 text-fg">
       <div className="mx-auto max-w-4xl">
-        <p className="text-sm text-slate-600 dark:text-slate-300" role="status">
+        <p className="text-sm text-fg-muted" role="status">
           Carregando perfis de candidatura…
         </p>
       </div>

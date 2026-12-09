@@ -30,6 +30,8 @@ Para cada achado, registre severidade, rota, viewport, tema, passos, evidência,
 
 - **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
   para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+  A origem é `src/lib/design-tokens.ts` (contraste medido em `design-tokens.test.ts`); a marca e a
+  prancha aprovadas estão em `docs/design/brand/`.
 - **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
   claro e escuro, e você lista o que não foi verificado.
 - **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos

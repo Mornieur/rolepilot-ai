@@ -170,13 +170,10 @@ export function ResumeEditor({
   return (
     <div className="grid gap-6">
       <section aria-labelledby="resume-import-heading" className="grid gap-2">
-        <h2
-          id="resume-import-heading"
-          className="text-lg font-semibold text-slate-900 dark:text-slate-100"
-        >
+        <h2 id="resume-import-heading" className="text-lg font-semibold text-fg">
           Importar de um PDF (opcional)
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-fg-muted">
           O PDF é lido no seu navegador e não é enviado nem guardado. Precisa ter texto selecionável
           (até {RESUME_PDF_MAX_MEGABYTES} MB e {RESUME_PDF_MAX_PAGES} páginas); PDFs escaneados não
           são lidos. O texto importado substitui o que estiver no campo.
@@ -202,14 +199,14 @@ export function ResumeEditor({
           />
           <label
             htmlFor={fileInputId}
-            className="inline-flex cursor-pointer items-center rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 peer-focus-visible:ring-offset-2 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            className="inline-flex cursor-pointer items-center rounded-md border border-line-strong bg-surface-sunken px-3 py-1.5 text-sm font-medium text-fg hover:bg-secondary-hover peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2"
           >
             Selecionar PDF
           </label>
           <span
             id={`${fileInputId}-name`}
             role="status"
-            className="min-w-0 max-w-full break-all text-sm text-slate-700 dark:text-slate-300"
+            className="min-w-0 max-w-full break-all text-sm text-fg-muted"
           >
             {fileName ?? 'Nenhum arquivo selecionado'}
           </span>
@@ -238,7 +235,7 @@ export function ResumeEditor({
       </div>
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4" aria-labelledby={formHeadingId}>
-        <h2 id={formHeadingId} className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h2 id={formHeadingId} className="text-lg font-semibold text-fg">
           Currículo de {profileName}
         </h2>
         <input type="hidden" {...register('source')} />
@@ -276,7 +273,7 @@ export function ResumeEditor({
           >
             {exporting ? 'Gerando PDF…' : 'Baixar PDF'}
           </Button>
-          <span id={exportHintId} className="text-sm text-slate-600 dark:text-slate-300">
+          <span id={exportHintId} className="text-sm text-fg-muted">
             {!confirmedContent
               ? 'Salve o currículo para poder baixar o PDF.'
               : isDirty

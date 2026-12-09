@@ -105,7 +105,7 @@ export default async function OpportunityPage({
               href={job.originalUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-sm font-medium text-sky-700 underline dark:text-cyan-300"
+              className="text-sm font-medium text-link underline"
             >
               {closed ? 'Ver registro na fonte' : 'Abrir fonte'}
             </a>
@@ -159,7 +159,7 @@ export default async function OpportunityPage({
           <h2 id="fit-heading" className="text-2xl font-semibold">
             {closed ? 'Avaliação com os dados salvos' : 'Por que combina com seu perfil'}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-fg-muted">
             {closed
               ? 'Calculada com os dados salvos; a vaga não está mais aberta na fonte.'
               : 'Análise atual para os dados salvos desta vaga.'}
@@ -199,7 +199,7 @@ export default async function OpportunityPage({
           loadError={kitLoadError}
         />
         <Link
-          className="mt-8 inline-block text-sm text-sky-700 underline dark:text-cyan-300"
+          className="mt-8 inline-block text-sm text-link underline"
           href={`/inbox?profileId=${encodeURIComponent(profile.id)}`}
         >
           Voltar para a Caixa

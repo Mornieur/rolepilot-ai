@@ -1,7 +1,13 @@
 import Link from 'next/link';
-import { Alert, Button, EmptyState, Select, Surface } from '@/components/feitoza-ui';
+import { Alert, EmptyState, Surface } from '@/components/feitoza-ui';
+import { textLink } from '@/components/button-styles';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { SectionFailureNotice } from '@/components/section-failure';
+import {
+  EvaluateNavigation,
+  EvaluateProfileForm,
+  EvaluationResultsRegion,
+} from '@/features/job-evaluation/components/evaluate-navigation';
 import { EvaluationResults } from '@/features/job-evaluation/components/evaluation-results';
 import { loadEvaluation, type EvaluationView } from '@/features/job-evaluation/load-evaluation';
 import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles';
@@ -50,72 +56,54 @@ export default async function EvaluateJobsPage({
   return (
     <PageContainer>
       <PageContent>
-        <PageHeader
-          title="Avaliar vagas"
-          description="Priorize oportunidades compatíveis, registre sua decisão e use a análise manual do Gemini quando precisar."
-          actions={
-            <Link
-              href="/jobs"
-              className="text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
-            >
-              Voltar às vagas
-            </Link>
-          }
-        />
-        {profiles.profiles.length === 0 ? (
-          <EmptyState
-            className="mt-6"
-            title="Crie um perfil primeiro"
-            description="Um perfil é necessário antes de avaliar as vagas coletadas."
-            action={
-              <Link
-                href="/profiles"
-                className="text-sm font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
-              >
-                Gerenciar perfis
+        <EvaluateNavigation>
+          <PageHeader
+            title="Avaliar vagas"
+            description="Priorize oportunidades compatíveis, registre sua decisão e use a análise manual do Gemini quando precisar."
+            actions={
+              <Link href="/jobs" className={`text-sm ${textLink}`}>
+                Voltar às vagas
               </Link>
             }
           />
-        ) : (
-          <Surface className="mt-6 p-5">
-            <form className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="min-w-0 flex-1">
-                <Select
-                  id="profileId"
-                  name="profileId"
-                  label="Perfil"
-                  defaultValue={profileId}
-                  fullWidth
-                >
-                  <option value="">Escolha um perfil</option>
-                  {profiles.profiles.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button type="submit" className="w-full sm:w-auto">
-                Avaliar vagas
-              </Button>
-            </form>
-          </Surface>
-        )}
-        {!profileId && profiles.profiles.length > 0 && (
-          <EmptyState
-            className="mt-6"
-            title="Escolha um perfil para começar"
-            description="A avaliação usa apenas regras determinísticas; ela não chama o Gemini nem envia candidaturas."
-          />
-        )}
-        {error && (
-          <Alert className="mt-4" variant="danger" title="Avaliação indisponível" role="alert">
-            {error}
-          </Alert>
-        )}
-        {view && (
-          <EvaluationRegion view={view} profileId={profile?.id} companyNames={companyNames} />
-        )}
+          {profiles.profiles.length === 0 ? (
+            <EmptyState
+              className="mt-6"
+              title="Crie um perfil primeiro"
+              description="Um perfil é necessário antes de avaliar as vagas coletadas."
+              action={
+                <Link href="/profiles" className={`text-sm ${textLink}`}>
+                  Gerenciar perfis
+                </Link>
+              }
+            />
+          ) : (
+            <Surface className="mt-6 p-5">
+              <EvaluateProfileForm
+                profiles={profiles.profiles.map(({ id, name }) => ({ id, name }))}
+                selectedProfileId={profileId}
+              />
+            </Surface>
+          )}
+          {/* Only this region waits for a new choice; the header and the form above stay usable. */}
+          <EvaluationResultsRegion>
+            {!profileId && profiles.profiles.length > 0 && (
+              <EmptyState
+                className="mt-6"
+                title="Escolha um perfil para começar"
+                description="A avaliação usa apenas regras determinísticas; ela não chama o Gemini nem envia candidaturas."
+              />
+            )}
+            {error && (
+              <Alert className="mt-4" variant="danger" title="Avaliação indisponível" role="alert">
+                {error}
+              </Alert>
+            )}
+            {view && (
+              <EvaluationRegion view={view} profileId={profile?.id} companyNames={companyNames} />
+            )}
+          </EvaluationResultsRegion>
+        </EvaluateNavigation>
       </PageContent>
     </PageContainer>
   );

@@ -21,20 +21,20 @@ export function NotificationDiagnosticsDashboard({
       <h1 id="notification-diagnostics-heading" className="text-xl font-semibold">
         Diagnóstico de notificações
       </h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         Visão administrativa da outbox e do canal Telegram. Credenciais e identificadores não são
         exibidos.
       </p>
       <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div>
-          <dt className="text-sm text-slate-600 dark:text-slate-300">Telegram</dt>
+          <dt className="text-sm text-fg-muted">Telegram</dt>
           <dd className="font-semibold">
             {diagnostics.telegramConfigured ? 'Configurado' : 'Não configurado'}
           </dd>
         </div>
         {(['pending', 'delivered', 'failed', 'skipped'] as const).map((status) => (
           <div key={status}>
-            <dt className="text-sm text-slate-600 dark:text-slate-300">
+            <dt className="text-sm text-fg-muted">
               {status === 'pending'
                 ? 'Pendentes'
                 : status === 'delivered'
@@ -49,15 +49,15 @@ export function NotificationDiagnosticsDashboard({
       </dl>
       <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Último evento criado</dt>
+          <dt className="text-fg-muted">Último evento criado</dt>
           <dd>{dateTime(diagnostics.lastEventCreatedAt)}</dd>
         </div>
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Última tentativa</dt>
+          <dt className="text-fg-muted">Última tentativa</dt>
           <dd>{dateTime(diagnostics.lastDeliveryAttemptAt)}</dd>
         </div>
         <div>
-          <dt className="text-slate-600 dark:text-slate-300">Última entrega bem-sucedida</dt>
+          <dt className="text-fg-muted">Última entrega bem-sucedida</dt>
           <dd>{dateTime(diagnostics.lastSuccessfulDeliveryAt)}</dd>
         </div>
       </dl>
@@ -69,7 +69,7 @@ export function NotificationDiagnosticsDashboard({
         {diagnostics.events.length ? (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-slate-600 dark:text-slate-300">
+              <thead className="text-fg-muted">
                 <tr>
                   <th className="p-2">Vaga</th>
                   <th className="p-2">Perfil</th>
@@ -82,7 +82,7 @@ export function NotificationDiagnosticsDashboard({
               </thead>
               <tbody>
                 {diagnostics.events.map((event) => (
-                  <tr key={event.id} className="border-t border-slate-200 dark:border-slate-700">
+                  <tr key={event.id} className="border-t border-line">
                     <td className="p-2">{event.jobTitle ?? 'Vaga indisponível'}</td>
                     <td className="p-2">{event.profileName ?? 'Perfil indisponível'}</td>
                     <td className="p-2">{event.channel ?? 'Ainda não selecionado'}</td>
@@ -96,9 +96,7 @@ export function NotificationDiagnosticsDashboard({
             </table>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Nenhum evento registrado.
-          </p>
+          <p className="mt-2 text-sm text-fg-muted">Nenhum evento registrado.</p>
         )}
       </section>
     </Surface>

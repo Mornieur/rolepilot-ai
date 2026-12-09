@@ -43,7 +43,7 @@ export function AiAnalysisCard({
         Análise assistida por Gemini — revise antes de decidir candidatar-se.
       </p>
       {displayed?.stale && (
-        <p role="status" className="mt-3 text-sm text-amber-800 dark:text-amber-200">
+        <p role="status" className="mt-3 text-sm text-warning-fg">
           {olderContract
             ? 'Esta análise foi gerada pela versão anterior da análise e pode estar em inglês. Ela continua salva no histórico; para uma nova em português, use “Reanalisar em português”.'
             : 'Esta análise está desatualizada porque o perfil ou a vaga mudou após o salvamento.'}
@@ -60,7 +60,7 @@ export function AiAnalysisCard({
           <p className="mt-2">
             Pontuação determinística: {displayed.analysis.deterministicAssessment.score}/100
           </p>
-          <details className="mt-3 text-xs text-slate-600 dark:text-slate-300">
+          <details className="mt-3 text-xs text-fg-muted">
             <summary className="cursor-pointer font-medium">Detalhes da análise</summary>
             <p className="mt-1">
               Analisada em: {new Date(displayed.createdAt).toLocaleString('pt-BR')}
@@ -95,7 +95,7 @@ export function AiAnalysisCard({
         </Button>
       </form>
       {state.status === 'error' && (
-        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="mt-3 text-sm text-danger-fg">
           {state.message}
         </p>
       )}

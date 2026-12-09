@@ -29,20 +29,20 @@ const priorityLabels: Record<CompanyPriority, string> = { normal: 'Normal', high
 
 export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-8">
+    <main className="min-h-screen bg-canvas px-4 py-8 text-fg sm:px-8">
       <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
         <Link
           href="/"
-          className="text-sm font-medium text-blue-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-cyan-300 dark:focus:ring-cyan-400"
+          className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
         >
           Voltar ao início
         </Link>
-        <header className="mt-6 border-b border-slate-200 pb-6 dark:border-slate-700">
-          <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 uppercase dark:text-cyan-300">
+        <header className="mt-6 border-b border-line pb-6">
+          <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
             RolePilot AI
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Empresas monitoradas</h1>
-          <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
+          <p className="mt-2 max-w-2xl text-fg-muted">
             Configure painéis públicos do Greenhouse, da InHire ou do Lever. Empresas monitoradas do
             Greenhouse e da InHire entram na coleta agendada; Lever ainda não é coletado.
           </p>
@@ -58,7 +58,7 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
             Empresas configuradas
           </h2>
           {companies.length === 0 ? (
-            <p className="mt-3 rounded-lg border border-slate-200 bg-white p-5 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <p className="mt-3 rounded-lg border border-line bg-surface p-5 text-fg-muted">
               Nenhuma empresa está configurada. Adicione uma empresa para fazer prévias e salvar
               vagas manualmente.
             </p>
@@ -77,11 +77,11 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
 
 function CompanyCard({ company }: { company: TargetCompany }) {
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <article className="rounded-lg border border-line bg-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold">{company.name}</h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-fg-muted">
             {providerLabels[company.provider]} · {company.boardIdentifier}
           </p>
         </div>
@@ -95,30 +95,30 @@ function CompanyCard({ company }: { company: TargetCompany }) {
           href={company.careersUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 inline-block text-sm font-medium text-blue-700 underline underline-offset-4 dark:text-cyan-300"
+          className="mt-3 inline-block text-sm font-medium text-link underline underline-offset-4"
         >
           URL de carreiras
         </a>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-700">
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <MonitoringForm company={company} />
         {isCollectableProvider(company.provider) && company.enabled ? (
           <Link
             href={`/companies/${company.id}/jobs-preview`}
-            className="rounded-md border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:border-cyan-700 dark:text-cyan-200 dark:focus:ring-cyan-900"
+            className="rounded-md border border-primary-line px-3 py-2 text-sm font-semibold text-link focus:outline-none focus:ring-2 focus:ring-focus-halo"
           >
             Ver vagas
           </Link>
         ) : (
-          <span className="text-sm text-slate-500 dark:text-slate-400">
+          <span className="text-sm text-fg-subtle">
             {company.provider === 'lever'
               ? 'A prévia para Lever estará disponível em uma fase futura.'
               : 'Ative o monitoramento para solicitar uma prévia manual.'}
           </span>
         )}
       </div>
-      <details className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-700">
-        <summary className="cursor-pointer text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400">
+      <details className="mt-4 border-t border-line pt-4">
+        <summary className="cursor-pointer text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-focus">
           Editar configuração
         </summary>
         <CompanyForm
@@ -149,7 +149,7 @@ function CompanyForm({
   return (
     <form
       action={formAction}
-      className="mt-4 grid gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-2"
+      className="mt-4 grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2"
       noValidate
     >
       {company && <input type="hidden" name="id" value={company.id} />}
@@ -173,7 +173,7 @@ function CompanyForm({
             if (value === 'greenhouse' || value === 'inhire' || value === 'lever')
               setProvider(value);
           }}
-          className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
+          className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
         >
           {providers.map((option) => (
             <option key={option} value={option}>
@@ -182,9 +182,7 @@ function CompanyForm({
           ))}
         </select>
         {state.fieldErrors?.provider?.[0] && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-300">
-            {state.fieldErrors.provider[0]}
-          </p>
+          <p className="mt-1 text-sm text-danger-fg">{state.fieldErrors.provider[0]}</p>
         )}
       </div>
       <TextField
@@ -210,7 +208,7 @@ function CompanyForm({
           id={`company-priority-${formId}`}
           name="priority"
           defaultValue={values.priority}
-          className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
+          className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
         >
           {priorities.map((option) => (
             <option key={option} value={option}>
@@ -224,7 +222,7 @@ function CompanyForm({
           name="enabled"
           type="checkbox"
           defaultChecked={values.enabled}
-          className="size-4 rounded border-slate-300 text-blue-700 focus:ring-blue-300 dark:border-slate-600 dark:focus:ring-cyan-400"
+          className="size-4 rounded border-line-strong text-link focus:ring-focus"
         />
         Monitorar esta empresa
       </label>
@@ -233,7 +231,7 @@ function CompanyForm({
         <button
           type="submit"
           disabled={pending}
-          className="mt-3 rounded-md bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-wait disabled:opacity-60"
+          className="mt-3 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
         >
           {pending ? 'Salvando…' : submitLabel}
         </button>
@@ -256,7 +254,7 @@ function MonitoringForm({ company }: { company: TargetCompany }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:opacity-60 dark:border-slate-600 dark:focus:ring-cyan-900"
+        className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-focus-halo disabled:opacity-60"
       >
         {pending ? 'Atualizando…' : nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
       </button>
@@ -277,14 +275,14 @@ function DeleteCompany({ id }: { id: string }) {
         )
           event.preventDefault();
       }}
-      className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700"
+      className="mt-4 border-t border-line pt-4"
     >
       <input type="hidden" name="id" value={id} />
       <ActionMessage state={state} />
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200 disabled:opacity-60 dark:border-red-800 dark:text-red-300 dark:focus:ring-red-800"
+        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg focus:outline-none focus:ring-2 focus:ring-danger-line disabled:opacity-60"
       >
         {pending ? 'Excluindo…' : 'Excluir empresa'}
       </button>
@@ -294,7 +292,7 @@ function DeleteCompany({ id }: { id: string }) {
 function StatusBadge({ enabled }: { enabled: boolean }) {
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${enabled ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100'}`}
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${enabled ? 'bg-success-subtle text-success-fg ' : 'bg-secondary-hover text-fg-muted '}`}
     >
       {enabled ? 'Monitoramento ativo' : 'Pausada'}
     </span>
@@ -303,7 +301,7 @@ function StatusBadge({ enabled }: { enabled: boolean }) {
 function PriorityBadge({ priority }: { priority: CompanyPriority }) {
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priority === 'high' ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-100'}`}
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priority === 'high' ? 'bg-warning-subtle text-warning-fg ' : 'bg-surface-sunken text-fg-muted '}`}
     >
       Prioridade {priorityLabels[priority]}
     </span>
@@ -333,7 +331,7 @@ function TextField({
       <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
       <input
         id={id}
         name={name}
@@ -341,10 +339,10 @@ function TextField({
         defaultValue={value}
         required={required}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-300 dark:focus:ring-cyan-900"
+        className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
       />
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-red-700 dark:text-red-300">
+        <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">
           {error}
         </p>
       )}
@@ -355,11 +353,7 @@ function ActionMessage({ state }: { state: CompanyActionState }) {
   return state.status === 'idle' ? null : (
     <p
       role="status"
-      className={
-        state.status === 'error'
-          ? 'text-sm text-red-700 dark:text-red-300'
-          : 'text-sm text-emerald-700 dark:text-emerald-300'
-      }
+      className={state.status === 'error' ? 'text-sm text-danger-fg' : 'text-sm text-success-fg'}
     >
       {state.message}
     </p>

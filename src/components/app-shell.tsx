@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { iconButton, outlineButton } from '@/components/button-styles';
 import { persistSidebarCollapsed } from '@/lib/sidebar';
 import { applyTheme, parseTheme, themeCookie, type Theme } from '@/lib/theme';
 
@@ -43,7 +44,6 @@ const groups: NavGroup[] = [
     items: [
       { href: '/insights', label: 'Visão geral', icon: 'chart' },
       { href: '/insights/matching', label: 'Diagnóstico', icon: 'gauge', adminOnly: true },
-      { href: '/insights/notifications', label: 'Notificações', icon: 'bell', adminOnly: true },
     ],
   },
   {
@@ -52,6 +52,9 @@ const groups: NavGroup[] = [
     items: [{ href: '/settings', label: 'Configurações', icon: 'settings' }],
   },
 ];
+
+/** Admin only, as the bell in the header's top-right corner. */
+const notificationsHref = '/insights/notifications';
 
 const allHrefs = groups.flatMap((group) => group.items.map((item) => item.href));
 
@@ -86,7 +89,10 @@ const icons = {
     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'M6 6l12 12M18 6 6 18',
-  sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
+  sidebarCollapse:
+    'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M16 9l-3 3 3 3',
+  sidebarExpand:
+    'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M13 9l3 3-3 3',
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
 } as const;
@@ -109,8 +115,7 @@ function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof icons; class
   );
 }
 
-const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-cyan-300 dark:focus-visible:ring-offset-slate-950';
+const focusRing = 'focus-ring';
 
 const systemTheme = (): Theme =>
   window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -152,7 +157,7 @@ function ThemeButton({
       aria-pressed={theme === 'dark'}
       aria-label={compact ? 'Tema escuro' : undefined}
       title={compact ? 'Tema escuro' : undefined}
-      className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 aria-pressed:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:aria-pressed:border-cyan-400/60 dark:aria-pressed:bg-slate-800 ${focusRing}`}
+      className={`${outlineButton} aria-pressed:border-primary-line aria-pressed:bg-primary-subtle`}
     >
       <Icon name="moon" className="h-4 w-4" />
       {!compact && <span>Tema escuro</span>}
@@ -160,19 +165,48 @@ function ThemeButton({
   );
 }
 
+/** The approved RP monogram (src/app/icon.svg), in the brand tokens: the same in both themes. */
+function Monogram({ className = 'h-8 w-8' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 64 64"
+      className={`shrink-0 ${className}`}
+    >
+      <rect width="64" height="64" rx="15" className="fill-brand" />
+      <path
+        className="fill-on-brand"
+        fillRule="evenodd"
+        d="M13 15h16c8 0 13 5 13 12 0 6-4 10-9 11l11 13H33L23 38h-2l-1 9h-9zm9 8-1 8h7c3 0 5-2 5-4 0-3-2-4-5-4zM42 21h2c8 0 13 5 13 12s-5 12-13 12h-4l-6-7h10c3 0 5-2 5-5s-2-5-5-5h-1c0-3 0-5-1-7z"
+      />
+    </svg>
+  );
+}
+
 function Brand() {
   return (
     <Link
       href="/"
-      className={`inline-flex items-center gap-2 rounded-md font-semibold tracking-tight text-slate-900 dark:text-slate-100 ${focusRing}`}
+      className={`inline-flex items-center gap-2.5 rounded-md text-[17px] font-semibold tracking-tight text-fg ${focusRing}`}
     >
-      <span
-        aria-hidden="true"
-        className="grid h-8 w-8 place-items-center rounded-lg bg-sky-700 text-sm font-bold text-white dark:bg-cyan-400 dark:text-slate-950"
-      >
-        RP
-      </span>
+      <Monogram />
       RolePilot AI
+    </Link>
+  );
+}
+
+function NotificationsLink() {
+  const current = usePathname() === notificationsHref;
+  return (
+    <Link
+      href={notificationsHref}
+      aria-label="Notificações"
+      title="Notificações"
+      aria-current={current ? 'page' : undefined}
+      className={`${iconButton} aria-[current=page]:bg-primary-subtle aria-[current=page]:text-fg`}
+    >
+      <Icon name="bell" />
     </Link>
   );
 }
@@ -199,7 +233,7 @@ function NavLinks({
             {group.title && (
               <p
                 id={headingId}
-                className="mb-1 px-3 text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400"
+                className="mb-1 px-3 text-xs font-semibold tracking-wider text-fg-subtle uppercase"
               >
                 {group.title}
               </p>
@@ -213,15 +247,15 @@ function NavLinks({
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? 'page' : undefined}
-                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium lg:py-1.5 transition-colors ${focusRing} ${
+                      className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${focusRing} ${
                         active
-                          ? 'bg-sky-50 text-sky-800 shadow-[inset_3px_0_0_0] shadow-sky-600 dark:bg-cyan-400/10 dark:text-cyan-200 dark:shadow-cyan-300'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
+                          ? 'bg-primary-subtle text-fg'
+                          : 'text-fg-muted hover:bg-surface-sunken hover:text-fg active:bg-secondary-hover'
                       }`}
                     >
                       <Icon
                         name={item.icon}
-                        className={`h-5 w-5 ${active ? '' : 'text-slate-500 group-hover:text-current dark:text-slate-400'}`}
+                        className={`h-5 w-5 ${active ? 'text-primary' : 'text-fg-subtle group-hover:text-current'}`}
                       />
                       {item.label}
                     </Link>
@@ -247,13 +281,11 @@ function AccountFooter({
 }) {
   const name = currentUser.displayName ?? currentUser.email ?? 'Sua conta';
   return (
-    <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-      <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={name}>
+    <div className="border-t border-line p-4">
+      <p className="truncate text-sm font-medium text-fg" title={name}>
         {name}
       </p>
-      {currentUser.role === 'admin' && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">Administração</p>
-      )}
+      {currentUser.role === 'admin' && <p className="text-xs text-fg-subtle">Administração</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <ThemeButton {...theme} />
         {logout}
@@ -261,6 +293,9 @@ function AccountFooter({
     </div>
   );
 }
+
+/** Matches the drawer's exit transition in globals.css (.drawer). */
+const drawerExitMs = 200;
 
 export function AppShell({
   children,
@@ -278,18 +313,13 @@ export function AppShell({
 }) {
   const theme = useTheme(initialTheme);
   const [collapsed, setCollapsed] = useState(initialSidebarCollapsed);
-  const collapseButton = useRef<HTMLButtonElement>(null);
-  const expandButton = useRef<HTMLButtonElement>(null);
-  // Move focus to the control that replaces the one just pressed, never on first render.
-  const focusAfterToggle = useRef(false);
-  useEffect(() => {
-    if (!focusAfterToggle.current) return;
-    focusAfterToggle.current = false;
-    (collapsed ? expandButton : collapseButton).current?.focus();
-  }, [collapsed]);
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  // `menuOpen` is the state the Menu button announces; the drawer's content stays mounted a little
+  // longer after closing, so its exit transition shows the menu instead of an empty panel.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
+  const unmountTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pathname = usePathname();
 
   // After choosing a page in the drawer, focus goes to the content instead of the Menu button.
@@ -311,6 +341,8 @@ export function AppShell({
     return () => wide.removeEventListener?.('change', onChange);
   }, []);
 
+  useEffect(() => () => clearTimeout(unmountTimer.current), []);
+
   // Signed-out pages (login, password reset) show no navigation: only the theme switch.
   if (!currentUser)
     return (
@@ -323,88 +355,90 @@ export function AppShell({
     );
 
   function openMenu() {
+    clearTimeout(unmountTimer.current);
+    setMenuMounted(true);
     setMenuOpen(true);
     const element = dialog.current;
     if (element?.showModal) element.showModal();
     else element?.setAttribute('open', '');
   }
   const closeMenu = () => dialog.current?.close?.();
-  function toggleSidebar(next: boolean) {
-    persistSidebarCollapsed(next);
-    focusAfterToggle.current = true;
-    setCollapsed(next);
+  function toggleSidebar() {
+    // The same button stays under the pointer and keeps the focus; only its name and icon change.
+    persistSidebarCollapsed(!collapsed);
+    setCollapsed(!collapsed);
   }
 
   return (
-    <div className={`min-h-screen lg:flex ${collapsed ? 'lg:flex-col' : ''}`}>
+    <div className="flex min-h-screen flex-col">
       <a
         href="#conteudo"
-        className="sr-only z-50 rounded-md bg-white px-4 py-2 text-sm font-medium text-slate-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:ring-2 focus:ring-sky-500 dark:bg-slate-900 dark:text-slate-100"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-2 text-sm font-medium text-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-ring"
       >
         Pular para o conteúdo
       </a>
 
-      {/* Wide screens: a fixed sidebar that can be collapsed; the content then takes the width. */}
-      <aside
-        id="barra-lateral"
-        aria-label="Menu lateral"
-        className={`hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col dark:border-slate-800 dark:bg-slate-950 ${collapsed ? '' : 'lg:flex'}`}
-      >
-        <div className="flex h-16 items-center justify-between gap-2 pr-3 pl-5">
-          <Brand />
-          <button
-            ref={collapseButton}
-            type="button"
-            onClick={() => toggleSidebar(true)}
-            aria-label="Recolher menu"
-            aria-controls="barra-lateral"
-            aria-expanded="true"
-            title="Recolher menu"
-            className={`rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white ${focusRing}`}
-          >
-            <Icon name="sidebar" />
-          </button>
-        </div>
-        <NavLinks currentUser={currentUser} />
-        <AccountFooter currentUser={currentUser} logout={logout} theme={theme} />
-      </aside>
-
-      {/* Small screens: a top bar and a drawer. Wide screens with the sidebar collapsed keep the
-          same bar, with the button that expands the sidebar again. */}
-      <div
-        className={`sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 ${collapsed ? 'lg:w-full lg:justify-start lg:px-5' : 'lg:hidden'}`}
-      >
-        {collapsed && (
-          <button
-            ref={expandButton}
-            type="button"
-            onClick={() => toggleSidebar(false)}
-            aria-controls="barra-lateral"
-            aria-expanded="false"
-            className={`hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 lg:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`}
-          >
-            <Icon name="sidebar" />
-            Expandir menu
-          </button>
-        )}
-        <Brand />
+      {/* One header at every width, as in the approved board: the menu control and the brand on
+          the left, the admin bell on the right. */}
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-chrome px-3 sm:px-4">
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          aria-controls="barra-lateral"
+          aria-expanded={!collapsed}
+          className={`${iconButton} max-lg:hidden`}
+        >
+          <Icon name={collapsed ? 'sidebarExpand' : 'sidebarCollapse'} />
+        </button>
         <button
           ref={menuButton}
           type="button"
           onClick={openMenu}
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
-          className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 lg:hidden dark:border-slate-700 dark:text-slate-200 ${focusRing}`}
+          className={`${outlineButton} lg:hidden`}
         >
           <Icon name="menu" />
           Menu
         </button>
+        <Brand />
+        <div className="ml-auto flex items-center gap-1">
+          {currentUser.role === 'admin' && <NotificationsLink />}
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Wide screens: a sidebar that slides closed (width and visibility, 200 ms; instant with
+            reduced motion). Collapsed, it is invisible and inert, so it leaves the tab order. */}
+        <aside
+          id="barra-lateral"
+          aria-label="Menu lateral"
+          inert={collapsed}
+          data-collapsed={collapsed}
+          className={`sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-hidden border-line bg-chrome transition-[width,visibility] duration-200 ease-out lg:block ${
+            collapsed ? 'invisible w-0 border-r-0' : 'visible w-64 border-r'
+          }`}
+        >
+          <div className="flex h-full w-64 flex-col">
+            <NavLinks currentUser={currentUser} />
+            <AccountFooter currentUser={currentUser} logout={logout} theme={theme} />
+          </div>
+        </aside>
+
+        <div id="conteudo" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+          {children}
+        </div>
       </div>
+
+      {/* Small screens: a drawer that slides in and out (globals.css, .drawer). */}
       <dialog
         ref={dialog}
         aria-label="Menu"
         onClose={() => {
           setMenuOpen(false);
+          unmountTimer.current = setTimeout(() => setMenuMounted(false), drawerExitMs);
           if (navigated.current) document.getElementById('conteudo')?.focus();
           else menuButton.current?.focus();
           navigated.current = false;
@@ -413,17 +447,17 @@ export function AppShell({
         onClick={(event) => {
           if (event.target === event.currentTarget) closeMenu();
         }}
-        className="m-0 h-full max-h-none w-[min(20rem,85vw)] lg:hidden max-w-none border-r border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+        className="drawer m-0 h-full max-h-none w-[min(20rem,85vw)] max-w-none border-r border-line bg-chrome p-0 text-fg lg:hidden"
       >
-        {menuOpen && (
+        {menuMounted && (
           <div className="flex h-full flex-col">
-            <div className="flex h-14 items-center justify-between px-4">
+            <div className="flex h-16 items-center justify-between border-b border-line px-3">
               <Brand />
               <button
                 type="button"
                 onClick={closeMenu}
                 aria-label="Fechar menu"
-                className={`rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${focusRing}`}
+                className={iconButton}
               >
                 <Icon name="close" />
               </button>
@@ -440,10 +474,6 @@ export function AppShell({
           </div>
         )}
       </dialog>
-
-      <div id="conteudo" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        {children}
-      </div>
     </div>
   );
 }

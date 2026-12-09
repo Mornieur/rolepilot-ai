@@ -91,7 +91,7 @@ describe('EvaluationResults', () => {
   it('makes warnings more prominent while keeping normal passes in an accessible disclosure', () => {
     render(<EvaluationResults results={[result('eligible-job', true)]} />);
     const warning = screen.getByLabelText('Atenção necessária');
-    expect(warning).toHaveClass('border-amber-500');
+    expect(warning).toHaveClass('border-warning-line');
     expect(warning).toHaveTextContent('Uma skill obrigatória não foi encontrada');
     expect(screen.getByText('Ver detalhes da avaliação determinística')).toBeInTheDocument();
     expect(screen.getByText('Cargo-alvo compatível.')).not.toBeVisible();

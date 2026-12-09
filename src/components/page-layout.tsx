@@ -21,19 +21,15 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="border-b border-slate-200 pb-8 dark:border-slate-700">
+    <header className="border-b border-line pb-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           {eyebrow && (
-            <p className="text-sm font-semibold tracking-[0.18em] text-sky-700 uppercase dark:text-cyan-300">
-              {eyebrow}
-            </p>
+            <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">{eyebrow}</p>
           )}
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           {description && (
-            <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
-              {description}
-            </p>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-fg-muted">{description}</p>
           )}
         </div>
         {actions}
@@ -55,9 +51,7 @@ export function SectionHeader({
     <div className="flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 className="text-lg font-semibold">{title}</h2>
-        {description && (
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{description}</p>
-        )}
+        {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -67,7 +61,7 @@ export function SectionHeader({
 export function MetricCard({
   label,
   value,
-  tone = 'text-slate-900 dark:text-slate-100',
+  tone = 'text-fg',
 }: {
   label: string;
   value: number;
@@ -75,7 +69,7 @@ export function MetricCard({
 }) {
   return (
     <Card className="p-5">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
+      <p className="text-sm text-fg-muted">{label}</p>
       <p className={`mt-2 text-3xl font-semibold ${tone}`}>{value}</p>
     </Card>
   );

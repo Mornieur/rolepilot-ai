@@ -56,7 +56,7 @@ export default async function MatchingDiagnosticsPage({
           actions={
             <Link
               href="/insights"
-              className="text-sm font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+              className="text-sm font-medium text-link underline underline-offset-4"
             >
               Voltar à visão geral
             </Link>
@@ -76,12 +76,12 @@ export default async function MatchingDiagnosticsPage({
             </Select>
             <button
               type="submit"
-              className="ml-2 text-sm font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+              className="ml-2 text-sm font-medium text-link underline underline-offset-4"
             >
               Atualizar
             </button>
           </form>
-          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-3 text-sm text-fg-muted">
             Base: vagas ativas visíveis a este perfil, inclusive as vagas manuais; encerradas
             contadas à parte. Sem Gemini e sem gravações.
           </p>

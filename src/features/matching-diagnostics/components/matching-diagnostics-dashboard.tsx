@@ -35,8 +35,7 @@ function CountList({
   items: { label: string; count: number; percentage?: number }[];
   empty?: string;
 }) {
-  if (!items.length)
-    return <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{empty}</p>;
+  if (!items.length) return <p className="mt-3 text-sm text-fg-muted">{empty}</p>;
   return (
     <ul className="mt-3 space-y-2 text-sm">
       {items.map((item) => (
@@ -61,11 +60,11 @@ function JobRow({
   rejected?: boolean;
 }) {
   return (
-    <article className="border-t border-slate-200 py-4 first:border-t-0 dark:border-slate-700">
+    <article className="border-t border-line py-4 first:border-t-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">{job.job.title}</h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-fg-muted">
             {job.companyName} · {job.job.location ?? 'Localização não informada'}
           </p>
         </div>
@@ -81,7 +80,7 @@ function JobRow({
           ? `Bloqueios: ${job.hardReasonCodes.map((code) => ({ title: 'Cargo incompatível', required: 'Skills obrigatórias insuficientes', excluded: 'Skill excluída', 'work-model': 'Modelo incompatível' })[code] ?? code).join(' · ')}`
           : `Obrigatórias: ${job.matchedRequiredKeywords.join(', ') || 'nenhuma'} · Preferenciais: ${job.matchedPreferredKeywords.join(', ') || 'nenhuma'}`}
       </p>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         Senioridade:{' '}
         {job.seniorityMatch.detectedSeniorities
           .map((level) => detectedLabel[level] ?? level)
@@ -95,20 +94,20 @@ function JobRow({
           : ''}
       </p>
       {job.exactlyOneHardRule && rejected && (
-        <p className="mt-2 text-sm font-medium text-amber-800 dark:text-amber-200">
+        <p className="mt-2 text-sm font-medium text-warning-fg">
           Bloqueada por exatamente uma regra dura.
         </p>
       )}
       <p className="mt-2 text-sm">
         <Link
-          className="text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+          className="text-link underline underline-offset-4"
           href={`/jobs/evaluate?profileId=${profileId}`}
         >
           Abrir avaliação
         </Link>
         {' · '}
         <a
-          className="text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+          className="text-link underline underline-offset-4"
           href={job.job.originalUrl}
           target="_blank"
           rel="noreferrer"
@@ -137,16 +136,14 @@ function JobGroup({
       <h2 id={title} className="text-xl font-semibold">
         {title}
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{description}</p>
+      <p className="mt-1 text-sm text-fg-muted">{description}</p>
       <Card className="mt-4 p-4">
         {jobs.length ? (
           jobs.map((job) => (
             <JobRow key={job.job.id} job={job} profileId={profileId} rejected={rejected} />
           ))
         ) : (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Sem candidatos na amostra atual.
-          </p>
+          <p className="text-sm text-fg-muted">Sem candidatos na amostra atual.</p>
         )}
       </Card>
     </section>
@@ -176,7 +173,7 @@ export function MatchingDiagnosticsDashboard({
             ['Descartadas entre as ativas', metrics.rejected],
           ].map(([label, value]) => (
             <Card key={String(label)} className="p-4">
-              <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
+              <p className="text-sm text-fg-muted">{label}</p>
               <p className="mt-1 text-2xl font-semibold">{value}</p>
             </Card>
           ))}
@@ -210,12 +207,12 @@ export function MatchingDiagnosticsDashboard({
             </Card>
             <Card className="p-4">
               <h2 className="text-lg font-semibold">Motivo principal de descarte</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-fg-muted">
                 Cada vaga descartada conta uma vez; a soma é o total de descartadas.
               </p>
               <CountList items={diagnostics.primaryRejectionReasons} />
               <h3 className="mt-4 text-sm font-semibold">Todos os bloqueios</h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-fg-muted">
                 Uma vaga pode contribuir para mais de um bloqueio.
               </p>
               <CountList items={diagnostics.rejectionReasons} />
@@ -265,7 +262,7 @@ export function MatchingDiagnosticsDashboard({
             <h2 id="decisoes" className="text-xl font-semibold">
               Decisões vs matching
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-fg-muted">
               Amostra descritiva, sem aprendizado automático.
               {diagnostics.decisions.saved +
                 diagnostics.decisions.applied +

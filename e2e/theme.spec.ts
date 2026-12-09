@@ -18,14 +18,15 @@ const test = base.extend<{ owner: Account }>({
   },
 });
 
-const DARK_BG = 'rgb(7, 9, 15)';
-const LIGHT_BG = 'rgb(247, 248, 250)';
+// The approved canvas (src/lib/design-tokens.ts): #0B1018 dark, #F4F7FA light.
+const DARK_BG = 'rgb(11, 16, 24)';
+const LIGHT_BG = 'rgb(244, 247, 250)';
 const bodyBackground = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const surfaceToken = (page: Page) =>
   page.evaluate(() =>
     getComputedStyle(document.documentElement)
-      .getPropertyValue('--fz-surface-default')
+      .getPropertyValue('--rp-surface')
       .trim()
       .toLowerCase(),
   );
@@ -52,7 +53,7 @@ async function firstPaint(
 test('paints the right theme before any script runs', async ({ browser, baseURL }) => {
   expect(await firstPaint(browser, { colorScheme: 'dark' }, baseURL!)).toEqual({
     background: DARK_BG,
-    surface: '#0d1220',
+    surface: '#151e2e',
   });
   const light = await firstPaint(browser, { colorScheme: 'light' }, baseURL!);
   expect(light.background).toBe(LIGHT_BG);

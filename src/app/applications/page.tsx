@@ -20,7 +20,7 @@ import { loadCandidateProfiles } from '@/features/profiles/server/load-profiles'
 export const dynamic = 'force-dynamic';
 
 const linkClass =
-  'text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300';
+  'text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus';
 
 export default async function ApplicationsPage({
   searchParams,

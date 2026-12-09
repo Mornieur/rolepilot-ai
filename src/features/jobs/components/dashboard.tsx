@@ -26,7 +26,7 @@ export type DashboardProps = {
 };
 
 const linkClass =
-  'text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300';
+  'text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus';
 
 const collectionStatusLabels: Record<string, string> = {
   success: 'sucesso',
@@ -40,7 +40,7 @@ function Metric({
   value,
   description,
   href,
-  tone = 'text-slate-900 dark:text-slate-100',
+  tone = 'text-fg',
 }: {
   label: string;
   value: number;
@@ -50,18 +50,13 @@ function Metric({
 }) {
   const body = (
     <Card className="h-full p-5">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
+      <p className="text-sm text-fg-muted">{label}</p>
       <p className={`mt-2 text-3xl font-semibold ${tone}`}>{value}</p>
-      {description && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{description}</p>
-      )}
+      {description && <p className="mt-1 text-xs text-fg-subtle">{description}</p>}
     </Card>
   );
   return href ? (
-    <Link
-      href={href}
-      className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
-    >
+    <Link href={href} className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-focus">
       {body}
     </Link>
   ) : (
@@ -122,8 +117,8 @@ export function Dashboard({
           }
         />
         <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            <span className="font-medium text-slate-800 dark:text-slate-100">Objetivo:</span>{' '}
+          <p className="text-sm text-fg-muted">
+            <span className="font-medium text-fg">Objetivo:</span>{' '}
             {selectedProfile.desiredRoles.join(' · ')}
           </p>
           <div className="w-full sm:w-72">
@@ -159,7 +154,7 @@ export function Dashboard({
               what="o resumo das vagas deste perfil"
             />
           ) : (
-            <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+            <p role="status" className="text-sm text-fg-muted">
               Carregando o resumo deste perfil…
             </p>
           )}
@@ -187,7 +182,7 @@ function CompaniesRegion({
       />
       <div className="mt-4 space-y-4">
         {companies.ok ? (
-          <p className="text-sm text-slate-700 dark:text-slate-200">
+          <p className="text-sm text-fg-muted">
             {companies.data.total}{' '}
             {companies.data.total === 1 ? 'empresa configurada' : 'empresas configuradas'} ·{' '}
             {companies.data.enabled} com coleta ativada
@@ -229,11 +224,11 @@ function ProfileSummary({
             label="Encerradas"
             value={summary.closedJobs}
             description="fora das contagens"
-            tone="text-slate-600 dark:text-slate-300"
+            tone="text-fg-muted"
           />
         </div>
         {waiting > 0 && (
-          <p className="mt-3 text-sm text-amber-800 dark:text-amber-200">
+          <p className="mt-3 text-sm text-warning-fg">
             {waiting} {waiting === 1 ? 'ativa não apareceu' : 'ativas não apareceram'} na última
             coleta completa e {waiting === 1 ? 'está' : 'estão'} em verificação
           </p>
@@ -254,7 +249,7 @@ function ProfileSummary({
             label="Novas nas últimas 24 h"
             value={summary.inbox.new}
             href={inboxHref}
-            tone="text-sky-800 dark:text-cyan-300"
+            tone="text-link"
           />
           <Metric
             label="Salvas entre as compatíveis"
@@ -265,7 +260,7 @@ function ProfileSummary({
             label="Excelentes (nota 80+)"
             value={summary.inbox.excellent}
             href={inboxHref}
-            tone="text-emerald-800 dark:text-emerald-300"
+            tone="text-success-fg"
           />
         </div>
       </section>
@@ -283,22 +278,14 @@ function ProfileSummary({
           <Metric
             label="Salvas (todas as ativas)"
             value={summary.decisions.saved}
-            tone="text-sky-800 dark:text-cyan-300"
+            tone="text-link"
           />
-          <Metric
-            label="Candidatadas"
-            value={summary.decisions.applied}
-            tone="text-emerald-800 dark:text-emerald-300"
-          />
-          <Metric
-            label="Ignoradas"
-            value={summary.decisions.ignored}
-            tone="text-slate-600 dark:text-slate-300"
-          />
+          <Metric label="Candidatadas" value={summary.decisions.applied} tone="text-success-fg" />
+          <Metric label="Ignoradas" value={summary.decisions.ignored} tone="text-fg-muted" />
           <Metric
             label="Não tenho interesse"
             value={summary.decisions.rejected}
-            tone="text-red-800 dark:text-red-300"
+            tone="text-danger-fg"
           />
         </div>
       </section>
@@ -311,11 +298,11 @@ function EmptyDashboard() {
     <PageContainer>
       <div className="mx-auto max-w-xl">
         <Surface className="p-6">
-          <p className="text-sm font-semibold tracking-[0.18em] text-sky-700 uppercase dark:text-cyan-300">
+          <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
             RolePilot AI
           </p>
           <h1 className="mt-3 text-2xl font-semibold">Crie seu primeiro perfil de candidatura</h1>
-          <p className="mt-3 text-slate-600 dark:text-slate-300">
+          <p className="mt-3 text-fg-muted">
             O painel mostrará as oportunidades assim que existir ao menos um perfil salvo.
           </p>
           <Link href="/profiles" className={`mt-5 inline-block ${linkClass}`}>

@@ -41,21 +41,21 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
         <Surface className="p-5 sm:p-6">
           <Link
             href="/companies"
-            className="text-sm font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400"
+            className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
           >
             Voltar às empresas
           </Link>
-          <header className="mt-6 border-b border-slate-200 pb-6 dark:border-slate-700">
-            <p className="text-sm font-semibold tracking-[0.18em] text-blue-700 dark:text-cyan-300 uppercase">
+          <header className="mt-6 border-b border-line pb-6">
+            <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
               RolePilot AI
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">
               Prévia de vagas {sourceLabel}
             </h1>
-            <p className="mt-2 text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-fg-muted">
               {company.name} · {company.boardIdentifier}
             </p>
-            <p className="mt-4 rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950 dark:border-cyan-900 dark:bg-slate-900 dark:text-cyan-100">
+            <p className="mt-4 rounded-md border border-primary-line bg-primary-subtle p-3 text-sm text-fg">
               Apenas prévia — estas vagas ainda não foram salvas no RolePilot.
             </p>
           </header>
@@ -63,7 +63,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
             <h2 id="preview-request" className="text-xl font-semibold">
               Coleta manual
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-sm text-fg-muted">
               Solicite vagas publicadas atualmente pela API pública oficial do {sourceLabel}.
             </p>
             <form action={formAction} className="mt-4">
@@ -73,7 +73,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
               </Button>
             </form>
             {unavailableReason && (
-              <p className="mt-3 text-sm text-amber-800 dark:text-amber-200">{unavailableReason}</p>
+              <p className="mt-3 text-sm text-warning-fg">{unavailableReason}</p>
             )}
             <PreviewStatus state={state} loading={pending} sourceLabel={sourceLabel} />
           </section>
@@ -87,7 +87,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
               />
               <form action={collectionAction} className="mt-6">
                 <input type="hidden" name="companyId" value={company.id} />
-                <p className="mb-2 text-sm text-slate-600 dark:text-slate-300">
+                <p className="mb-2 text-sm text-fg-muted">
                   Salvar consulta o {sourceLabel} novamente no servidor; os dados da prévia não são
                   enviados pelo navegador.
                 </p>
@@ -96,12 +96,12 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
                 </Button>
               </form>
               {collection.status === 'error' && (
-                <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
+                <p role="alert" className="mt-3 text-sm text-danger-fg">
                   {collection.message}
                 </p>
               )}
               {collection.status === 'success' && collection.result && (
-                <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
+                <p role="status" className="mt-3 text-sm text-success-fg">
                   Salvas: {collection.result.created} criadas, {collection.result.updated}{' '}
                   atualizadas, {collection.result.unchanged} sem alteração,{' '}
                   {collection.result.skipped} ignoradas, {collection.result.malformed} inválidas.
@@ -126,30 +126,30 @@ function PreviewStatus({
 }) {
   if (loading)
     return (
-      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      <p role="status" className="mt-3 text-sm text-fg-muted">
         Solicitando vagas publicadas no {sourceLabel}…
       </p>
     );
   if (state.status === 'idle')
     return (
-      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-400">
+      <p role="status" className="mt-3 text-sm text-fg-muted">
         Nenhuma prévia foi solicitada ainda.
       </p>
     );
   if (state.status === 'success')
     return (
-      <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
+      <p role="status" className="mt-3 text-sm text-success-fg">
         Prévia recebida com sucesso.
       </p>
     );
   if (state.status === 'empty')
     return (
-      <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      <p role="status" className="mt-3 text-sm text-fg-muted">
         {state.message}
       </p>
     );
   return (
-    <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
+    <p role="alert" className="mt-3 text-sm text-danger-fg">
       {state.message}
     </p>
   );
@@ -172,15 +172,13 @@ function JobList({
         <h2 id="preview-results" className="text-xl font-semibold">
           Vagas publicadas
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-fg-muted">
           {total} retornadas
           {skippedJobs > 0 ? ` · ${skippedJobs} entradas inválidas excluídas` : ''}
         </p>
       </div>
       {requestedAt && (
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Solicitada em {formatDateTime(requestedAt)}
-        </p>
+        <p className="mt-2 text-sm text-fg-muted">Solicitada em {formatDateTime(requestedAt)}</p>
       )}
       <div className="mt-4 space-y-4">
         {jobs.map((job) => (
@@ -189,7 +187,7 @@ function JobList({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold">{job.title}</h3>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-sm text-fg-muted">
                     {[job.location, job.language].filter(Boolean).join(' · ') ||
                       'Localização não informada'}
                   </p>
@@ -198,20 +196,20 @@ function JobList({
                   href={job.originalUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:focus:ring-cyan-400"
+                  className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   Abrir vaga original
                 </a>
               </div>
               {job.descriptionText && (
-                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700 dark:text-slate-300">
+                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-fg-muted">
                   {shortenPreview(job.descriptionText)}
                 </p>
               )}
               <Metadata label="Departamentos" values={job.departments} />
               <Metadata label="Escritórios" values={job.offices} />
               {job.sourceUpdatedAt && (
-                <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
+                <p className="mt-3 text-xs text-fg-muted">
                   Atualizada na fonte: {formatDateTime(job.sourceUpdatedAt)}
                 </p>
               )}
@@ -224,9 +222,8 @@ function JobList({
 }
 function Metadata({ label, values }: { label: string; values: string[] }) {
   return values.length ? (
-    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-      <span className="font-medium text-slate-800 dark:text-slate-200">{label}:</span>{' '}
-      {values.join(', ')}
+    <p className="mt-3 text-sm text-fg-muted">
+      <span className="font-medium text-fg">{label}:</span> {values.join(', ')}
     </p>
   ) : null;
 }

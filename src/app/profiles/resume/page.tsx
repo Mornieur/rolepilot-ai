@@ -62,7 +62,7 @@ export default async function ResumePage({
         )}
         {profile && !loadError && (
           <Surface className="mt-6 p-5">
-            <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mb-4 text-sm text-fg-muted">
               {resume
                 ? `Última versão salva em ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(resume.updatedAt))}.`
                 : `Nenhum currículo salvo para ${profile.name}.`}

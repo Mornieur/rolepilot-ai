@@ -25,13 +25,13 @@ export default async function CompaniesPage() {
   ]);
   if (result.error !== null)
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <div className="mx-auto max-w-xl rounded-lg border border-red-200 bg-white p-6 dark:border-red-900 dark:bg-slate-900">
+      <main className="min-h-screen bg-canvas px-4 py-12 text-fg">
+        <div className="mx-auto max-w-xl rounded-lg border border-danger-line bg-surface p-6">
           <h1 className="text-2xl font-semibold">Empresas monitoradas indisponíveis</h1>
-          <p className="mt-3 text-slate-600 dark:text-slate-300">{result.error}</p>
+          <p className="mt-3 text-fg-muted">{result.error}</p>
           <Link
             href="/"
-            className="mt-5 inline-block font-medium text-blue-700 dark:text-cyan-300 underline underline-offset-4"
+            className="mt-5 inline-block font-medium text-link underline underline-offset-4"
           >
             Voltar ao início
           </Link>

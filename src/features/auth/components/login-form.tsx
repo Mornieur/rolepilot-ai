@@ -27,17 +27,14 @@ export function LoginForm() {
         fullWidth
       />
       {state.status === 'error' && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="text-sm text-danger-fg">
           {state.message}
         </p>
       )}
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? 'Entrando…' : 'Entrar'}
       </Button>
-      <Link
-        href="/forgot-password"
-        className="block text-center text-sm text-sky-700 underline dark:text-cyan-300"
-      >
+      <Link href="/forgot-password" className="block text-center text-sm text-link underline">
         Esqueci minha senha
       </Link>
     </form>

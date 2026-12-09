@@ -15,7 +15,7 @@ export function TelegramTestControl() {
       <h2 id="telegram-test-heading" className="text-lg font-semibold">
         Teste de integração
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         Envia somente a mensagem de teste configurada; não cria vaga, matching, decisão ou evento de
         outbox.
       </p>

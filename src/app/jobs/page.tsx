@@ -33,13 +33,13 @@ export default async function JobsPage() {
             <div className="flex flex-wrap gap-4">
               <Link
                 href="/jobs/evaluate"
-                className="text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+                className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 Avaliar vagas
               </Link>
               <Link
                 href="/"
-                className="text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+                className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 Voltar ao início
               </Link>
@@ -54,7 +54,7 @@ export default async function JobsPage() {
             action={
               <Link
                 href="/jobs/evaluate"
-                className="text-sm font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+                className="text-sm font-medium text-link underline underline-offset-4"
               >
                 Avaliar vagas
               </Link>
@@ -66,7 +66,7 @@ export default async function JobsPage() {
               <article key={job.id}>
                 <Card className="p-5">
                   <h2 className="break-words text-lg font-semibold">{job.title}</h2>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-sm text-fg-muted">
                     {job.provider} · {job.location ?? 'Localização não informada'}
                   </p>
                   {job.departments.length > 0 && (
@@ -79,7 +79,7 @@ export default async function JobsPage() {
                       Escritórios: {job.offices.join(', ')}
                     </p>
                   )}
-                  <p className="mt-3 break-words text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-3 break-words text-xs text-fg-subtle">
                     Fonte atualizada:{' '}
                     {job.sourceUpdatedAt ? formatDateTime(job.sourceUpdatedAt) : 'Não informado'} ·
                     Visto pela primeira vez: {formatDateTime(job.firstSeenAt)} · Visto por último:{' '}
@@ -89,7 +89,7 @@ export default async function JobsPage() {
                     href={job.originalUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3 inline-block text-sm font-medium text-sky-700 underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:text-cyan-300"
+                    className="mt-3 inline-block text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
                   >
                     Abrir fonte original <span className="sr-only">(abre em nova aba)</span>
                   </a>

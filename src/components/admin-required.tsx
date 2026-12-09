@@ -17,7 +17,7 @@ export function AdminRequired({ title }: { title: string }) {
           </Alert>
           <Link
             href="/"
-            className="mt-5 inline-block font-medium text-sky-700 dark:text-cyan-300 underline underline-offset-4"
+            className="mt-5 inline-block font-medium text-link underline underline-offset-4"
           >
             Voltar ao início
           </Link>

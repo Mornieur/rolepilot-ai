@@ -17,7 +17,7 @@ function List({ title, items }: { title: string; items: RankedInsight[] }) {
           ))}
         </ol>
       ) : (
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Sem dados nesta amostra.</p>
+        <p className="mt-3 text-sm text-fg-muted">Sem dados nesta amostra.</p>
       )}
     </Card>
   );
@@ -37,7 +37,7 @@ export function InsightsDashboard({
         : null;
   return (
     <div className="mt-8">
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-fg-muted">
         {scope === 'relevant'
           ? `Com base em ${insight.sampleSize} vagas compatíveis com este perfil.`
           : `Com base em ${insight.sampleSize} vagas coletadas.`}{' '}
@@ -46,7 +46,7 @@ export function InsightsDashboard({
       {warning && (
         <p
           role="status"
-          className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+          className="mt-3 rounded border border-warning-line bg-warning-subtle p-3 text-sm text-warning-fg"
         >
           {warning}
         </p>
@@ -80,7 +80,7 @@ export function InsightsDashboard({
         <List title="Termos do perfil em vagas ignoradas" items={insight.profileTerms.ignored} />
       </div>
       {insight.profileTerms.rare.length > 0 && (
-        <p className="mt-5 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-5 text-sm text-fg-muted">
           Termos configurados não encontrados nesta amostra: {insight.profileTerms.rare.join(', ')}.
         </p>
       )}
@@ -90,7 +90,7 @@ export function InsightsDashboard({
 function InsightMetricCard({ label, value }: { label: string; value: number | string }) {
   return (
     <Card className="p-4">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
+      <p className="text-sm text-fg-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold">{value}</p>
     </Card>
   );

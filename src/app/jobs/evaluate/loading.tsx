@@ -1,7 +1,17 @@
+import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
+import { EvaluationSkeleton } from '@/features/job-evaluation/components/evaluation-skeleton';
+
+/** Arriving from another page: the header shows at once and only the results wait. */
 export default function LoadingEvaluateJobs() {
   return (
-    <main className="min-h-screen bg-slate-50 p-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <p role="status">Avaliando vagas salvas com as regras do perfil…</p>
-    </main>
+    <PageContainer>
+      <PageContent>
+        <PageHeader
+          title="Avaliar vagas"
+          description="Priorize oportunidades compatíveis, registre sua decisão e use a análise manual do Gemini quando precisar."
+        />
+        <EvaluationSkeleton />
+      </PageContent>
+    </PageContainer>
   );
 }

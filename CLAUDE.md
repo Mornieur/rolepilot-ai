@@ -30,6 +30,9 @@ A sessão principal coordena a entrega. Passe a cada agente o objetivo, a base o
 
 - **Tokens com origem única:** cores, tipografia e espaçamento vêm de uma única fonte de tokens
   semânticos, consumida pelo FeitozaUI e pelas classes Tailwind. Nada de hex avulso nas telas.
+  A origem é `src/lib/design-tokens.ts`. Use as classes semânticas (`bg-surface`, `text-fg-muted`,
+  `ring-focus`…); a paleta pronta do Tailwind está desligada. Os estados de botão do app ficam em
+  `src/components/button-styles.ts`, e a marca aprovada, em `docs/design/brand/`.
   Registre todo desvio, com arquivo e motivo, em `docs/design/DESIGN_SYSTEM_DECISIONS.md`.
 - **Critério de pronto:** passam `format:check`, lint, typecheck e testes (Vitest, Playwright e
   pgTAP quando houver banco). O axe roda nas telas tocadas, e há capturas nos temas claro e escuro.

@@ -134,13 +134,10 @@ export function PasswordResetForm() {
   if (recovery === 'invalid')
     return (
       <>
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="text-sm text-danger-fg">
           {message}
         </p>
-        <Link
-          className="mt-4 inline-block text-sm text-sky-700 underline dark:text-cyan-300"
-          href="/forgot-password"
-        >
+        <Link className="mt-4 inline-block text-sm text-link underline" href="/forgot-password">
           Solicitar novo link
         </Link>
       </>
@@ -148,13 +145,10 @@ export function PasswordResetForm() {
   if (recovery === 'complete')
     return (
       <>
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
+        <p role="status" className="text-sm text-success-fg">
           {message}
         </p>
-        <Link
-          className="mt-4 inline-block text-sm text-sky-700 underline dark:text-cyan-300"
-          href="/login"
-        >
+        <Link className="mt-4 inline-block text-sm text-link underline" href="/login">
           Ir para login
         </Link>
       </>
@@ -184,7 +178,7 @@ export function PasswordResetForm() {
         onChange={(event) => setConfirmation(event.target.value)}
       />
       {message && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="text-sm text-danger-fg">
           {message}
         </p>
       )}

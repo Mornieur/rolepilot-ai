@@ -26,7 +26,7 @@ export function CollectionControl({
       <h2 id="collection-control-heading" className="text-lg font-semibold">
         Coleta de vagas
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         A coleta consulta empresas Greenhouse habilitadas; não analisa vagas com IA nem envia
         notificações.
       </p>
@@ -66,7 +66,7 @@ export function CollectionControl({
         </Alert>
       )}
       {state.ok === false && (
-        <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">
+        <p className="mt-2 text-sm text-danger-fg" role="alert">
           {state.message}
         </p>
       )}
@@ -82,7 +82,7 @@ export function CollectionControl({
           · {lastRun.created_count} novas · {lastRun.companies_failed} falhas.
         </p>
       ) : (
-        <p className="mt-4 text-sm text-slate-600 dark:text-slate-300" role="status">
+        <p className="mt-4 text-sm text-fg-muted" role="status">
           Nenhuma coleta foi executada ainda.
         </p>
       )}

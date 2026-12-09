@@ -66,7 +66,7 @@ export function JobStatusControls({
           </Button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-2 text-sm text-fg-muted">
         Candidatada inicia o acompanhamento. “Não tenho interesse” é triagem sua, não recusa da
         empresa.
       </p>
@@ -74,7 +74,7 @@ export function JobStatusControls({
         <p className="mt-2 text-sm">
           <Link
             href={`/applications?profileId=${encodeURIComponent(profileId)}`}
-            className="font-medium text-sky-700 underline underline-offset-4 dark:text-cyan-300"
+            className="font-medium text-link underline underline-offset-4"
           >
             Ver em Candidaturas
           </Link>
@@ -91,7 +91,7 @@ export function JobStatusControls({
         </p>
       )}
       {state.status === 'error' && (
-        <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="mt-1 text-sm text-danger-fg">
           {state.message}
         </p>
       )}

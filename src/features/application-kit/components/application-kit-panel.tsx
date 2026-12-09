@@ -93,9 +93,9 @@ export function ApplicationKitPanel({
       <div role="status" aria-live="polite" className="sr-only">
         {live}
       </div>
-      <Surface className="mt-4 grid gap-4 p-5 text-slate-900 dark:text-slate-100">
+      <Surface className="mt-4 grid gap-4 p-5 text-fg">
         {loadError ? null : jobClosed ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-fg-muted">
             Esta vaga foi encerrada na fonte, então nenhum kit novo é gerado.
             {kits.length > 0 ? ' Os kits anteriores continuam abaixo.' : ''}
           </p>
@@ -127,7 +127,7 @@ export function ApplicationKitPanel({
             <input type="hidden" name="profileId" value={profileId} />
             <input type="hidden" name="jobId" value={jobId} />
             <input ref={requestId} type="hidden" name="requestId" defaultValue="" />
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-fg-muted">
               Para montar o kit, enviamos ao Gemini o currículo-base deste perfil (salvo em{' '}
               {dateTime(resumeUpdatedAt)}), a descrição desta vaga e as perguntas que você colar,
               exceto as pessoais. Seu nome e contato ficam de fora. O kit só reaproveita trechos do
@@ -177,16 +177,13 @@ export function ApplicationKitPanel({
         )}
 
         {previous.length > 0 && (
-          <details className="rounded-md border border-slate-200 dark:border-slate-700 p-3">
+          <details className="rounded-md border border-line p-3">
             <summary className="cursor-pointer text-sm font-medium">
               Versões anteriores ({previous.length})
             </summary>
             <div className="mt-3 grid gap-4">
               {previous.map((item) => (
-                <details
-                  key={item.kit.id}
-                  className="rounded-md border border-slate-200 dark:border-slate-700 p-3"
-                >
+                <details key={item.kit.id} className="rounded-md border border-line p-3">
                   <summary className="cursor-pointer text-sm">
                     Gerado em {dateTime(item.kit.createdAt)}
                     {item.stale ? ' · currículo alterado depois' : ''}
@@ -205,7 +202,7 @@ export function ApplicationKitPanel({
         )}
 
         {!jobClosed && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-fg-muted">
             O RolePilot não envia candidaturas. Copie o que quiser e candidate-se pelo{' '}
             <a href={jobUrl} target="_blank" rel="noreferrer" className="font-medium underline">
               site da vaga <span className="sr-only">(abre em nova aba)</span>
@@ -255,7 +252,7 @@ function CopyButton({
         {status === 'copied' ? 'Copiado' : 'Copiar'}
       </Button>
       {status === 'failed' && (
-        <span className="text-sm text-amber-800 dark:text-amber-200">
+        <span className="text-sm text-warning-fg">
           Não foi possível copiar. Selecione o texto e copie manualmente.
         </span>
       )}
@@ -310,7 +307,7 @@ function KitView({
   }
 
   const prose =
-    'rounded-md bg-slate-100 dark:bg-slate-900 p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-slate-900 dark:text-slate-100';
+    'rounded-md bg-surface-sunken p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-fg';
 
   return (
     <article className="grid gap-5" aria-labelledby={headingId}>
@@ -318,11 +315,7 @@ function KitView({
         <h3 id={headingId} ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
           {title}
         </h3>
-        {headingRef && (
-          <span className="text-sm text-slate-600 dark:text-slate-300">
-            em {dateTime(kit.createdAt)}
-          </span>
-        )}
+        {headingRef && <span className="text-sm text-fg-muted">em {dateTime(kit.createdAt)}</span>}
         {item.stale && <Badge variant="warning">Currículo alterado depois desta versão</Badge>}
       </div>
 
@@ -345,18 +338,16 @@ function KitView({
             {exporting ? 'Gerando PDF…' : 'Baixar PDF'}
           </Button>
         </div>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-fg-muted">
           Mesmos trechos do seu currículo, reorganizados para esta vaga.
         </p>
         {exportError && (
-          <p className="text-sm text-amber-800 dark:text-amber-200">
-            Não foi possível gerar o PDF. Tente novamente.
-          </p>
+          <p className="text-sm text-warning-fg">Não foi possível gerar o PDF. Tente novamente.</p>
         )}
         <pre
           tabIndex={0}
           aria-label={`Currículo adaptado${versionSuffix}`}
-          className="max-h-96 overflow-auto rounded-md bg-slate-100 dark:bg-slate-900 p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-slate-900 dark:text-slate-100"
+          className="max-h-96 overflow-auto rounded-md bg-surface-sunken p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-fg"
         >
           {content.tailoredResume}
         </pre>
@@ -369,7 +360,7 @@ function KitView({
             {content.requirementMatches.map((match, index) => (
               <li key={`${index}-${match.quote}`}>
                 <q>{match.quote}</q>
-                <ul className="mt-1 list-disc pl-5 text-slate-600 dark:text-slate-300">
+                <ul className="mt-1 list-disc pl-5 text-fg-muted">
                   {match.evidence.map((text, evidenceIndex) => (
                     <li key={`${evidenceIndex}-${text}`}>{text}</li>
                   ))}
@@ -390,7 +381,7 @@ function KitView({
             announce={announce}
           />
         </div>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-fg-muted">
           Rascunho curto feito só com trechos do seu currículo. Ajuste o tom antes de enviar.
         </p>
         <pre className={prose}>{content.coverLetter}</pre>
@@ -417,7 +408,7 @@ function KitView({
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="warning">Precisa da sua resposta</Badge>
-                  <span className="text-slate-600 dark:text-slate-300">
+                  <span className="text-fg-muted">
                     {answer.reason === 'personal'
                       ? 'É uma informação pessoal (como salário, disponibilidade ou autorização de trabalho). Responda você.'
                       : 'Não encontramos isso no seu currículo. Responda você.'}

@@ -66,8 +66,8 @@ export function PasswordResetRequestForm() {
           aria-live="polite"
           className={
             state === 'error'
-              ? 'text-sm text-red-700 dark:text-red-300'
-              : 'rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 shadow-sm dark:bg-emerald-950 dark:text-emerald-200'
+              ? 'text-sm text-danger-fg'
+              : 'rounded-md bg-success-subtle p-3 text-sm text-success-fg shadow-sm'
           }
         >
           {message}

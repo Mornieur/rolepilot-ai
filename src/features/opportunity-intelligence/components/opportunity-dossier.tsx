@@ -60,11 +60,9 @@ function StudyTopics({ topics }: { topics: PreparationTopic[] }) {
         return (
           <li key={`${topic.topic}-${topic.why}`}>
             <p className="font-medium">{topic.topic}</p>
-            {!duplicate && <p className="mt-1 text-slate-700 dark:text-slate-200">{topic.why}</p>}
+            {!duplicate && <p className="mt-1 text-fg-muted">{topic.why}</p>}
             {topic.evidence.length > 0 && (
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                Com apoio das fontes pesquisadas
-              </p>
+              <p className="mt-1 text-xs text-fg-muted">Com apoio das fontes pesquisadas</p>
             )}
           </li>
         );
@@ -99,9 +97,7 @@ function CompanyFacts({ company }: { company: OpportunityDossier['company'] }) {
     <dl className="mt-3 grid gap-3 sm:grid-cols-2">
       {facts.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            {label}
-          </dt>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</dt>
           <dd className="mt-1 text-sm">{presentationLabel(value)}</dd>
         </div>
       ))}
@@ -157,7 +153,7 @@ export function OpportunityDossierView({
       <h2 id="dossier-heading" className="text-2xl font-semibold">
         Inteligência da oportunidade
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-fg-muted">
         {isCurrent ? 'Pesquisa atualizada em ' : 'Pesquisa histórica, realizada em '}
         {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(
           new Date(value.researchTimestamp),
@@ -177,9 +173,7 @@ export function OpportunityDossierView({
               ))}
             </div>
           )}
-          <p className="mt-4 text-sm text-slate-700 dark:text-slate-200">
-            {value.company.overview}
-          </p>
+          <p className="mt-4 text-sm text-fg-muted">{value.company.overview}</p>
         </Card>
         <Card className="p-5">
           <h3 className="font-semibold">Remuneração estimada</h3>
@@ -190,9 +184,7 @@ export function OpportunityDossierView({
                 {hasAnnualPeriod(value.compensation.currencyUnit) ? ' / ano' : ''}
               </p>
               {!hasAnnualPeriod(value.compensation.currencyUnit) && (
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  Período não confirmado.
-                </p>
+                <p className="mt-1 text-sm text-fg-muted">Período não confirmado.</p>
               )}
               <p className="mt-2 text-sm">
                 Confiança da estimativa: {confidenceLabels[value.compensation.confidence]}
@@ -237,9 +229,7 @@ export function OpportunityDossierView({
             items={value.hiringProcess.anecdotalReportedStages}
           />
           {value.hiringProcess.anecdotalReportedStages.length > 0 && (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-              Experiências individuais podem variar.
-            </p>
+            <p className="mt-2 text-xs text-fg-muted">Experiências individuais podem variar.</p>
           )}
           <ListSection
             title="Expectativas prováveis"
@@ -265,7 +255,7 @@ export function OpportunityDossierView({
         value.candidateFit.unknowns.length) && (
         <Card className="mt-4 p-5">
           <h3 className="font-semibold">Seu encaixe</h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-fg-muted">
             Análise contextual baseada na pesquisa da oportunidade.
           </p>
           <div className="grid gap-1 md:grid-cols-2">
@@ -284,7 +274,7 @@ export function OpportunityDossierView({
             {impacts.map((impact) => (
               <li key={impact.explanation}>
                 <p className="font-medium">{impact.dimensions.join(', ')}</p>
-                <p className="mt-1 text-slate-700 dark:text-slate-200">{impact.explanation}</p>
+                <p className="mt-1 text-fg-muted">{impact.explanation}</p>
               </li>
             ))}
           </ul>
@@ -324,26 +314,19 @@ export function OpportunityDossierView({
       <Card className="mt-4 p-5">
         <h3 className="font-semibold">Fontes</h3>
         {hasIndirectSources && (
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-fg-muted">
             Algumas evidências são indiretas ou comunitárias.
           </p>
         )}
         <ul className="mt-3 space-y-3 text-sm">
           {dossier.sources.map((source) => (
             <li key={source.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <a
-                className="text-sky-700 underline dark:text-cyan-300"
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a className="text-link underline" href={source.url} target="_blank" rel="noreferrer">
                 {source.title}
               </a>
-              <span className="text-slate-600 dark:text-slate-300">{source.domain}</span>
+              <span className="text-fg-muted">{source.domain}</span>
               <Badge variant="neutral">{sourceBadge(source)}</Badge>
-              <span className="text-slate-600 dark:text-slate-300">
-                {evidenceLabels[source.evidenceClassification]}
-              </span>
+              <span className="text-fg-muted">{evidenceLabels[source.evidenceClassification]}</span>
             </li>
           ))}
         </ul>

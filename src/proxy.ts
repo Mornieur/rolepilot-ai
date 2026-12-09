@@ -19,6 +19,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/collection/scheduled|api/notifications/deliver|api/telegram/webhook|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api/collection/scheduled|api/notifications/deliver|api/telegram/webhook|_next/static|_next/image|icon.svg).*)',
   ],
 };

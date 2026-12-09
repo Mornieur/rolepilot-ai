@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
@@ -116,9 +116,10 @@ describe('AppShell', () => {
     expect(activeHref('/opportunities/abc')).toBeNull();
   });
 
-  it('shows the admin-only links only to an admin', () => {
+  it('shows the admin-only links only to an admin, with the bell in the header', () => {
     const view = render(<AppShell currentUser={user} />);
     expect(screen.queryByRole('link', { name: 'Diagnóstico' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Notificações' })).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Análises' })).toBeInTheDocument();
     view.unmount();
     render(<AppShell currentUser={admin} />);
@@ -126,10 +127,19 @@ describe('AppShell', () => {
       'href',
       '/insights/matching',
     );
+    // The bell is a link in the header (banner), not an item of the sidebar navigation.
+    const bell = within(screen.getByRole('banner')).getByRole('link', { name: 'Notificações' });
+    expect(bell).toHaveAttribute('href', '/insights/notifications');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Navegação principal' })).queryByRole('link', {
+        name: 'Notificações',
+      }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Administração')).toBeInTheDocument();
   });
 
   it('opens the small-screen menu as a dialog and closes it again', () => {
+    vi.useFakeTimers();
     render(<AppShell currentUser={user} />);
     const button = screen.getByRole('button', { name: 'Menu' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -141,34 +151,42 @@ describe('AppShell', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar menu' }));
     fireEvent(dialog, new Event('close'));
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    // The content stays during the exit transition, then leaves the DOM.
+    expect(within(dialog).getByRole('link', { name: 'Candidaturas' })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(250));
+    expect(within(dialog).queryByRole('link', { name: 'Candidaturas' })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 
-  it('collapses and expands the desktop sidebar, moving focus and saving the choice', async () => {
+  it('collapses and expands the desktop sidebar with one button that keeps the focus', () => {
     render(<AppShell currentUser={user} />);
     const sidebar = document.getElementById('barra-lateral');
-    expect(sidebar).toHaveClass('lg:flex');
+    expect(sidebar).not.toHaveAttribute('inert');
     expect(screen.queryByRole('button', { name: 'Expandir menu' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Recolher menu' }));
-    expect(sidebar).not.toHaveClass('lg:flex');
+    const toggle = screen.getByRole('button', { name: 'Recolher menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    toggle.focus();
+    fireEvent.click(toggle);
+    // Collapsed, the sidebar leaves the tab order and the accessibility tree.
+    expect(sidebar).toHaveAttribute('inert');
     expect(document.cookie).toContain('rolepilot-sidebar=collapsed');
-    const expand = screen.getByRole('button', { name: 'Expandir menu' });
-    expect(expand).toHaveAttribute('aria-expanded', 'false');
-    await waitFor(() => expect(expand).toHaveFocus());
+    expect(toggle).toHaveAccessibleName('Expandir menu');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
     // The phone drawer keeps working while the desktop sidebar is collapsed.
     expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
 
-    fireEvent.click(expand);
-    expect(sidebar).toHaveClass('lg:flex');
+    fireEvent.click(toggle);
+    expect(sidebar).not.toHaveAttribute('inert');
     expect(document.cookie).toContain('rolepilot-sidebar=expanded');
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Recolher menu' })).toHaveFocus(),
-    );
+    expect(toggle).toHaveAccessibleName('Recolher menu');
+    expect(toggle).toHaveFocus();
   });
 
   it('starts collapsed when the server read that choice from the cookie, without moving focus', () => {
     render(<AppShell currentUser={user} initialSidebarCollapsed />);
-    expect(document.getElementById('barra-lateral')).not.toHaveClass('lg:flex');
+    expect(document.getElementById('barra-lateral')).toHaveAttribute('inert');
     expect(screen.getByRole('button', { name: 'Expandir menu' })).not.toHaveFocus();
   });
 });

@@ -1,38 +1,48 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { colorRoles } from '@feitoza-ui/core';
+import { colorRoles, typography } from '@feitoza-ui/core';
 import { describe, expect, it } from 'vitest';
 
-import { feitozaThemePlugin, themeCssValue, themeTokens, themeVariablesCss } from './feitoza-theme';
+import { designTokens } from './design-tokens';
+import {
+  feitozaAliases,
+  feitozaThemePlugin,
+  themeCssValue,
+  themeFontValue,
+  themeTokens,
+  themeVariablesCss,
+} from './feitoza-theme';
 
-// Whitespace, hex case and trailing decimal zeros are formatting (Prettier), not values.
-const squash = (css: string) =>
-  css
-    .replace(/\s+/g, '')
-    .toLowerCase()
-    .replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1');
+// Whitespace and hex case are formatting (Prettier), not values.
+const squash = (css: string) => css.replace(/\s+/g, '').toLowerCase();
 
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
-const token = (name: string) => themeTokens.find((t) => t.name === name)!;
+const block = (css: string, marker: string) =>
+  css.slice(
+    css.indexOf(`/* BEGIN ${marker} */`) + `/* BEGIN ${marker} */`.length,
+    css.indexOf(`/* END ${marker} */`),
+  );
 
 describe('FeitozaUI theme', () => {
-  it('keeps the variables in globals.css in sync with the FeitozaUI tokens', () => {
+  it('keeps the variables in globals.css in sync with the FeitozaUI aliases', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-    const block = css.slice(
-      css.indexOf('/* BEGIN feitoza-theme */') + '/* BEGIN feitoza-theme */'.length,
-      css.indexOf('/* END feitoza-theme */'),
+    expect(squash(block(css, 'feitoza-theme'))).toBe(squash(themeVariablesCss()));
+  });
+
+  it('points every FeitozaUI colour variable at an existing design token', () => {
+    const names = new Set(designTokens.map((token) => token.name));
+    for (const token of themeTokens) {
+      expect(feitozaAliases[token.name], token.name).toBeDefined();
+      expect(names.has(token.token), `${token.name} → ${token.token}`).toBe(true);
+    }
+  });
+
+  it('gives the focus ring, the selected text and the primary action one variable', () => {
+    // focus.ring and selection.text share action.primary's dark value in FeitozaUI 0.3.
+    expect(colorRoles.dark.focus.ring).toBe(colorRoles.dark.action.primary);
+    expect(themeCssValue(`outline:2px solid ${colorRoles.dark.focus.ring};`)).toBe(
+      `outline:2px solid var(--fz-action-primary, ${colorRoles.dark.focus.ring});`,
     );
-    expect(squash(block)).toBe(squash(themeVariablesCss()));
+    expect(feitozaAliases['--fz-action-primary']).toBe('primary');
   });
 
   it('rewrites dark role values into theme variables and leaves other colors alone', () => {
@@ -50,35 +60,27 @@ describe('FeitozaUI theme', () => {
     expect(themeCssValue(once)).toBe(once);
   });
 
+  it('uses the app font for every FeitozaUI text role', () => {
+    const roles = typography.roles;
+    expect(themeFontValue(`font-family:${roles.interface};`)).toBe('font-family:var(--font-sans);');
+    expect(themeFontValue(`font-family:${roles.heading};`)).toBe('font-family:var(--font-sans);');
+    // Labels and badges use the data role: they read as interface text. `code` has the same
+    // family string, so it follows; the app sets font-mono itself for IDs and technical data.
+    expect(themeFontValue(`font-family:${roles.data};`)).toBe('font-family:var(--font-sans);');
+    expect(themeFontValue(`font-family:${roles.code}`)).toBe('font-family:var(--font-sans);');
+    expect(themeFontValue('font-family:Georgia,serif;')).toBe('font-family:Georgia,serif;');
+    expect(themeFontValue('font-size:14px;')).toBe('font-size:14px;');
+  });
+
   it('only rewrites declarations', () => {
     const decl = { type: 'decl', value: `color:${colorRoles.dark.text.primary};` };
+    const font = { type: 'decl', value: `font-family:${typography.roles.interface};` };
     const rule = { type: 'rule', value: '.a' };
     feitozaThemePlugin(decl);
+    feitozaThemePlugin(font);
     feitozaThemePlugin(rule);
     expect(decl.value).toContain('var(--fz-text-primary');
+    expect(font.value).toBe('font-family:var(--font-sans);');
     expect(rule.value).toBe('.a');
-  });
-
-  it('uses light surfaces with dark text in the light theme', () => {
-    expect(token('--fz-surface-default').light).toBe(colorRoles.light.surface.default);
-    expect(token('--fz-text-primary').light).toBe(colorRoles.light.text.primary);
-    expect(token('--fz-action-secondary').light).toBe(colorRoles.light.action.secondary);
-    expect(token('--fz-accent-brand-text').light).toBe(colorRoles.light.accent.brandText);
-  });
-
-  it('keeps helper text at WCAG AA (4.5:1) on surfaces and canvas in both themes', () => {
-    const muted = token('--fz-text-muted');
-    for (const surface of [colorRoles.dark.surface.default, colorRoles.dark.surface.raised])
-      expect(contrast(muted.dark, surface)).toBeGreaterThanOrEqual(4.5);
-    for (const surface of [colorRoles.light.surface.default, colorRoles.light.background.canvas])
-      expect(contrast(muted.light, surface)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('keeps primary button text at WCAG AA, at rest and on hover, in both themes', () => {
-    for (const name of ['--fz-action-primary', '--fz-action-primary-hover']) {
-      const fill = token(name);
-      expect(contrast(colorRoles.light.action.primaryText, fill.light)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colorRoles.dark.action.primaryText, fill.dark)).toBeGreaterThanOrEqual(4.5);
-    }
   });
 });
