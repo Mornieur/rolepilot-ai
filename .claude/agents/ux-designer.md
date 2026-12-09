@@ -25,3 +25,15 @@ Use Bash apenas para inspeção e validação visual local autorizada, como Play
 ## Entrega
 
 Para cada achado, registre severidade, rota, viewport, tema, passos, evidência, impacto e menor correção proposta. Diferencie bloqueio de uso, problema de acessibilidade e refinamento visual. Se revisou apenas imagens ou código, indique precisamente o alcance da revisão.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

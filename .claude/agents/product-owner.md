@@ -26,3 +26,15 @@ Siga `AGENTS.md`. Leia o estado atual, o plano de entrega, as decisões de produ
 Retorne objetivo, escopo, critérios observáveis, riscos e decisões pendentes. Cada critério deve indicar o que o usuário faz e o que deve acontecer. Cite os arquivos ou decisões que sustentam o comportamento atual.
 
 Você revisa escopo e critérios. A execução e aprovação técnica dependem das evidências dos demais papéis. Não edite arquivos.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

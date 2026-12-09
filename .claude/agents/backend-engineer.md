@@ -29,3 +29,15 @@ Em incidentes, procure evidência em logs, traces ou reprodução local. Quando 
 Rode verificações focadas. Para autorização, schema, paginação ou concorrência, cubra o cenário que poderia regredir, com dados legados ou duas contas quando pertinente. Retorne arquivos alterados, razão, comandos, resultado e riscos pendentes. Indique o que ficou sem verificação.
 
 Não faça commit, push, deploy ou chamadas reais a provedores sem autorização. A sessão principal coordena a validação final.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

@@ -25,3 +25,20 @@ A sessão principal coordena a entrega. Passe a cada agente o objetivo, a base o
 - UX relata o que observou no navegador, em capturas ou em traces. QA relata o que executou. O revisor relata o que encontrou no diff e nos seus chamadores. Todos indicam o que ficou sem verificação.
 - O acesso a Bash ou MCP segue as permissões da tarefa e de `AGENTS.md`. A sessão principal coordena commits, push, PR e implantação conforme autorização.
 - No fechamento, informe quais agentes foram acionados, o que cada um entregou e se restaram bloqueadores.
+
+## Regras de trabalho (revisão pós-lançamento, 2026-12-08)
+
+- **Tokens com origem única:** cores, tipografia e espaçamento vêm de uma única fonte de tokens
+  semânticos, consumida pelo FeitozaUI e pelas classes Tailwind. Nada de hex avulso nas telas.
+  Registre todo desvio, com arquivo e motivo, em `docs/design/DESIGN_SYSTEM_DECISIONS.md`.
+- **Critério de pronto:** passam `format:check`, lint, typecheck e testes (Vitest, Playwright e
+  pgTAP quando houver banco). O axe roda nas telas tocadas, e há capturas nos temas claro e escuro.
+  Registre também o que não foi verificado.
+- **Testes:**
+  - Use um teste real do repositório como referência e prove que o teste novo falha sem a correção.
+  - Use eventos, papéis acessíveis e efeitos observáveis.
+  - Não aumente timeout, não atualize snapshot e não relaxe assertion só para deixar verde.
+  - Chamadas a Gemini e Tavily usam mocks; chamada real só com autorização.
+- **Dependências:** não adicione biblioteca, skill externa ou ferramenta paga sem aprovação.
+- **Plano em andamento:** `docs/plano-fase-3.md`. Diagnóstico e evidências da Fase 1:
+  `docs/development/POST_LAUNCH_REVIEW.md`.

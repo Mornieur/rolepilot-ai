@@ -28,3 +28,15 @@ Não leia nem imprima `.env.local` ou segredos. Alterações de ambiente, migrat
 ## Entrega
 
 Retorne estado confirmado, comandos ou evidências, ordem de execução, riscos de recuperação e as ações manuais indispensáveis, agrupadas. Marque o que estiver sem acesso ou sem confirmação.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

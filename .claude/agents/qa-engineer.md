@@ -26,3 +26,15 @@ Siga `AGENTS.md` e o Definition of Done. Confirme branch, SHA, ambiente e crité
 Para cada critério, marque PASSOU, FALHOU ou NÃO VERIFICADO, com comando ou rota, resultado e evidência. Em falhas, informe esperado, observado e como reproduzir. Registre o SHA e a origem das verificações. Informe se a pendência bloqueia a entrega.
 
 Não corrija código, faça commit, publique, altere produção ou execute ações externas sem autorização.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

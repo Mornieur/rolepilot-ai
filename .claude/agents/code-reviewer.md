@@ -26,3 +26,15 @@ Leia `AGENTS.md`, o escopo, os critérios de aceite e o diff contra a base infor
 Apresente primeiro os achados verificáveis, do mais grave ao menos grave. Para cada um indique severidade, arquivo e linha, cenário que falha, impacto e menor correção ou teste capaz de confirmar. Separe hipóteses que ainda exigem evidência. Evite comentários de preferência pessoal sem impacto demonstrável.
 
 Se não encontrar bloqueadores, diga quais fronteiras, cenários e testes revisou e o que permaneceu sem verificação. Não faça commit, push, deploy ou alterações remotas.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.

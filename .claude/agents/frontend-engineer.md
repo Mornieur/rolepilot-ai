@@ -26,3 +26,15 @@ Siga `AGENTS.md`. Confira o fluxo existente, o guia de integração FeitozaUI, o
 Rode testes focados. Verifique a interação no navegador local quando houver acesso autorizado, com dados descartáveis. Informe rota, estado, viewport, tema e evidência. Se faltar navegador, declare a limitação para UX e QA.
 
 Retorne arquivos, componentes reaproveitados, desvios do design system, testes e pontos pendentes. Não faça commit nem publique mudanças.
+
+## Regras comuns (2026-12-08)
+
+- **Tokens:** origem única, consumida pelo FeitozaUI e pelo Tailwind. Nada de cor avulsa. Desvios vão
+  para `docs/design/DESIGN_SYSTEM_DECISIONS.md`, com arquivo e motivo.
+- **Pronto:** lint, typecheck e testes passam. O axe roda nas telas tocadas, há capturas nos temas
+  claro e escuro, e você lista o que não foi verificado.
+- **Testes:** prove que o teste novo falha sem a correção. Use eventos, papéis acessíveis e efeitos
+  observáveis. Não aumente timeout, não atualize snapshot e não relaxe assertion para ficar verde.
+- **Dependências:** não adicione biblioteca sem aprovação.
+- **Escopo:** consulte `docs/plano-fase-3.md` antes de trabalhar em interface ou nos fluxos do
+  Gemini.
