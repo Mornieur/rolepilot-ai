@@ -5,6 +5,7 @@ import { createContext, useContext, useTransition, type FormEvent, type ReactNod
 
 import { Button, Select } from '@/components/feitoza-ui';
 import { EvaluationSkeleton } from './evaluation-skeleton';
+import { PendingLabel } from '@/components/pending-label';
 
 /**
  * Choosing a profile navigates on the client inside a transition: the document is not reloaded,
@@ -65,7 +66,9 @@ export function EvaluateProfileForm({
       </div>
       {/* Stays enabled while pending: a new choice replaces the one in flight. */}
       <Button type="submit" className="w-full sm:w-auto" aria-busy={pending}>
-        {pending ? 'Avaliando…' : 'Avaliar vagas'}
+        <PendingLabel pending={pending} pendingText="Avaliando…">
+          Avaliar vagas
+        </PendingLabel>
       </Button>
     </form>
   );

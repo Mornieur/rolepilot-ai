@@ -117,6 +117,45 @@ export async function insertApplicationKit(input: NewApplicationKit) {
 }
 
 /**
+ * Stores the person's edit beside the generated résumé, or removes it (`null`). The generated
+ * text is never changed. Null when the kit does not belong to that profile and job. Callers must
+ * have authorized the profile and the job's visibility.
+ */
+export async function saveKitResumeEdit(
+  kitId: string,
+  profileId: string,
+  jobId: string,
+  editedResume: string | null,
+) {
+  const client = getSupabaseServerClient();
+  const { data, error } = await client
+    .from('application_kits')
+    .select('*')
+    .eq('id', kitId)
+    .eq('profile_id', profileId)
+    .eq('job_id', jobId)
+    .maybeSingle();
+  if (error) throw new ApplicationKitDataError();
+  const stored = data ? toStored(data) : null;
+  if (!stored) return null;
+  const kit: ApplicationKit = { ...stored.kit };
+  if (editedResume === null || editedResume === kit.tailoredResume) delete kit.editedResume;
+  else kit.editedResume = editedResume;
+  const { data: updated, error: updateError } = await client
+    .from('application_kits')
+    .update({ kit })
+    .eq('id', kitId)
+    .eq('profile_id', profileId)
+    .eq('job_id', jobId)
+    .select()
+    .single();
+  const result = updated ? toStored(updated) : null;
+  if (updateError || !result)
+    throw new ApplicationKitDataError('A edição não pôde ser salva. Tente novamente.');
+  return result;
+}
+
+/**
  * The lock token, or null when another generation for the same profile and job is running.
  * Release with the token so a lock taken over after expiry is never deleted by its old holder.
  */

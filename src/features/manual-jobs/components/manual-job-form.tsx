@@ -7,6 +7,7 @@ import { Alert, Button, Input, Select, Textarea } from '@/components/feitoza-ui'
 import { saveManualJobAction } from '@/features/manual-jobs/actions';
 import { initialManualJobActionState } from '@/features/manual-jobs/action-state';
 import { manualWorkModelLabels, manualWorkModels } from '@/features/manual-jobs/schema';
+import { PendingLabel } from '@/components/pending-label';
 
 export function ManualJobForm({ profileId }: { profileId: string }) {
   const [state, formAction, pending] = useActionState(
@@ -28,11 +29,23 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
           id="manual-job-url"
           name="url"
           type="url"
-          label="Link da vaga"
+          label="Link da vaga (anúncio oficial)"
           helperText="LinkedIn: linkedin.com/jobs/view/<número>. Indeed: link com jk=<código>. Outros sites: o link da página da vaga."
           errorMessage={error('url')}
           invalid={Boolean(error('url'))}
-          required
+          fullWidth
+          autoComplete="off"
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <Input
+          id="manual-job-post-url"
+          name="postUrl"
+          type="url"
+          label="Link da publicação no LinkedIn (opcional)"
+          helperText="Fica como referência. Sem o anúncio oficial, a vaga é salva como “Disponibilidade a confirmar”."
+          errorMessage={error('postUrl')}
+          invalid={Boolean(error('postUrl'))}
           fullWidth
           autoComplete="off"
         />
@@ -84,7 +97,7 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
           id="manual-job-description"
           name="description"
           label="Descrição da vaga"
-          helperText="Cole o texto da vaga. Ele é usado no cálculo de compatibilidade."
+          helperText="Cole o texto da vaga ou da publicação. Ele é usado no cálculo de compatibilidade."
           errorMessage={error('description')}
           invalid={Boolean(error('description'))}
           rows={10}
@@ -94,7 +107,9 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Salvando vaga…' : 'Salvar vaga'}
+          <PendingLabel pending={pending} pendingText="Salvando vaga…">
+            Salvar vaga
+          </PendingLabel>
         </Button>
         {pending && (
           <span role="status" className="text-sm text-fg-muted">

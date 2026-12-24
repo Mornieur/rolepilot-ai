@@ -157,7 +157,7 @@ export function buildApplicationKit(input: {
       droppedQuotes += 1;
       continue;
     }
-    if (evidence.length) requirementMatches.push({ quote, evidence });
+    requirementMatches.push({ quote, evidence });
   }
 
   // Answers: personal questions were never sent; the rest need résumé evidence.
@@ -209,7 +209,9 @@ function renderCoverLetter(
   matches: ApplicationKit['requirementMatches'],
 ) {
   const company = job.company?.trim();
+  // A requirement without evidence is shown in the kit, never claimed in the letter.
   const points = matches
+    .filter((match) => match.evidence.length > 0)
     .slice(0, KIT_LETTER_MAX_MATCHES)
     .map((match) => `- Sobre "${match.quote}": ${match.evidence[0]}`);
   const body = points.length

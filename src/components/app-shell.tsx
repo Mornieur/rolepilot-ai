@@ -1,10 +1,11 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { iconButton, outlineButton } from '@/components/button-styles';
+import { Spinner } from '@/components/feitoza-ui';
 import { persistSidebarCollapsed } from '@/lib/sidebar';
 import { applyTheme, parseTheme, themeCookie, type Theme } from '@/lib/theme';
 
@@ -116,6 +117,25 @@ function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof icons; class
 }
 
 const focusRing = 'focus-ring';
+
+/**
+ * Shown inside a menu link while its navigation is still waiting for the server (slow network,
+ * or prefetch not finished). Most routes commit at once to their loading.tsx; this covers the
+ * gap before that. Decorative: the destination's loading state carries the status message.
+ * Fades in after 150 ms so fast navigations do not flash it.
+ */
+function NavPendingHint() {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden="true"
+      data-pending={pending || undefined}
+      className="ml-auto inline-flex opacity-0 transition-opacity delay-150 duration-150 data-pending:opacity-100"
+    >
+      {pending && <Spinner decorative size="sm" tone="inherit" />}
+    </span>
+  );
+}
 
 const systemTheme = (): Theme =>
   window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -258,6 +278,7 @@ function NavLinks({
                         className={`h-5 w-5 ${active ? 'text-primary' : 'text-fg-subtle group-hover:text-current'}`}
                       />
                       {item.label}
+                      <NavPendingHint />
                     </Link>
                   </li>
                 );

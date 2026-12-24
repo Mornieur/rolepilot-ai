@@ -12,6 +12,7 @@ import {
   type TelegramLinkActionState,
 } from '@/features/telegram-link/action-state';
 import { TELEGRAM_LINK_TTL_MINUTES, type TelegramLinkStatus } from '@/features/telegram-link/types';
+import { PendingLabel } from '@/components/pending-label';
 
 const timeZone = 'America/Sao_Paulo';
 const formatDate = (value: string) =>
@@ -218,7 +219,9 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                     aria-busy={pending === 'refresh'}
                     onClick={() => run('refresh', refreshTelegramStatusAction)}
                   >
-                    {pending === 'refresh' ? 'Verificando…' : 'Já iniciei, atualizar'}
+                    <PendingLabel pending={pending === 'refresh'} pendingText="Verificando…">
+                      Já iniciei, atualizar
+                    </PendingLabel>
                   </Button>
                   <Button
                     type="button"
@@ -228,11 +231,9 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                     aria-busy={pending === 'create'}
                     onClick={() => run('create', createTelegramLinkAction)}
                   >
-                    {pending === 'create'
-                      ? 'Gerando link…'
-                      : link
-                        ? 'Gerar novo link'
-                        : 'Vincular Telegram'}
+                    <PendingLabel pending={pending === 'create'} pendingText="Gerando link…">
+                      {link ? 'Gerar novo link' : 'Vincular Telegram'}
+                    </PendingLabel>
                   </Button>
                 </div>
               </div>
@@ -267,7 +268,9 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                       aria-busy={pending === 'unlink'}
                       onClick={() => run('unlink', unlinkTelegramAction)}
                     >
-                      {pending === 'unlink' ? 'Desvinculando…' : 'Sim, desvincular'}
+                      <PendingLabel pending={pending === 'unlink'} pendingText="Desvinculando…">
+                        Sim, desvincular
+                      </PendingLabel>
                     </Button>
                     <Button
                       ref={cancelButton}

@@ -5,6 +5,9 @@ import { parseResumeBlocks, toWinAnsi } from './blocks';
 // Never split words with hyphens: résumé readers (people and ATS) should see whole words.
 Font.registerHyphenationCallback((word) => [word]);
 
+// react-pdf computes lineHeight from the style's own fontSize (18 when absent), not the inherited one.
+const body = { fontSize: 10.5, lineHeight: 1.45 };
+
 const styles = StyleSheet.create({
   page: {
     paddingTop: 48,
@@ -17,17 +20,11 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: 'Helvetica-Bold', fontSize: 16, marginBottom: 14 },
   heading: { fontFamily: 'Helvetica-Bold', fontSize: 12, marginTop: 12, marginBottom: 4 },
-  paragraph: { marginBottom: 6, lineHeight: 1.45 },
+  paragraph: { ...body, marginBottom: 6 },
   bullet: { flexDirection: 'row', marginBottom: 3, paddingLeft: 4 },
-  bulletMark: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: '#111827',
-    marginTop: 6,
-    marginRight: 7,
-  },
-  bulletText: { flex: 1, lineHeight: 1.45 },
+  // A real character, not a drawn dot: the list survives copying and résumé readers.
+  bulletMark: { ...body, width: 12 },
+  bulletText: { ...body, flex: 1 },
   footer: { position: 'absolute', bottom: 24, left: 52, fontSize: 8.5, color: '#6b7280' },
 });
 
@@ -44,7 +41,7 @@ export function ResumeDocument({ title, content }: { title: string; content: str
             </Text>
           ) : block.kind === 'bullet' ? (
             <View key={index} style={styles.bullet} wrap={false}>
-              <View style={styles.bulletMark} />
+              <Text style={styles.bulletMark}>•</Text>
               <Text style={styles.bulletText}>{block.text}</Text>
             </View>
           ) : (

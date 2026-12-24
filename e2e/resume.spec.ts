@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 import { extractText, getDocumentProxy } from 'unpdf';
 
-import { createAccount, deleteAccount, signIn, type Account } from './support/accounts';
+import { createAccount, deleteAccount, seedResume, signIn, type Account } from './support/accounts';
 import { expectNoAxeViolations } from './support/axe';
 
 const test = base.extend<{ owner: Account; other: Account }>({
@@ -117,6 +117,9 @@ test('imports text from a selectable PDF into an editable preview and explains r
   await importInput(page).setInputFiles(fixture('not-a-pdf.pdf'));
   await expect(page.getByRole('alert').filter({ hasText: /não é um PDF./ })).toBeVisible();
 
+  await importInput(page).setInputFiles(fixture('resume-protected.pdf'));
+  await expect(page.getByRole('alert').filter({ hasText: 'protegido por senha' })).toBeVisible();
+
   await importInput(page).setInputFiles({
     name: 'grande.pdf',
     mimeType: 'application/pdf',
@@ -126,9 +129,12 @@ test('imports text from a selectable PDF into an editable preview and explains r
   await expect(content(page)).toHaveValue('');
 
   await importInput(page).setInputFiles(fixture('resume-text.pdf'));
-  await expect(
-    page.getByRole('status').filter({ hasText: /Texto importado de resume-text.pdf, 2 páginas/ }),
-  ).toBeVisible();
+  // Preview first: the editor is empty until the person accepts the text.
+  await expect(page.getByText(/^resume-text\.pdf · \d+ KB · 2 páginas$/)).toBeVisible();
+  await expect(page.getByLabel('Texto lido do PDF')).toContainText('# Experiência');
+  await expect(content(page)).toHaveValue('');
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Usar este texto' }).click();
   await expect(content(page)).toBeFocused();
   await expect(content(page)).toHaveValue(/Experiência/);
   await expect(content(page)).toHaveValue(/São Paulo/);
@@ -142,6 +148,34 @@ test('imports text from a selectable PDF into an editable preview and explains r
   await expect(page.getByRole('status').filter({ hasText: 'Currículo salvo.' })).toBeVisible();
   await page.reload();
   await expect(content(page)).toHaveValue(/Correção manual após a importação\.$/);
+});
+
+test('a failed, cancelled or accepted import never touches the saved résumé, and the swap can be undone', async ({
+  page,
+  owner,
+}) => {
+  await seedResume(owner, pasted);
+  await signIn(page, owner);
+  await openResume(page);
+  const draft = `${pasted}\n- Rascunho ainda não salvo.`;
+  await content(page).fill(draft);
+
+  await importInput(page).setInputFiles(fixture('resume-protected.pdf'));
+  await expect(page.getByRole('alert').filter({ hasText: 'protegido por senha' })).toBeVisible();
+  await expect(content(page)).toHaveValue(draft);
+  await page.getByRole('button', { name: 'Cancelar importação' }).click();
+
+  await importInput(page).setInputFiles(fixture('resume-text.pdf'));
+  await page.getByRole('button', { name: 'Usar este texto' }).click();
+  await expect(content(page)).toHaveValue(draft);
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Substituir texto do editor' }).click();
+  await expect(content(page)).toHaveValue(/Ação Digital \(2021–2026\)/);
+  await page.getByRole('button', { name: /^Desfazer troca/ }).click();
+  await expect(content(page)).toHaveValue(draft);
+
+  await page.reload();
+  await expect(content(page)).toHaveValue(pasted);
 });
 
 test('another account never sees or overwrites the résumé, even with the profile id in the URL', async ({

@@ -19,7 +19,17 @@
 - Perguntas pessoais (salário, disponibilidade, autorização de trabalho, visto, mudança, documentos, dados sensíveis) são detectadas por regra, não vão ao modelo e ficam como "Precisa da sua resposta". Uma pergunta sem evidência recebe o mesmo tratamento.
 - O PDF do currículo adaptado reaproveita o `@react-pdf/renderer` da E2, e não a impressão via CSS prevista no plano.
 
-**Consequências.**
+**Revisão (2026-12-23).** A regra "duplicado invalida a resposta inteira" derrubava o kit por deslizes que não criam fato nenhum. Agora `repairKitSelection` corrige, antes da validação estrita:
+
+- IDs repetidos e listas acima do limite;
+- linhas do próprio bloco listadas como itens;
+- citações fora de 12 a 200 caracteres (descartadas e contadas).
+
+ID inexistente, item ou bloco movido e campo extra continuam invalidando tudo. O limite de saída subiu de 2.048 para 8.192 tokens, e uma resposta cortada tem mensagem própria. Requisito sem evidência é exibido como "Evidência não encontrada" e nunca entra na carta. A pessoa pode editar o currículo da vaga: a edição fica em `kit.editedResume`, ao lado da versão gerada, sem migration.
+
+Em currículo sem `# `, títulos usuais ("Experiência") abrem seções. Sem eles, as linhas do topo até o último dado de contato formam o cabeçalho e não vão ao modelo. Um nome sem nenhum contato por perto ainda pode ir.
+
+**Consequências.
 
 - Nenhum fato fora do currículo-base pode aparecer no kit.
 - A carta é um rascunho curto e pouco natural, avisado como tal na interface. Uma reescrita em prosa controlada fica para depois de uso real (P1).

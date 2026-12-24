@@ -1,5 +1,6 @@
 // Generates the small PDF fixtures used by the résumé tests (`node scripts/fixtures/generate-resume-pdfs.mjs`).
 // - resume-text.pdf: selectable Portuguese text over two pages
+// - resume-protected.pdf: the same kind of text behind a (fictional) password
 // - resume-scanned.pdf: a page with drawn shapes only, like a scan without OCR
 import { writeFileSync } from 'node:fs';
 import { createElement as h } from 'react';
@@ -44,5 +45,11 @@ const scannedPdf = h(
 );
 writeFileSync(new URL('resume-text.pdf', out), await renderToBuffer(textPdf));
 writeFileSync(new URL('resume-scanned.pdf', out), await renderToBuffer(scannedPdf));
+const protectedPdf = h(
+  Document,
+  { userPassword: 'segredo-ficticio' },
+  h(Page, { size: 'A4' }, h(Text, null, 'Pessoa Fictícia: currículo protegido, só para testes.')),
+);
+writeFileSync(new URL('resume-protected.pdf', out), await renderToBuffer(protectedPdf));
 writeFileSync(new URL('not-a-pdf.pdf', out), 'Isto é texto comum com extensão .pdf, não um PDF.\n');
 console.log('fixtures written');

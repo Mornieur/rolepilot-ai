@@ -24,6 +24,7 @@ import {
   type WorkModel,
 } from '@/types/domain';
 import { Surface } from '@feitoza-ui/core';
+import { PendingLabel } from '@/components/pending-label';
 
 type ProfileManagerProps = { profiles: CandidateProfile[] };
 const seniorityOptions: Seniority[] = [...seniorities];
@@ -47,7 +48,7 @@ export function ProfileManager({ profiles }: ProfileManagerProps) {
       <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
         <Link
           href="/"
-          className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+          className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
         >
           Voltar ao início
         </Link>
@@ -99,7 +100,7 @@ function ProfileCard({
   return (
     <article className="rounded-lg border border-line bg-surface p-5 shadow-sm">
       <details>
-        <summary className="cursor-pointer text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-focus">
+        <summary className="cursor-pointer rounded-sm text-lg font-semibold hover:text-link focus-ring">
           {profile.name}
         </summary>
         <div className="mt-5">
@@ -256,9 +257,11 @@ function ProfileForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
+            className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed focus-ring disabled:cursor-wait disabled:opacity-60"
           >
-            {pending ? 'Salvando…' : submitLabel}
+            <PendingLabel pending={pending} pendingText="Salvando…">
+              {submitLabel}
+            </PendingLabel>
           </button>
           <button
             type="button"
@@ -272,9 +275,11 @@ function ProfileForm({
               }
             }}
             disabled={previewPending}
-            className="rounded-md border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
+            className="rounded-md border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-wait disabled:opacity-60"
           >
-            {previewPending ? 'Calculando…' : 'Ver impacto'}
+            <PendingLabel pending={previewPending} pendingText="Calculando…">
+              Ver impacto
+            </PendingLabel>
           </button>
         </div>
         <ImpactPanel state={preview} stale={previewStale && !previewPending} />
@@ -413,9 +418,11 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
         type="submit"
         disabled={disabled || pending}
         title={disabled ? 'Pelo menos um perfil deve permanecer.' : undefined}
-        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg focus:outline-none focus:ring-2 focus:ring-danger-line disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle"
+        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg transition-colors duration-150 hover:bg-danger-subtle focus-ring disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle"
       >
-        {pending ? 'Excluindo…' : 'Excluir perfil'}
+        <PendingLabel pending={pending} pendingText="Excluindo…">
+          Excluir perfil
+        </PendingLabel>
       </button>
       {disabled && (
         <p className="mt-2 text-sm text-fg-subtle">Pelo menos um perfil deve permanecer.</p>

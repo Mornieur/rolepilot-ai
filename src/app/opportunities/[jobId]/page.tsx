@@ -16,6 +16,11 @@ import {
   isCurrentOpportunityResearchDossier,
   opportunityResearchFingerprint,
 } from '@/features/opportunity-intelligence/server/research/cache';
+import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysis-card';
+import { getAiAnalysisStaleness } from '@/features/ai-job-analysis/fingerprint';
+import { getLatestAiAnalysis } from '@/features/ai-job-analysis/server/job-ai-analyses';
+import { isPostOnlyJob, postReferenceUrl } from '@/features/manual-jobs/linkedin';
+import { loadSection } from '@/lib/diagnostics';
 import { resolveGeminiModel } from '@/features/ai-job-analysis/analyze-job';
 import { isNewOpportunity } from '@/features/opportunity-inbox/inbox';
 import { jobDecisionLabels } from '@/features/job-actions/status-presentation';
@@ -62,10 +67,11 @@ export default async function OpportunityPage({
         />
       </PageContainer>
     );
-  const [company, decision, dossier] = await Promise.all([
+  const [company, decision, dossier, savedAnalysis] = await Promise.all([
     job.targetCompanyId ? getTargetCompanyById(job.targetCompanyId) : Promise.resolve(null),
     getStatus(profile.id, job.id),
     getLatestResearchDossier(profile.id, job.id),
+    loadSection('carregar análise da oportunidade', () => getLatestAiAnalysis(profile.id, job.id)),
   ]);
   // Profile and job visibility were checked above; only then are the résumé and kits read.
   let resume: CandidateResume | null = null;
@@ -87,6 +93,14 @@ export default async function OpportunityPage({
     opportunityResearchFingerprint(profile, job, resolveGeminiModel()),
   );
   const closed = job.isActive === false;
+  const postOnly = isPostOnlyJob(job);
+  const postUrl = postOnly ? null : postReferenceUrl(job.descriptionText);
+  const saved = savedAnalysis.ok ? savedAnalysis.data : null;
+  const staleReason = saved
+    ? getAiAnalysisStaleness(saved.inputFingerprint, profile, job, evaluation)
+    : null;
+  const analysis = saved ? { ...saved, stale: staleReason !== null, staleReason } : null;
+  const canAnalyze = evaluation.eligible && !closed;
   const warnings = evaluation.reasons
     .filter((reason) => reason.outcome === 'fail' || reason.code === 'required-partial')
     .map((reason) => reason.message);
@@ -107,10 +121,21 @@ export default async function OpportunityPage({
               rel="noreferrer"
               className="text-sm font-medium text-link underline"
             >
-              {closed ? 'Ver registro na fonte' : 'Abrir fonte'}
+              {closed ? 'Ver registro na fonte' : postOnly ? 'Abrir publicação' : 'Abrir fonte'}
             </a>
           }
         />
+        {postUrl && (
+          <a
+            href={postUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block text-sm font-medium text-link underline"
+          >
+            Publicação de referência no LinkedIn
+            <span className="sr-only"> (abre em nova aba)</span>
+          </a>
+        )}
         {closed && (
           <Alert className="mt-6" variant="warning" title="Encerrada na fonte">
             Esta vaga não está mais aberta na fonte, então a candidatura não está disponível. Seu
@@ -131,10 +156,41 @@ export default async function OpportunityPage({
             <Badge variant="warning">Em verificação: ausente da última coleta completa</Badge>
           )}
           <Badge variant="neutral">{jobDecisionLabels[decision.status]}</Badge>
-          <Badge variant={closed ? 'warning' : 'info'}>
-            {closed ? 'Encerrada na fonte' : 'Vaga aberta na fonte'}
+          <Badge variant={closed || postOnly ? 'warning' : 'info'}>
+            {closed
+              ? 'Encerrada na fonte'
+              : postOnly
+                ? 'Disponibilidade a confirmar'
+                : 'Vaga aberta na fonte'}
           </Badge>
         </div>
+        {postOnly && !closed && (
+          <p className="mt-3 text-sm text-fg-muted">
+            Só conhecemos a publicação no LinkedIn. Quando achar o anúncio oficial, salve em{' '}
+            <Link
+              className="font-medium text-link underline"
+              href={`/jobs/manual?profileId=${encodeURIComponent(profile.id)}`}
+            >
+              Adicionar vaga
+            </Link>{' '}
+            com os dois links.
+          </p>
+        )}
+        <nav aria-label="Seções desta vaga" className="mt-4">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+            {[
+              ['#analysis', 'Análise'],
+              ['#research', 'Pesquisa e entrevista'],
+              ['#application-kit', 'Currículo para esta vaga'],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <a className="text-link underline underline-offset-4" href={href}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <Card className="mt-6 p-5">
           <p className="text-sm">
             Descoberta em{' '}
@@ -155,6 +211,26 @@ export default async function OpportunityPage({
             />
           )}
         </Card>
+        <section id="analysis" className="mt-8 scroll-mt-20" aria-labelledby="analysis-heading">
+          <h2 id="analysis-heading" className="text-2xl font-semibold">
+            Análise da vaga
+          </h2>
+          {analysis || canAnalyze || !savedAnalysis.ok ? (
+            <AiAnalysisCard
+              profileId={profile.id}
+              jobId={job.id}
+              latestAnalysis={analysis}
+              unavailable={!savedAnalysis.ok}
+              canAnalyze={canAnalyze}
+            />
+          ) : (
+            <p className="mt-2 text-sm text-fg-muted">
+              {closed
+                ? 'Nenhuma análise foi salva antes de a vaga ser encerrada.'
+                : 'A análise com Gemini fica disponível só para vagas compatíveis com o perfil.'}
+            </p>
+          )}
+        </section>
         <section className="mt-8" aria-labelledby="fit-heading">
           <h2 id="fit-heading" className="text-2xl font-semibold">
             {closed ? 'Avaliação com os dados salvos' : 'Por que combina com seu perfil'}
@@ -181,6 +257,7 @@ export default async function OpportunityPage({
             </ul>
           </Card>
         </section>
+        <div id="research" className="scroll-mt-20" />
         <OpportunityResearchPanel
           dossier={dossier}
           isCurrent={dossierIsCurrent}

@@ -79,6 +79,16 @@ export async function analyzeEligibleJob(profileId: string, jobId: string): Prom
   return (await generateEligibleJobAnalysis(profileId, jobId)).analysis;
 }
 
+/** The fingerprint a new analysis of this job would carry now, or null if none can be made. */
+export async function currentAnalysisFingerprint(profileId: string, jobId: string) {
+  const [profile, job] = await Promise.all([
+    getCandidateProfileById(profileId),
+    getPersistedJobById(jobId),
+  ]);
+  if (!profile || !job || !isJobVisibleToProfile(job, profileId)) return null;
+  return getAiAnalysisInputFingerprint(profile, job, evaluateJob(profile, job));
+}
+
 export async function generateEligibleJobAnalysis(
   profileId: string,
   jobId: string,

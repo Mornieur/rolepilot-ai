@@ -34,5 +34,11 @@ export async function loadOpportunityInbox(
     statuses,
     now,
   });
-  return { opportunities, summary: summarizeInbox(opportunities) };
+  // The description was only needed for matching: the Caixa never shows it. Sending it to the
+  // browser made the navigation payload grow with every collected job (~1.3 MB for 900 jobs).
+  const lean = opportunities.map((opportunity) => ({
+    ...opportunity,
+    job: { ...opportunity.job, descriptionText: null },
+  }));
+  return { opportunities: lean, summary: summarizeInbox(lean) };
 }

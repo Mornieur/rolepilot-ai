@@ -38,10 +38,10 @@ test('tracks an application from the decision to stage change, notes, reload and
   await page.goto(`/opportunities/${jobId}?profileId=${owner.profileId}`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Candidatada', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Candidatada', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // The active decision's control now undoes it.
+  await expect(
+    page.getByRole('button', { name: 'Desfazer marcação de candidatura' }),
+  ).toBeEnabled();
   await page.getByRole('link', { name: 'Ver em Candidaturas' }).click();
   await expect(page).toHaveURL(/\/applications\?profileId=/);
 

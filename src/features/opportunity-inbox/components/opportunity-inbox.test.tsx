@@ -1,12 +1,17 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { initialJobStatusActionState } from '@/features/job-actions/action-state';
 import type { InboxOpportunity } from '../types';
 
-const dependencies = vi.hoisted(() => ({ saveJobStatusAction: vi.fn() }));
+const dependencies = vi.hoisted(() => ({
+  saveJobStatusAction: vi.fn(),
+  undoJobStatusAction: vi.fn(),
+}));
 vi.mock('@/features/job-actions/actions', () => ({
   saveJobStatusAction: dependencies.saveJobStatusAction,
+  undoJobStatusAction: dependencies.undoJobStatusAction,
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { OpportunityInbox } from './opportunity-inbox';
 
@@ -133,8 +138,57 @@ describe('OpportunityInbox interactivity', () => {
         expect.any(FormData),
       ),
     );
-    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('button', { name: 'Remover dos salvos' })).toBeEnabled();
     expect(screen.getByRole('status')).toHaveTextContent('Decisão salva.');
+    expect(screen.getByLabelText('Resumo diário')).toHaveTextContent(
+      '1salvas entre as compatíveis',
+    );
+  });
+
+  it('keeps a decided job on screen with its undo control and recounts after each answer', async () => {
+    dependencies.saveJobStatusAction.mockResolvedValue({
+      status: 'success',
+      current: 'ignored',
+      message: 'Decisão salva.',
+    });
+    dependencies.undoJobStatusAction.mockResolvedValue({
+      status: 'success',
+      current: 'new',
+      message: 'Ignorar desfeito.',
+    });
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('one', 'Acme', 'saved'), opportunity('two', 'Beta', 'new')]}
+        summary={{ compatible: 2, new: 0, saved: 1, excellent: 2 }}
+      />,
+    );
+    const summary = screen.getByLabelText('Resumo diário');
+    expect(summary).toHaveTextContent('1salvas entre as compatíveis');
+    const card = screen.getByText('Senior Frontend Engineer one').closest('article')!;
+
+    // "Ignorar" leaves the default filter (sem decisão e salvas), but the card stays until the
+    // filter changes, so the same control can undo it.
+    fireEvent.click(within(card).getByRole('button', { name: 'Ignorar' }));
+    const undo = await within(card).findByRole('button', { name: 'Desfazer ignorar' });
+    expect(card).toHaveTextContent('Ignorada');
+    expect(summary).toHaveTextContent('0salvas entre as compatíveis');
+
+    fireEvent.click(undo);
+    await waitFor(() => expect(card).toHaveTextContent('Estado atual: Sem decisão'));
+    expect(within(card).getByRole('button', { name: 'Ignorar' })).toBeEnabled();
+    expect(dependencies.undoJobStatusAction).toHaveBeenCalledOnce();
+    const sent = dependencies.undoJobStatusAction.mock.calls[0][1] as FormData;
+    expect(sent.get('expected')).toBe('ignored');
+
+    // Changing a filter applies it to every card again.
+    fireEvent.click(within(card).getByRole('button', { name: 'Ignorar' }));
+    await within(card).findByRole('button', { name: 'Desfazer ignorar' });
+    fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 'all' } });
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'actionable' } });
+    expect(screen.queryByText('Senior Frontend Engineer one')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ignored' } });
+    expect(screen.getByText('Senior Frontend Engineer one')).toBeInTheDocument();
   });
 
   it('shows the new profile opportunities when the selected profile changes', () => {

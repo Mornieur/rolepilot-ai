@@ -1,10 +1,14 @@
 import { createHash } from 'node:crypto';
 
+import { isSectionTitle } from '@/features/resume/text/sections';
+
 /**
  * Deterministic structure of a base résumé, used as the only source of facts for the kit.
  *
  * - Lines before the first `# ` heading form the header (name, contact). They are rendered
  *   verbatim and never sent to the model.
+ * - Without any `# ` heading, lines that are only a usual section name ("Experiência") act as
+ *   headings. With neither, the lines up to the last contact detail near the top are the header.
  * - Each heading opens a section. Inside a section, a block is a run of plain lines (role,
  *   company, dates) followed by its `- ` items. A blank line or a plain line after items starts
  *   a new block.
@@ -30,9 +34,27 @@ export type ResumeStructure = {
 const HEADING = /^#{1,3}\s+(.+)$/;
 const ITEM = /^[-•*]\s+(.+)$/;
 
+const CONTACT =
+  /\S+@\S+\.\S+|https?:\/\/|www\.|linkedin\.com|github\.com|\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}/i;
+const HEADER_SCAN_LINES = 8;
+
+/** How many leading lines hold the name and contact details of a résumé without any heading. */
+function contactHeaderLength(lines: string[]) {
+  let last = -1;
+  lines.slice(0, HEADER_SCAN_LINES).forEach((line, index) => {
+    if (CONTACT.test(line)) last = index;
+  });
+  return last + 1;
+}
+
 export function parseResumeStructure(content: string): ResumeStructure {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
-  const hasHeading = lines.some((line) => HEADING.test(line.trim()));
+  const marked = lines.some((line) => HEADING.test(line.trim()));
+  const headingOf = (line: string) =>
+    HEADING.exec(line)?.[1].trim() ??
+    (!marked && isSectionTitle(line) ? line.replace(/\s*:$/, '') : null);
+  const hasHeading = lines.some((line) => headingOf(line.trim()) !== null);
+  const contactLines = hasHeading ? 0 : contactHeaderLength(lines);
   const header: string[] = [];
   const sections: ResumeSection[] = [];
   const units = new Map<string, ResumeUnit>();
@@ -63,15 +85,19 @@ export function parseResumeStructure(content: string): ResumeStructure {
     units.set(unit.id, unit);
   };
 
-  for (const raw of lines) {
+  for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
     if (!line) {
       block = null;
       continue;
     }
-    const heading = HEADING.exec(line);
-    if (heading) {
-      section = { id: `S${sections.length + 1}`, heading: heading[1].trim(), blocks: [] };
+    if (index < contactLines) {
+      header.push(line);
+      continue;
+    }
+    const heading = headingOf(line);
+    if (heading !== null) {
+      section = { id: `S${sections.length + 1}`, heading, blocks: [] };
       sections.push(section);
       block = null;
       continue;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Badge, Button, Card, EmptyState } from '@/components/feitoza-ui';
 import type { DeterministicJobEvaluation, EvaluationReason } from '@/features/job-evaluation/types';
 import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysis-card';
+import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
 import type { JobUserStatus } from '@/types/domain';
 import type { PersistedAiJobAnalysis } from '@/features/ai-job-analysis/types';
@@ -50,8 +51,8 @@ function AiState({
 
 function JobCard({
   result,
-  decision,
-  analysis,
+  decision: initialDecision,
+  analysis: initialAnalysis,
   analysesUnavailable,
   companyName,
 }: {
@@ -61,6 +62,18 @@ function JobCard({
   analysesUnavailable: boolean;
   companyName?: string;
 }) {
+  // One state per card, changed only by server answers: the badges, the decision controls and
+  // the Gemini panel always show the same persisted decision and analysis.
+  const [decision, setDecision] = useState<DecisionState>(initialDecision);
+  const [analysis, setAnalysis] = useState<EvaluationAnalysis | undefined>(initialAnalysis);
+  // New server data (a new evaluation of the same profile) replaces the card's state.
+  const serverState = `${initialDecision.kind}:${initialDecision.kind === 'known' ? initialDecision.status : ''}|${initialAnalysis?.id ?? ''}:${initialAnalysis?.stale ?? ''}`;
+  const [seenServerState, setSeenServerState] = useState(serverState);
+  if (seenServerState !== serverState) {
+    setSeenServerState(serverState);
+    setDecision(initialDecision);
+    setAnalysis(initialAnalysis);
+  }
   const closed = result.job.isActive === false;
   const verifying = !closed && (result.job.missingSuccessfulRuns ?? 0) > 0;
   const warnings = warningReasons(result.reasons);
@@ -82,6 +95,9 @@ function JobCard({
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Estado da oportunidade">
           {closed && <Badge variant="warning">Encerrada na fonte</Badge>}
+          {isPostOnlyJob(result.job) && (
+            <Badge variant="warning">Disponibilidade a confirmar</Badge>
+          )}
           {verifying && (
             <Badge
               variant="warning"
@@ -99,8 +115,16 @@ function JobCard({
               {decision.kind === 'unavailable' ? 'Decisão indisponível' : 'Decisão desconhecida'}
             </Badge>
           )}
-          <Badge variant={analysis?.stale ? 'warning' : analysis ? 'info' : 'neutral'}>
-            <AiState analysis={analysis} unavailable={analysesUnavailable} />
+          <Badge
+            variant={
+              analysis?.stale || (!analysis && analysesUnavailable)
+                ? 'warning'
+                : analysis
+                  ? 'info'
+                  : 'neutral'
+            }
+          >
+            <AiState analysis={analysis} unavailable={!analysis && analysesUnavailable} />
           </Badge>
         </div>
         {warnings.length > 0 && (
@@ -117,7 +141,7 @@ function JobCard({
           </section>
         )}
         <details id={detailsId} className="mt-4 text-sm">
-          <summary className="cursor-pointer font-medium focus:outline-none focus:ring-2 focus:ring-focus">
+          <summary className="cursor-pointer rounded-sm font-medium hover:text-link focus-ring">
             Ver detalhes da avaliação determinística
           </summary>
           <ul className="mt-2 space-y-1">
@@ -146,6 +170,7 @@ function JobCard({
             profileId={result.profileId}
             jobId={result.job.id}
             currentStatus={decision.status}
+            onChange={(status) => setDecision({ kind: 'known', status })}
           />
         ) : (
           <p className="mt-3 text-sm text-fg-muted">
@@ -154,13 +179,15 @@ function JobCard({
         )}
         {closed ? null : result.eligible ? (
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus">
+            <summary className="cursor-pointer rounded-sm text-sm font-medium hover:text-link focus-ring">
               Abrir análise manual do Gemini
             </summary>
             <AiAnalysisCard
               profileId={result.profileId}
               jobId={result.job.id}
               latestAnalysis={analysis}
+              unavailable={!analysis && analysesUnavailable}
+              onAnalyzed={setAnalysis}
             />
           </details>
         ) : (
@@ -172,7 +199,7 @@ function JobCard({
           href={result.job.originalUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-4 inline-block text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+          className="mt-4 inline-block text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
         >
           Abrir fonte <span className="sr-only">(abre em nova aba)</span>
         </a>
@@ -245,7 +272,7 @@ export function EvaluationResults({
       {toggleHref && (closedCount > 0 || includeClosed) && (
         <Link
           href={toggleHref}
-          className="mt-2 inline-block text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+          className="mt-2 inline-block text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
         >
           {includeClosed ? 'Ocultar encerradas' : 'Mostrar encerradas'}
         </Link>
@@ -287,7 +314,7 @@ export function EvaluationResults({
               <div className="mt-4 space-y-4">
                 {eligibleResults.map((result) => (
                   <JobCard
-                    key={result.job.id}
+                    key={`${result.profileId}:${result.job.id}`}
                     result={result}
                     decision={decisionOf(result.job.id)}
                     analysis={latestAnalyses[result.job.id]}
@@ -344,7 +371,7 @@ export function EvaluationResults({
               <div className="mt-4 space-y-4">
                 {closedResults.map((result) => (
                   <JobCard
-                    key={result.job.id}
+                    key={`${result.profileId}:${result.job.id}`}
                     result={result}
                     decision={decisionOf(result.job.id)}
                     analysesUnavailable={false}

@@ -14,8 +14,14 @@ import {
   initialCompanyActionState,
   type CompanyActionState,
 } from '@/features/companies/action-state';
+import {
+  pendingSuggestions,
+  SUGGESTIONS_VERIFIED_AT,
+  type SuggestedCompany,
+} from '@/features/companies/suggested-companies';
 import type { CompanyPriority, JobSourceProvider, TargetCompany } from '@/types/domain';
 import { Surface } from '@feitoza-ui/core';
+import { PendingLabel } from '@/components/pending-label';
 
 const providers: JobSourceProvider[] = ['greenhouse', 'inhire', 'lever'];
 const boardHelpByProvider: Record<JobSourceProvider, string> = {
@@ -33,7 +39,7 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
       <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
         <Link
           href="/"
-          className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+          className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
         >
           Voltar ao início
         </Link>
@@ -53,6 +59,7 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
           </h2>
           <CompanyForm action={createTargetCompanyAction} submitLabel="Configurar empresa" />
         </section>
+        <SuggestedCompanies companies={companies} />
         <section className="mt-10" aria-labelledby="configured-companies">
           <h2 id="configured-companies" className="text-xl font-semibold">
             Empresas configuradas
@@ -72,6 +79,66 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
         </section>
       </Surface>
     </main>
+  );
+}
+
+function SuggestedCompanies({ companies }: { companies: TargetCompany[] }) {
+  const suggestions = pendingSuggestions(companies);
+  if (!suggestions.length) return null;
+  const [year, month, day] = SUGGESTIONS_VERIFIED_AT.split('-');
+  return (
+    <section className="mt-10" aria-labelledby="suggested-companies">
+      <h2 id="suggested-companies" className="text-xl font-semibold">
+        Sugestões para front-end
+      </h2>
+      <p className="mt-1 text-sm text-fg-muted">
+        Painéis públicos lidos em {`${day}/${month}/${year}`}; as vagas mudam. Ao adicionar, a
+        empresa entra na próxima coleta. Você pode pausar ou excluir depois.
+      </p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {suggestions.map((suggestion) => (
+          <SuggestionCard
+            key={`${suggestion.provider}:${suggestion.boardIdentifier}`}
+            suggestion={suggestion}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SuggestionCard({ suggestion }: { suggestion: SuggestedCompany }) {
+  const [state, formAction, pending] = useActionState(
+    createTargetCompanyAction,
+    initialCompanyActionState,
+  );
+  return (
+    <li className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <div>
+        <h3 className="font-semibold">{suggestion.name}</h3>
+        <p className="mt-1 text-sm text-fg-muted">{providerLabels[suggestion.provider]}</p>
+        <p className="mt-1 text-sm">{suggestion.evidence}</p>
+      </div>
+      <form action={formAction} className="mt-auto">
+        <input type="hidden" name="name" value={suggestion.name} />
+        <input type="hidden" name="provider" value={suggestion.provider} />
+        <input type="hidden" name="boardIdentifier" value={suggestion.boardIdentifier} />
+        <input type="hidden" name="careersUrl" value="" />
+        <input type="hidden" name="priority" value="normal" />
+        <input type="hidden" name="enabled" value="on" />
+        <ActionMessage state={state} />
+        <button
+          type="submit"
+          disabled={pending}
+          aria-label={`Adicionar ${suggestion.name}`}
+          className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <PendingLabel pending={pending} pendingText="Adicionando…">
+            Adicionar
+          </PendingLabel>
+        </button>
+      </form>
+    </li>
   );
 }
 
@@ -105,7 +172,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
         {isCollectableProvider(company.provider) && company.enabled ? (
           <Link
             href={`/companies/${company.id}/jobs-preview`}
-            className="rounded-md border border-primary-line px-3 py-2 text-sm font-semibold text-link focus:outline-none focus:ring-2 focus:ring-focus-halo"
+            className="rounded-md border border-primary-line px-3 py-2 text-sm font-semibold text-link transition-colors duration-150 hover:bg-primary-subtle active:bg-secondary-hover focus-ring"
           >
             Ver vagas
           </Link>
@@ -118,7 +185,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
         )}
       </div>
       <details className="mt-4 border-t border-line pt-4">
-        <summary className="cursor-pointer text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-focus">
+        <summary className="cursor-pointer rounded-sm text-sm font-semibold hover:text-link focus-ring">
           Editar configuração
         </summary>
         <CompanyForm
@@ -231,9 +298,11 @@ function CompanyForm({
         <button
           type="submit"
           disabled={pending}
-          className="mt-3 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-wait disabled:opacity-60"
+          className="mt-3 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed focus-ring disabled:cursor-wait disabled:opacity-60"
         >
-          {pending ? 'Salvando…' : submitLabel}
+          <PendingLabel pending={pending} pendingText="Salvando…">
+            {submitLabel}
+          </PendingLabel>
         </button>
       </div>
     </form>
@@ -254,9 +323,11 @@ function MonitoringForm({ company }: { company: TargetCompany }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-focus-halo disabled:opacity-60"
+        className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? 'Atualizando…' : nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
+        <PendingLabel pending={pending} pendingText="Atualizando…">
+          {nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
+        </PendingLabel>
       </button>
     </form>
   );
@@ -282,9 +353,11 @@ function DeleteCompany({ id }: { id: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg focus:outline-none focus:ring-2 focus:ring-danger-line disabled:opacity-60"
+        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg transition-colors duration-150 hover:bg-danger-subtle focus-ring disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? 'Excluindo…' : 'Excluir empresa'}
+        <PendingLabel pending={pending} pendingText="Excluindo…">
+          Excluir empresa
+        </PendingLabel>
       </button>
     </form>
   );

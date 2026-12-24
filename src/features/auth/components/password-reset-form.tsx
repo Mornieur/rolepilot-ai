@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Button, Input } from '@/components/feitoza-ui';
+import { Button, Input, Spinner } from '@/components/feitoza-ui';
 import { getSupabaseBrowserClient } from '@/features/auth/browser-supabase';
+import { PendingLabel } from '@/components/pending-label';
 
 type RecoveryState = 'checking' | 'ready' | 'invalid' | 'complete';
 type RecoveryOutcome = 'ready' | 'invalid';
@@ -130,7 +131,13 @@ export function PasswordResetForm() {
     setMessage('Senha alterada com sucesso. Entre com a nova senha.');
   }
 
-  if (recovery === 'checking') return <p role="status">Validando link de redefinição…</p>;
+  if (recovery === 'checking')
+    return (
+      <p role="status" className="inline-flex items-center gap-2">
+        <Spinner decorative size="sm" tone="inherit" />
+        Validando link de redefinição…
+      </p>
+    );
   if (recovery === 'invalid')
     return (
       <>
@@ -183,7 +190,9 @@ export function PasswordResetForm() {
         </p>
       )}
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? 'Salvando…' : 'Salvar nova senha'}
+        <PendingLabel pending={pending} pendingText="Salvando…">
+          Salvar nova senha
+        </PendingLabel>
       </Button>
     </form>
   );

@@ -58,7 +58,7 @@ export default async function InsightsPage({
           actions={
             <Link
               href="/"
-              className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+              className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
             >
               Voltar ao início
             </Link>

@@ -83,19 +83,15 @@ test('captures a LinkedIn job, keeps it after reload, deduplicates the link and 
   await expect(page.getByText('Estado atual: Salva')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Estado atual: Salva')).toBeVisible();
-  await expect(page.getByRole('button', { name: '✓ Salva' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('button', { name: 'Remover dos salvos' })).toBeEnabled();
 
   await page.getByRole('button', { name: 'Candidatada' }).click();
   await expect(page.getByText('Estado atual: Candidatada')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Estado atual: Candidatada')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Candidatada' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Desfazer marcação de candidatura' }),
+  ).toBeEnabled();
 });
 
 test('another account cannot read a manual job captured by someone else', async ({
@@ -145,4 +141,44 @@ test('another account cannot read a manual job captured by someone else', async 
 
   await ownerPage.context().close();
   await otherPage.context().close();
+});
+
+test('keeps a LinkedIn post as a reference and merges it with the official ad', async ({
+  page,
+  owner,
+}) => {
+  const postId = `71${Date.now()}0000`;
+  const post = `https://www.linkedin.com/posts/acme-activity-${postId}-AbCd`;
+  await signIn(page, owner);
+  await page.goto('/jobs/manual');
+  const search = page.getByRole('link', { name: /^Publicações sobre Frontend Engineer/ });
+  await expect(search).toHaveAttribute('href', /^https:\/\/www\.linkedin\.com\/search\/results\//);
+  await expect(search).toHaveAttribute('rel', /noopener/);
+
+  await page.getByLabel(/^Link da publicação/).fill(post);
+  await addManualJob(page, { url: '', title: 'Frontend do post', company: 'Acme Post' });
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Disponibilidade a confirmar' }),
+  ).toBeVisible();
+  await page.reload();
+  const list = page.getByRole('list', { name: 'Vagas adicionadas manualmente' });
+  await expect(list.getByText('Disponibilidade a confirmar')).toBeVisible();
+  await list.getByRole('link', { name: 'Abrir oportunidade' }).click();
+  await expect(page.getByText('Vaga aberta na fonte')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  await page.goto('/jobs/manual');
+  await page.getByLabel(/^Link da publicação/).fill(post);
+  await addManualJob(page, {
+    url: `https://vagas.example.test/${postId}`,
+    title: 'Frontend oficial',
+    company: 'Acme Post',
+  });
+  await expect(
+    page.getByRole('status').filter({ hasText: 'já estava registrada neste perfil' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByText('Disponibilidade a confirmar')).toHaveCount(0);
+  await expect(list.getByRole('link', { name: /^Publicação de referência/ })).toBeVisible();
 });

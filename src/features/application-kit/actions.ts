@@ -3,7 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import type { ApplicationKitActionState } from '@/features/application-kit/action-state';
+import type {
+  ApplicationKitActionState,
+  KitResumeEditState,
+} from '@/features/application-kit/action-state';
 import { KIT_MAX_QUESTIONS_INPUT, parseKitQuestions } from '@/features/application-kit/questions';
 import { resumeFingerprint } from '@/features/application-kit/resume-structure';
 import { APPLICATION_KIT_SCHEMA_VERSION } from '@/features/application-kit/schema';
@@ -17,6 +20,7 @@ import {
   findApplicationKitByRequest,
   insertApplicationKit,
   releaseApplicationKitLock,
+  saveKitResumeEdit,
   tryLockApplicationKit,
 } from '@/features/application-kit/server/kits';
 import { AuthenticationRequiredError, requireCurrentUser } from '@/features/auth/server/auth';
@@ -24,6 +28,7 @@ import { getTargetCompanyById } from '@/features/companies/server/target-compani
 import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
 import { listCandidateProfilesForUser } from '@/features/profiles/server/candidate-profiles';
+import { RESUME_MAX_CHARS, RESUME_MIN_CHARS } from '@/features/resume/schema';
 import { getResume, ResumeDataError } from '@/features/resume/server/resumes';
 
 const kitRequest = z.object({
@@ -31,6 +36,20 @@ const kitRequest = z.object({
   jobId: z.uuid(),
   requestId: z.uuid(),
   questions: z.string().max(KIT_MAX_QUESTIONS_INPUT).optional(),
+});
+
+const kitResumeEdit = z.object({
+  kitId: z.uuid(),
+  profileId: z.uuid(),
+  jobId: z.uuid(),
+  restore: z.boolean(),
+  content: z
+    .string()
+    .trim()
+    .min(RESUME_MIN_CHARS, `Escreva pelo menos ${RESUME_MIN_CHARS} caracteres.`)
+    .max(RESUME_MAX_CHARS, `Use até ${RESUME_MAX_CHARS.toLocaleString('pt-BR')} caracteres.`)
+    .refine((value) => !value.includes('\u0000'), 'O texto tem caracteres inválidos.')
+    .nullable(),
 });
 
 const unavailable = { status: 'error', message: 'Vaga ou perfil indisponível.' } as const;
@@ -138,5 +157,49 @@ export async function generateApplicationKitAction(
       status: 'error',
       message: 'Não foi possível gerar o kit. Tente novamente.',
     };
+  }
+}
+
+/**
+ * Saves the person's review of one job résumé, or restores the generated text. The base résumé
+ * and the generated version stay as they are; Gemini is not called.
+ */
+export async function saveKitResumeAction(
+  _: KitResumeEditState,
+  formData: FormData,
+): Promise<KitResumeEditState> {
+  try {
+    const user = await requireCurrentUser();
+    const restore = formData.get('restore') === '1';
+    const parsed = kitResumeEdit.safeParse({
+      kitId: formData.get('kitId'),
+      profileId: formData.get('profileId'),
+      jobId: formData.get('jobId'),
+      restore,
+      content: restore ? null : formData.get('content'),
+    });
+    if (!parsed.success) {
+      const message = parsed.error.flatten().fieldErrors.content?.[0];
+      return { status: 'error', message: message ?? 'Não foi possível ler o pedido.' };
+    }
+    const { kitId, profileId, jobId, content } = parsed.data;
+    if (!restore && content === null)
+      return { status: 'error', message: 'Não foi possível ler o pedido.' };
+    const profiles = await listCandidateProfilesForUser(user);
+    if (!profiles.some((profile) => profile.id === profileId)) return unavailable;
+    const job = await getPersistedJobById(jobId);
+    if (!job || !isJobVisibleToProfile(job, profileId)) return unavailable;
+    const kit = await saveKitResumeEdit(kitId, profileId, jobId, content);
+    if (!kit) return { status: 'error', message: 'Currículo da vaga indisponível.' };
+    revalidatePath(`/opportunities/${jobId}`);
+    return {
+      status: 'success',
+      message: restore ? 'Versão gerada restaurada.' : 'Alterações salvas neste currículo da vaga.',
+      kit,
+    };
+  } catch (error) {
+    if (error instanceof AuthenticationRequiredError || error instanceof ApplicationKitDataError)
+      return { status: 'error', message: error.message };
+    return { status: 'error', message: 'A edição não pôde ser salva. Tente novamente.' };
   }
 }

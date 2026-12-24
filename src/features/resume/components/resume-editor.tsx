@@ -1,24 +1,21 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from 'react';
+import { startTransition, useActionState, useEffect, useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Alert, Button, Checkbox, Textarea } from '@/components/feitoza-ui';
 import { saveResumeAction } from '@/features/resume/actions';
 import { initialResumeActionState } from '@/features/resume/action-state';
-import {
-  extractResumeText,
-  pdfImportMessages,
-  RESUME_PDF_MAX_MEGABYTES,
-  RESUME_PDF_MAX_PAGES,
-} from '@/features/resume/pdf/extract-text';
+import { ResumeImport } from '@/features/resume/components/resume-import';
+import { unsupportedCharacters } from '@/features/resume/pdf/blocks';
 import {
   RESUME_MAX_CHARS,
   resumeFormSchema,
   type ResumeFormValues,
   type ResumeSource,
 } from '@/features/resume/schema';
+import { PendingLabel } from '@/components/pending-label';
 
 type SavedResume = { content: string; source: ResumeSource; updatedAt: string } | null;
 type Notice = { tone: 'info' | 'danger' | 'success'; text: string } | null;
@@ -48,18 +45,17 @@ export function ResumeEditor({
   saved: SavedResume;
 }) {
   const [state, formAction, saving] = useActionState(saveResumeAction, initialResumeActionState);
-  const [importing, setImporting] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
+  /** The draft an import replaced, kept until the person saves, so the swap can be undone. */
+  const [replaced, setReplaced] = useState<Pick<ResumeFormValues, 'content' | 'source'> | null>(
+    null,
+  );
   const [exporting, setExporting] = useState(false);
-  const [importNotice, setImportNotice] = useState<Notice>(null);
+  const [imported, setImported] = useState(false);
   const [exportNotice, setExportNotice] = useState<Notice>(null);
   // `null` while a save is the latest event: the live region then reads the server result.
   const [announcement, setAnnouncement] = useState<string | null>('');
-  const fileInputId = useId();
   const formHeadingId = useId();
   const exportHintId = useId();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const busy = saving || importing;
 
   const {
     register,
@@ -80,6 +76,16 @@ export function ResumeEditor({
     },
     mode: 'onTouched',
   });
+
+  // A saved text is no longer an import waiting for review.
+  const [seenState, setSeenState] = useState(state);
+  if (seenState !== state) {
+    setSeenState(state);
+    if (state.status === 'success') {
+      setReplaced(null);
+      setImported(false);
+    }
+  }
 
   // The PDF export only uses text the person confirmed and the server stored.
   const confirmedContent = state.status === 'success' ? state.content : saved?.content;
@@ -103,7 +109,7 @@ export function ResumeEditor({
   }, [state]);
 
   const onSubmit = handleSubmit((values) => {
-    if (busy) return;
+    if (saving) return;
     setExportNotice(null);
     setAnnouncement(null);
     const data = new FormData();
@@ -114,31 +120,25 @@ export function ResumeEditor({
     startTransition(() => formAction(data));
   });
 
-  async function importPdf(file: File | undefined) {
-    if (!file || importing) return;
-    setImporting(true);
-    setImportNotice({ tone: 'info', text: 'Lendo o PDF no seu navegador…' });
-    setAnnouncement('Lendo o PDF no seu navegador…');
-    const result = await extractResumeText(file);
-    setImporting(false);
-    if (fileInput.current) fileInput.current.value = '';
-    if (!result.ok) {
-      // The alert is assertive and the file input (still focused) points to it.
-      setImportNotice({ tone: 'danger', text: pdfImportMessages[result.error] });
-      setAnnouncement('');
-      return;
-    }
-    const replaced = getValues('content').trim().length > 0;
-    setValue('content', result.text, { shouldDirty: true, shouldValidate: true });
+  function acceptImport(text: string) {
+    const draft = getValues('content');
+    setReplaced(draft.trim() ? { content: draft, source: getValues('source') } : null);
+    setValue('content', text, { shouldDirty: true, shouldValidate: true });
     setValue('source', 'pdf', { shouldDirty: true });
     setValue('confirmed', false);
-    const text = `Texto importado de ${file.name}, ${result.pages} ${
-      result.pages === 1 ? 'página' : 'páginas'
-    }${result.truncatedPages ? ` (apenas as ${RESUME_PDF_MAX_PAGES} primeiras)` : ''}${
-      replaced ? '; ele substituiu o texto anterior do campo' : ''
-    }. Revise e corrija antes de salvar e marque a confirmação de novo. O arquivo não foi enviado.`;
-    setImportNotice({ tone: 'success', text });
-    setAnnouncement(text);
+    setImported(true);
+    setAnnouncement('Texto importado para o editor. Revise e confirme antes de salvar.');
+    setFocus('content');
+  }
+
+  function undoImport() {
+    if (!replaced) return;
+    setValue('content', replaced.content, { shouldDirty: true, shouldValidate: true });
+    setValue('source', replaced.source, { shouldDirty: true });
+    setValue('confirmed', false);
+    setReplaced(null);
+    setImported(false);
+    setAnnouncement('Troca desfeita. O texto anterior voltou ao editor.');
     setFocus('content');
   }
 
@@ -158,8 +158,14 @@ export function ResumeEditor({
       link.download = `curriculo-${fileSlug(profileName)}.pdf`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1_000);
-      setExportNotice({ tone: 'success', text: 'PDF gerado com a última versão salva.' });
-      setAnnouncement('PDF gerado com a última versão salva.');
+      const omitted = unsupportedCharacters(confirmedContent);
+      const text = `PDF gerado com a última versão salva.${
+        omitted.length
+          ? ` Estes caracteres não existem na fonte do PDF e ficaram de fora: ${omitted.join(' ')}`
+          : ''
+      }`;
+      setExportNotice({ tone: 'success', text });
+      setAnnouncement(text);
     } catch {
       setExportNotice({ tone: 'danger', text: 'Não foi possível gerar o PDF. Tente novamente.' });
     } finally {
@@ -169,65 +175,11 @@ export function ResumeEditor({
 
   return (
     <div className="grid gap-6">
-      <section aria-labelledby="resume-import-heading" className="grid gap-2">
-        <h2 id="resume-import-heading" className="text-lg font-semibold text-fg">
-          Importar de um PDF (opcional)
-        </h2>
-        <p className="text-sm text-fg-muted">
-          O PDF é lido no seu navegador e não é enviado nem guardado. Precisa ter texto selecionável
-          (até {RESUME_PDF_MAX_MEGABYTES} MB e {RESUME_PDF_MAX_PAGES} páginas); PDFs escaneados não
-          são lidos. O texto importado substitui o que estiver no campo.
-        </p>
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {/* Visually hidden (not display:none) so the real input stays keyboard accessible.
-              Not `disabled` while reading: a disabled element drops keyboard focus to <body>. */}
-          <input
-            id={fileInputId}
-            ref={fileInput}
-            type="file"
-            accept="application/pdf,.pdf"
-            aria-busy={importing}
-            aria-describedby={
-              importNotice ? `${fileInputId}-name ${fileInputId}-notice` : `${fileInputId}-name`
-            }
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (file) setFileName(file.name);
-              void importPdf(file);
-            }}
-            className="peer sr-only"
-          />
-          <label
-            htmlFor={fileInputId}
-            className="inline-flex cursor-pointer items-center rounded-md border border-line-strong bg-surface-sunken px-3 py-1.5 text-sm font-medium text-fg hover:bg-secondary-hover peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2"
-          >
-            Selecionar PDF
-          </label>
-          <span
-            id={`${fileInputId}-name`}
-            role="status"
-            className="min-w-0 max-w-full break-all text-sm text-fg-muted"
-          >
-            {fileName ?? 'Nenhum arquivo selecionado'}
-          </span>
-        </div>
-        {importNotice && (
-          <Alert
-            id={`${fileInputId}-notice`}
-            variant={importNotice.tone}
-            title={
-              importNotice.tone === 'danger'
-                ? 'PDF não importado'
-                : importNotice.tone === 'success'
-                  ? 'Texto importado'
-                  : 'Lendo o PDF'
-            }
-            {...visualOnly(importNotice.tone)}
-          >
-            {importNotice.text}
-          </Alert>
-        )}
-      </section>
+      <ResumeImport
+        hasDraft={() => getValues('content').trim().length > 0}
+        announce={setAnnouncement}
+        onAccept={acceptImport}
+      />
 
       {/* One always-mounted polite region: inserted `status` nodes are not announced reliably. */}
       <div role="status" aria-live="polite" className="sr-only">
@@ -239,6 +191,16 @@ export function ResumeEditor({
           Currículo de {profileName}
         </h2>
         <input type="hidden" {...register('source')} />
+        {imported && (
+          <Alert variant="info" title="Texto importado, ainda não salvo" {...visualOnly('info')}>
+            <p>Revise e corrija abaixo. Seu currículo salvo só muda quando você salvar.</p>
+            {replaced && (
+              <Button type="button" variant="secondary" className="mt-3" onClick={undoImport}>
+                Desfazer troca e recuperar o texto anterior
+              </Button>
+            )}
+          </Alert>
+        )}
         <Textarea
           id="resume-content"
           label="Texto do currículo"
@@ -261,8 +223,10 @@ export function ResumeEditor({
         />
         <div className="flex flex-wrap items-center gap-3">
           {/* aria-disabled keeps focus on the button while the request runs. */}
-          <Button type="submit" aria-disabled={busy}>
-            {saving ? 'Salvando currículo…' : 'Salvar currículo'}
+          <Button type="submit" aria-disabled={saving}>
+            <PendingLabel pending={saving} pendingText="Salvando currículo…">
+              Salvar currículo
+            </PendingLabel>
           </Button>
           <Button
             type="button"
@@ -271,7 +235,9 @@ export function ResumeEditor({
             aria-describedby={exportHintId}
             onClick={() => void downloadPdf()}
           >
-            {exporting ? 'Gerando PDF…' : 'Baixar PDF'}
+            <PendingLabel pending={exporting} pendingText="Gerando PDF…">
+              Baixar PDF
+            </PendingLabel>
           </Button>
           <span id={exportHintId} className="text-sm text-fg-muted">
             {!confirmedContent

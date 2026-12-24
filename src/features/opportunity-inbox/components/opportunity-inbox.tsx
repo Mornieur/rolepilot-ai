@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { startTransition, useMemo, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
-import { saveJobStatusAction } from '@/features/job-actions/actions';
-import { initialJobStatusActionState } from '@/features/job-actions/action-state';
+import { useMemo, useState } from 'react';
+import { Badge, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
+import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
+import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
 import { inboxWarnings, whyMatches } from '@/features/opportunity-inbox/inbox';
+import { summarizeInbox } from '@/features/opportunity-inbox/summary';
 import type {
   InboxOpportunity,
   InboxSummary,
@@ -28,75 +29,6 @@ function relativeDate(value: string) {
   if (hours < 1) return 'descoberta há menos de uma hora';
   if (hours < 24) return `descoberta há ${hours}h`;
   return `descoberta em ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value))}`;
-}
-
-function OpportunityActions({
-  opportunity,
-  onDecision,
-}: {
-  opportunity: InboxOpportunity;
-  onDecision: (status: JobUserStatus) => void;
-}) {
-  const [pending, setPending] = useState<JobUserStatus | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const actions: { status: Exclude<JobUserStatus, 'new'>; label: string }[] = [
-    { status: 'saved', label: 'Salvar' },
-    { status: 'applied', label: 'Candidatada' },
-    { status: 'ignored', label: 'Ignorar' },
-    { status: 'rejected', label: 'Não tenho interesse' },
-  ];
-  function submit(status: Exclude<JobUserStatus, 'new'>) {
-    setPending(status);
-    setMessage(null);
-    const formData = new FormData();
-    formData.set('profileId', opportunity.profileId);
-    formData.set('jobId', opportunity.job.id);
-    formData.set('status', status);
-    startTransition(async () => {
-      const result = await saveJobStatusAction(initialJobStatusActionState, formData);
-      setPending(null);
-      setMessage(result.message ?? null);
-      if (
-        result.status === 'success' &&
-        result.current &&
-        ['new', 'saved', 'ignored', 'applied', 'rejected'].includes(result.current)
-      )
-        onDecision(result.current as JobUserStatus);
-    });
-  }
-  return (
-    <div className="mt-4">
-      <div className="flex flex-wrap gap-2" aria-label={`Ações para ${opportunity.job.title}`}>
-        {actions.map((action) => (
-          <Button
-            key={action.status}
-            type="button"
-            variant={opportunity.decision === action.status ? 'primary' : 'secondary'}
-            disabled={pending !== null}
-            aria-pressed={opportunity.decision === action.status}
-            onClick={() => submit(action.status)}
-          >
-            {pending === action.status ? 'Salvando…' : action.label}
-          </Button>
-        ))}
-      </div>
-      {message && (
-        <p className="mt-2 text-sm" role="status">
-          {message}
-        </p>
-      )}
-      {opportunity.decision === 'applied' && (
-        <p className="mt-2 text-sm">
-          <Link
-            href={`/applications?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="font-medium text-link underline underline-offset-4"
-          >
-            Ver em Candidaturas
-          </Link>
-        </p>
-      )}
-    </div>
-  );
 }
 
 function OpportunityCard({
@@ -150,6 +82,11 @@ function OpportunityCard({
             <strong>Desejáveis:</strong> {opportunity.matchedPreferredKeywords.join(', ')}
           </p>
         )}
+        {isPostOnlyJob(opportunity.job) && (
+          <p className="mt-3">
+            <Badge variant="warning">Disponibilidade a confirmar</Badge>
+          </p>
+        )}
         {why && <p className="mt-3 text-sm text-fg-muted">{why}</p>}
         {warnings.length > 0 && (
           <section
@@ -164,11 +101,16 @@ function OpportunityCard({
             </ul>
           </section>
         )}
-        <OpportunityActions opportunity={opportunity} onDecision={onDecision} />
+        <JobStatusControls
+          profileId={opportunity.profileId}
+          jobId={opportunity.job.id}
+          currentStatus={opportunity.decision}
+          onChange={onDecision}
+        />
         <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
           <Link
             href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?profileId=${encodeURIComponent(opportunity.profileId)}`}
-            className="text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+            className="rounded-sm text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
           >
             Ver oportunidade
           </Link>
@@ -176,9 +118,10 @@ function OpportunityCard({
             href={opportunity.job.originalUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+            className="rounded-sm text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
           >
-            Abrir fonte <span className="sr-only">(abre em nova aba)</span>
+            {isPostOnlyJob(opportunity.job) ? 'Abrir publicação' : 'Abrir fonte'}{' '}
+            <span className="sr-only">(abre em nova aba)</span>
           </a>
         </div>
       </Card>
@@ -189,16 +132,19 @@ function OpportunityCard({
 export function OpportunityInbox({
   profileId,
   opportunities: initialOpportunities,
-  summary,
 }: {
   profileId: string;
   opportunities: InboxOpportunity[];
-  summary: InboxSummary;
+  /** Server counts at load; the header recounts from `opportunities` after each decision. */
+  summary?: InboxSummary;
 }) {
   const [opportunities, setOpportunities] = useState(initialOpportunities);
   const [status, setStatus] = useState('actionable');
   const [priority, setPriority] = useState<'all' | OpportunityPriority>('all');
   const [company, setCompany] = useState('all');
+  // Jobs decided here stay on screen under the current filters, with their new state and the
+  // control that undoes it, until the person changes a filter.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   // Switching profiles in the selector keeps this component mounted: start over from the new
   // profile's opportunities and filters instead of showing the previous profile's list.
   const [shownProfileId, setShownProfileId] = useState(profileId);
@@ -208,7 +154,9 @@ export function OpportunityInbox({
     setStatus('actionable');
     setPriority('all');
     setCompany('all');
+    setKept(new Set());
   }
+  const summary = useMemo(() => summarizeInbox(opportunities), [opportunities]);
   const companies = [
     ...new Set(opportunities.map((opportunity) => opportunity.companyName)),
   ].sort();
@@ -216,15 +164,17 @@ export function OpportunityInbox({
     () =>
       opportunities.filter(
         (opportunity) =>
-          (status === 'actionable'
+          kept.has(opportunity.job.id) ||
+          ((status === 'actionable'
             ? ['new', 'saved'].includes(opportunity.decision)
             : status === 'all' || opportunity.decision === status) &&
-          (priority === 'all' || opportunity.priority === priority) &&
-          (company === 'all' || opportunity.companyName === company),
+            (priority === 'all' || opportunity.priority === priority) &&
+            (company === 'all' || opportunity.companyName === company)),
       ),
-    [company, opportunities, priority, status],
+    [company, kept, opportunities, priority, status],
   );
   function decisionChanged(jobId: string, decision: JobUserStatus) {
+    setKept((current) => new Set(current).add(jobId));
     setOpportunities((current) =>
       current.map((opportunity) =>
         opportunity.job.id === jobId ? { ...opportunity, decision } : opportunity,
@@ -263,7 +213,10 @@ export function OpportunityInbox({
           <Select
             label="Status"
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => {
+              setKept(new Set());
+              setStatus(event.target.value);
+            }}
             fullWidth
           >
             <option value="actionable">Sem decisão e salvas</option>
@@ -277,7 +230,10 @@ export function OpportunityInbox({
           <Select
             label="Prioridade"
             value={priority}
-            onChange={(event) => setPriority(event.target.value as 'all' | OpportunityPriority)}
+            onChange={(event) => {
+              setKept(new Set());
+              setPriority(event.target.value as 'all' | OpportunityPriority);
+            }}
             fullWidth
           >
             <option value="all">Todas</option>
@@ -288,7 +244,10 @@ export function OpportunityInbox({
           <Select
             label="Empresa"
             value={company}
-            onChange={(event) => setCompany(event.target.value)}
+            onChange={(event) => {
+              setKept(new Set());
+              setCompany(event.target.value);
+            }}
             fullWidth
           >
             <option value="all">Todas</option>

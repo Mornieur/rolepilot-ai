@@ -3,6 +3,7 @@ import { PageContainer, PageContent, PageHeader } from '@/components/page-layout
 import { selectAccessibleProfile } from '@/features/auth/policy';
 import { requirePageUser } from '@/features/auth/server/auth';
 import { listManualJobsForProfile } from '@/features/jobs/server/persisted-jobs';
+import { LinkedInSearches } from '@/features/manual-jobs/components/linkedin-searches';
 import { ManualJobForm } from '@/features/manual-jobs/components/manual-job-form';
 import { ManualJobList } from '@/features/manual-jobs/components/manual-job-list';
 import { InboxProfileSelector } from '@/features/opportunity-inbox/components/inbox-profile-selector';
@@ -63,6 +64,7 @@ export default async function ManualJobsPage({
         )}
         {profile && (
           <>
+            <LinkedInSearches profile={profile} />
             <Surface className="mt-6 p-5">
               <h2 className="mb-4 text-lg font-semibold">Nova vaga para {profile.name}</h2>
               <ManualJobForm profileId={profile.id} />

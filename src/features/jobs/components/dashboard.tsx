@@ -1,11 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Card, Select, Surface } from '@feitoza-ui/core';
 
+import { textLink } from '@/components/button-styles';
 import { PageContainer, PageContent, PageHeader, SectionHeader } from '@/components/page-layout';
+import { SkeletonBlocks } from '@/components/page-skeleton';
 import { SectionFailureNotice } from '@/components/section-failure';
 import type { HomeCollection, HomeProfileSummary } from '@/features/home/server/load-home';
 import type { Section } from '@/lib/diagnostics';
@@ -25,8 +27,7 @@ export type DashboardProps = {
   lastCollection: Section<HomeCollection>;
 };
 
-const linkClass =
-  'text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus';
+const linkClass = `text-sm ${textLink}`;
 
 const collectionStatusLabels: Record<string, string> = {
   success: 'sucesso',
@@ -56,7 +57,10 @@ function Metric({
     </Card>
   );
   return href ? (
-    <Link href={href} className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-focus">
+    <Link
+      href={href}
+      className="block rounded-lg transition-shadow duration-150 focus-ring hover:shadow-md active:shadow-none"
+    >
       {body}
     </Link>
   ) : (
@@ -81,6 +85,7 @@ export function Dashboard({
   selectedProfileId: initialProfileId,
 }: DashboardProps) {
   const router = useRouter();
+  const [switching, startSwitch] = useTransition();
   const [selectedProfileId, setSelectedProfileId] = useState(
     initialProfileId ?? profiles[0]?.id ?? '',
   );
@@ -99,22 +104,6 @@ export function Dashboard({
           eyebrow="RolePilot AI"
           title="Inteligência de vagas para decisões focadas."
           description="Veja as oportunidades sob medida para você e o raciocínio por trás de cada recomendação."
-          actions={
-            <div className="flex flex-wrap gap-4">
-              <Link href={inboxHref} className={linkClass}>
-                Caixa
-              </Link>
-              <Link href={evaluateHref} className={linkClass}>
-                Avaliar vagas
-              </Link>
-              <Link href="/insights" className={linkClass}>
-                Visão geral
-              </Link>
-              <Link href="/profiles" className={linkClass}>
-                Gerenciar perfis
-              </Link>
-            </div>
-          }
         />
         <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <p className="text-sm text-fg-muted">
@@ -129,7 +118,8 @@ export function Dashboard({
               onChange={(event) => {
                 const id = event.target.value;
                 setSelectedProfileId(id);
-                if (!summaries[id]) router.push(`/?profileId=${encodeURIComponent(id)}`);
+                if (!summaries[id])
+                  startSwitch(() => router.push(`/?profileId=${encodeURIComponent(id)}`));
               }}
               fullWidth
             >
@@ -142,21 +132,27 @@ export function Dashboard({
           </div>
         </div>
         <div className="py-8">
-          {summary?.ok ? (
+          {switching || !summary ? (
+            <section aria-busy="true" aria-label="Resumo do perfil">
+              <p role="status" className="text-sm font-medium text-fg-muted">
+                Carregando o resumo deste perfil…
+              </p>
+              <div className="mt-4 grid gap-6">
+                <SkeletonBlocks layout="metrics" />
+                <SkeletonBlocks layout="metrics" />
+              </div>
+            </section>
+          ) : summary.ok ? (
             <ProfileSummary
               summary={summary.data}
               inboxHref={inboxHref}
               evaluateHref={evaluateHref}
             />
-          ) : summary ? (
+          ) : (
             <SectionFailureNotice
               failure={summary.failure}
               what="o resumo das vagas deste perfil"
             />
-          ) : (
-            <p role="status" className="text-sm text-fg-muted">
-              Carregando o resumo deste perfil…
-            </p>
           )}
         </div>
         <CompaniesRegion companies={companies} lastCollection={lastCollection} />

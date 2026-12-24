@@ -1,3 +1,4 @@
+import { parseLinkedInPostUrl, postExternalId } from '@/features/manual-jobs/linkedin';
 import type { ManualJobPlatform } from '@/types/domain';
 
 export type ParsedJobUrl = {
@@ -13,7 +14,7 @@ export type JobUrlResult = { ok: true; value: ParsedJobUrl } | { ok: false; erro
 export const jobUrlErrorMessages: Record<JobUrlError, string> = {
   'invalid-url': 'Informe um link http(s) válido para a vaga.',
   'missing-job-id':
-    'Este link não identifica uma vaga. Use o link direto: linkedin.com/jobs/view/<número> ou um link do Indeed com jk=<código>.',
+    'Este link não identifica uma vaga nem uma publicação. Use o link direto: linkedin.com/jobs/view/<número>, o link copiado da publicação ou um link do Indeed com jk=<código>.',
 };
 
 const trackingParameter = /^(utm_[a-z]+|gclid|fbclid|mc_[a-z]+|trk|trackingid|refid)$/i;
@@ -43,6 +44,12 @@ export function parseManualJobUrl(raw: string): JobUrlResult {
   if (!host.includes('.')) return { ok: false, error: 'invalid-url' };
 
   if (isHost(host, 'linkedin.com') || host === 'lnkd.in') {
+    const post = parseLinkedInPostUrl(value);
+    if (post)
+      return {
+        ok: true,
+        value: { platform: 'linkedin', externalId: postExternalId(post), canonicalUrl: post.url },
+      };
     const fromPath = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d+)\/?$/)?.[1];
     const fromQuery = url.pathname.startsWith('/jobs')
       ? url.searchParams.get('currentJobId')
@@ -82,4 +89,24 @@ export function parseManualJobUrl(raw: string): JobUrlResult {
     if (trackingParameter.test(key)) url.searchParams.delete(key);
   const canonicalUrl = url.toString();
   return { ok: true, value: { platform: 'other', externalId: canonicalUrl, canonicalUrl } };
+}
+
+/**
+ * The collected job a link points to, when it is an ad from a source RolePilot already reads:
+ * a Greenhouse board or a company page embedding it (`gh_jid`), or an InHire page.
+ */
+export function collectedJobIdentity(
+  canonicalUrl: string,
+): { provider: 'greenhouse' | 'inhire'; externalId: string } | null {
+  const url = new URL(canonicalUrl);
+  const host = url.hostname;
+  const greenhouseId =
+    url.searchParams.get('gh_jid') ??
+    (isHost(host, 'greenhouse.io') ? /\/jobs\/(\d+)\/?$/.exec(url.pathname)?.[1] : null);
+  if (greenhouseId && /^\d{5,20}$/.test(greenhouseId))
+    return { provider: 'greenhouse', externalId: greenhouseId };
+  const inhireId = isHost(host, 'inhire.app')
+    ? /^\/vagas\/([0-9a-f-]{36})(?:\/|$)/i.exec(url.pathname)?.[1]
+    : null;
+  return inhireId ? { provider: 'inhire', externalId: inhireId.toLowerCase() } : null;
 }

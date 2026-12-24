@@ -12,7 +12,13 @@ vi.mock('@/features/profiles/server/supabase', () => ({
   getSupabaseServerClient: () => ({
     from: () => {
       const filters: [string, unknown][] = [];
-      const matches = () => db.rows.filter((row) => filters.every(([k, v]) => row[k] === v));
+      let endsWith: [string, string] | null = null;
+      const matches = () =>
+        db.rows.filter(
+          (row) =>
+            filters.every(([k, v]) => row[k] === v) &&
+            (!endsWith || String(row[endsWith[0]]).endsWith(endsWith[1])),
+        );
       const chain = {
         select: () => chain,
         eq: (column: string, value: unknown) => {
@@ -20,6 +26,11 @@ vi.mock('@/features/profiles/server/supabase', () => ({
           db.filters.push([column, value]);
           return chain;
         },
+        ilike: (column: string, pattern: string) => {
+          endsWith = [column, pattern.replace(/^%/, '')];
+          return chain;
+        },
+        limit: () => chain,
         maybeSingle: async () => ({ data: matches()[0] ?? null, error: null }),
         single: async () => ({ data: matches()[0] ?? null, error: null }),
         update: (values: Row) => ({
@@ -74,6 +85,7 @@ const input = (overrides: Record<string, string> = {}) =>
     companyName: 'Acme',
     location: 'Brasil',
     workModel: 'Remote',
+    postUrl: '',
     description: 'React, TypeScript e testes automatizados em produto web.',
     ...overrides,
   });
@@ -150,5 +162,66 @@ describe('saveManualJob', () => {
     const pending = saveManualJob(input());
     db.rows.push(original);
     await expect(pending).resolves.toMatchObject({ status: 'updated' });
+  });
+
+  describe('LinkedIn posts', () => {
+    const post = 'https://www.linkedin.com/posts/acme_vaga-activity-7123456789012345678-AbCd';
+    const postUrl = 'https://www.linkedin.com/feed/update/urn:li:activity:7123456789012345678/';
+    const official = 'https://acme.example.test/vagas/front-end';
+
+    it('saves a post alone and turns the same row into the official ad later', async () => {
+      const first = await saveManualJob(input({ url: '', postUrl: post }));
+      expect(db.rows[0]).toMatchObject({
+        source_platform: 'linkedin',
+        external_id: 'post:activity:7123456789012345678',
+        original_url: postUrl,
+      });
+      const second = await saveManualJob(input({ url: official, postUrl }));
+      expect(second.status).toBe('updated');
+      expect(second.job.id).toBe(first.job.id);
+      expect(db.rows).toHaveLength(1);
+      expect(db.rows[0]).toMatchObject({
+        source_platform: 'other',
+        external_id: official,
+        original_url: official,
+      });
+      expect(String(db.rows[0].description_text).endsWith(postUrl)).toBe(true);
+    });
+
+    it('does not replace the official ad when only its post is sent again', async () => {
+      await saveManualJob(input({ url: official, postUrl: post }));
+      const again = await saveManualJob(input({ url: post, title: 'Título do post' }));
+      expect(again.status).toBe('updated');
+      expect(db.rows).toHaveLength(1);
+      expect(db.rows[0]).toMatchObject({
+        original_url: official,
+        title: 'Desenvolvedora Front-end',
+      });
+    });
+
+    it('never matches a post saved by another profile', async () => {
+      await saveManualJob(input({ url: '', postUrl: post }));
+      const other = await saveManualJob(input({ url: '', postUrl: post, profileId: profileB }));
+      expect(other.status).toBe('created');
+      expect(db.rows).toHaveLength(2);
+    });
+  });
+
+  it('points to the collected job instead of duplicating an ad RolePilot already reads', async () => {
+    await saveManualJob(input());
+    Object.assign(db.rows[0], {
+      id: 'shared',
+      provider: 'greenhouse',
+      external_id: '8935856002',
+      owner_profile_id: null,
+      source_platform: null,
+      company_name: null,
+      target_company_id: profileB,
+    });
+    const result = await saveManualJob(
+      input({ url: 'https://www.brex.com/careers/8935856002?gh_jid=8935856002' }),
+    );
+    expect(result).toMatchObject({ status: 'monitored', job: { id: 'shared' } });
+    expect(db.rows).toHaveLength(1);
   });
 });

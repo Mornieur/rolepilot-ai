@@ -1,7 +1,9 @@
 import { jobCompanyName } from '@/features/jobs/server/job-mapper';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import type { CandidateProfile, PersistedJob, JobUserStatus } from '@/types/domain';
-import type { InboxOpportunity, InboxSummary, OpportunityPriority } from './types';
+import type { InboxOpportunity, OpportunityPriority } from './types';
+
+export { summarizeInbox } from './summary';
 
 export const inboxNewWindowMs = 24 * 60 * 60 * 1000;
 
@@ -53,18 +55,6 @@ export function buildInboxOpportunities({
         left.job.title.localeCompare(right.job.title) ||
         left.job.id.localeCompare(right.job.id),
     );
-}
-
-export function summarizeInbox(opportunities: InboxOpportunity[]): InboxSummary {
-  return opportunities.reduce(
-    (summary, opportunity) => ({
-      compatible: summary.compatible + 1,
-      new: summary.new + Number(opportunity.isNew),
-      saved: summary.saved + Number(opportunity.decision === 'saved'),
-      excellent: summary.excellent + Number(opportunity.priority === 'excellent'),
-    }),
-    { compatible: 0, new: 0, saved: 0, excellent: 0 },
-  );
 }
 
 export function whyMatches(opportunity: InboxOpportunity) {

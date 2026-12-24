@@ -38,6 +38,31 @@ Leitura pontual de `boards-api.greenhouse.io/v1/boards/<board>/jobs`. As contage
 | C6 Bank           | `c6bank`      | 173   | Pessoa Desenvolvedora Back-end Java e Kotlin Pleno — https://job-boards.greenhouse.io/c6bank/jobs/4761157005 | Brasil                              |
 | Jusbrasil         | `jusbrasil`   | 18    | Senior Software Engineer - Fullstack Growth — https://job-boards.greenhouse.io/jusbrasil/jobs/6180048004     | **Incerta**: a vaga diz só “Remoto” |
 
+### Releitura para front-end (2026-12-23)
+
+Uma leitura por painel. As oito empresas abaixo aparecem como sugestão em `/companies` (`src/features/companies/suggested-companies.ts`); nenhuma foi cadastrada em produção.
+
+| Empresa     | Fonte / painel           | Vagas | O que havia para o Brasil                                       |
+| ----------- | ------------------------ | ----- | --------------------------------------------------------------- |
+| Brex        | Greenhouse `brex`        | 278   | Senior Software Engineer, Frontend (São Paulo)                  |
+| Wellhub     | Greenhouse `gympass`     | 65    | Senior Frontend Software Engineer (Brazil, Remote)              |
+| Canonical   | Greenhouse `canonical`   | 319   | Web Engineer e Senior Web Engineer (Home based, Worldwide)      |
+| Stone       | Greenhouse `stone`       | 209   | Software Engineer Pleno C# com React (Remoto)                   |
+| Jusbrasil   | Greenhouse `jusbrasil`   | 20    | Senior Software Engineer, Fullstack Growth (“Remoto”, sem país) |
+| Olist       | InHire `olist`           | 23    | Desenvolvedor Full Stack Pleno (Remote, BR)                     |
+| VTEX        | Greenhouse `vtex`        | 33    | 5 vagas de engenharia; nenhuma só de front-end nesta leitura    |
+| QuintoAndar | Greenhouse `quintoandar` | 77    | 5 vagas de engenharia; nenhuma só de front-end nesta leitura    |
+
+Lidas e sem vaga de front-end para o Brasil: cloudflare, datadog, figma, vercel, stripe, gitlab, ebanx, inter, c6bank, coinbase, airbnb, elastic, okta, mongodb, affirm e outras.
+
+## LinkedIn: atalhos e publicações (2026-12-23)
+
+- `/jobs/manual` abre a busca do próprio LinkedIn (publicações e vagas) com os cargos do perfil. O RolePilot não lê os resultados. Os parâmetros de filtro não são documentados pelo LinkedIn: se mudarem, a busca abre sem o filtro.
+- Uma publicação é identificada só pelo endereço (`/posts/…-activity-<id>` ou `/feed/update/urn:li:activity:<id>`).
+- Só a publicação: a vaga fica como “Disponibilidade a confirmar” (`external_id = post:<tipo>:<id>`).
+- Com o anúncio oficial, a mesma linha passa a ter o link oficial, e a publicação vira a última linha da descrição. Não houve migration.
+- Um anúncio do Greenhouse ou da InHire que já é coletado não é duplicado: o app aponta para a vaga existente. Nesse caso a publicação não é guardada, porque a vaga é compartilhada.
+
 “Remoto” não foi tratado como remoto global. GitLab tem board, mas as vagas de fullstack são só para Canadá e EUA. `nubank` existe com 0 vagas. Sem board no Greenhouse (404): wellhub, dlocal, tiendanube, nuvemshop, creditas, picpay, hotmart, pismo, cloudwalk, loggi, tractian, pipefy, cora, bitso, rappi, unico, alice, cobli, buser, zenvia, contaazul, omie, neon, ifood, hashicorp, mercadobitcoin, kovi, justos, dock.
 
 ## InHire: contrato confirmado (2026-12-07)

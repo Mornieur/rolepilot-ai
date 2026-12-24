@@ -38,9 +38,13 @@ export async function saveManualJobAction(
       jobId: saved.job.id,
       profileId: parsed.data.profileId,
       message:
-        saved.status === 'created'
-          ? 'Vaga adicionada ao perfil.'
-          : 'Esta vaga já estava registrada neste perfil; os dados foram atualizados.',
+        saved.status === 'monitored'
+          ? 'Esta vaga já é coletada do site da empresa. Nada foi duplicado: use a oportunidade existente.'
+          : saved.status === 'updated'
+            ? 'Esta vaga já estava registrada neste perfil; os dados foram atualizados.'
+            : parsed.data.postOnly
+              ? 'Publicação salva. Disponibilidade a confirmar: quando achar o anúncio oficial, salve de novo com os dois links.'
+              : 'Vaga adicionada ao perfil.',
     };
   } catch (error) {
     if (error instanceof AuthenticationRequiredError)

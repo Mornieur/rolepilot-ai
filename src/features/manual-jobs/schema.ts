@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { isPostOnlyJob, parseLinkedInPostUrl } from '@/features/manual-jobs/linkedin';
 import { parseManualJobUrl, jobUrlErrorMessages } from '@/features/manual-jobs/url';
 
 export const manualWorkModels = ['Remote', 'Hybrid', 'On-site'] as const;
@@ -15,7 +16,9 @@ const text = (label: string, max: number) =>
 export const manualJobInputSchema = z
   .object({
     profileId: z.uuid('Perfil inválido.'),
+    /** The ad's own page. Optional when only a LinkedIn post is known. */
     url: z.string().trim().max(2000, 'O link é longo demais.'),
+    postUrl: z.string().trim().max(2000, 'O link é longo demais.'),
     title: text('o cargo', 200),
     companyName: text('a empresa', 120),
     location: z
@@ -33,7 +36,25 @@ export const manualJobInputSchema = z
       .max(20_000, 'A descrição deve ter no máximo 20.000 caracteres.'),
   })
   .transform((input, context) => {
-    const parsed = parseManualJobUrl(input.url);
+    const post = input.postUrl ? parseLinkedInPostUrl(input.postUrl) : null;
+    if (input.postUrl && !post) {
+      context.addIssue({
+        code: 'custom',
+        path: ['postUrl'],
+        message:
+          'Este link não identifica uma publicação. No LinkedIn, use “Copiar link da publicação”.',
+      });
+      return z.NEVER;
+    }
+    if (!input.url && !post) {
+      context.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: 'Informe o link da vaga ou, se só houver a publicação, o link dela.',
+      });
+      return z.NEVER;
+    }
+    const parsed = parseManualJobUrl(input.url || post!.url);
     if (!parsed.ok) {
       context.addIssue({
         code: 'custom',
@@ -42,7 +63,18 @@ export const manualJobInputSchema = z
       });
       return z.NEVER;
     }
-    return { ...input, source: parsed.value };
+    // A post pasted in the ad field is still only a post.
+    const postOnly = isPostOnlyJob({
+      provider: 'manual',
+      sourcePlatform: parsed.value.platform,
+      externalId: parsed.value.externalId,
+    });
+    return {
+      ...input,
+      source: parsed.value,
+      post: post ?? (postOnly ? parseLinkedInPostUrl(parsed.value.canonicalUrl) : null),
+      postOnly,
+    };
   });
 
 export type ManualJobInput = z.output<typeof manualJobInputSchema>;
@@ -55,6 +87,7 @@ export function parseManualJobFormData(formData: FormData) {
   return manualJobInputSchema.safeParse({
     profileId: value('profileId'),
     url: value('url'),
+    postUrl: value('postUrl'),
     title: value('title'),
     companyName: value('companyName'),
     location: value('location'),

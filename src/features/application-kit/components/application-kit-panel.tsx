@@ -4,11 +4,20 @@ import Link from 'next/link';
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 
 import { Alert, Badge, Button, Surface, Textarea } from '@/components/feitoza-ui';
-import { generateApplicationKitAction } from '@/features/application-kit/actions';
-import { initialApplicationKitActionState } from '@/features/application-kit/action-state';
+import {
+  generateApplicationKitAction,
+  saveKitResumeAction,
+} from '@/features/application-kit/actions';
+import {
+  initialApplicationKitActionState,
+  initialKitResumeEditState,
+} from '@/features/application-kit/action-state';
 import { KIT_MAX_QUESTIONS, KIT_MAX_QUESTIONS_INPUT } from '@/features/application-kit/questions';
 import type { ApplicationKit } from '@/features/application-kit/schema';
 import type { StoredApplicationKit } from '@/features/application-kit/server/kits';
+import { unsupportedCharacters } from '@/features/resume/pdf/blocks';
+import { RESUME_MAX_CHARS } from '@/features/resume/schema';
+import { PendingLabel } from '@/components/pending-label';
 
 export type KitListItem = { kit: StoredApplicationKit; stale: boolean };
 
@@ -82,14 +91,18 @@ export function ApplicationKitPanel({
   const latest: KitListItem | null = fresh ? { kit: fresh, stale: false } : (kits[0] ?? null);
   const previous = kits.filter((item) => item.kit.id !== latest?.kit.id);
   const live = pending
-    ? 'Gerando o kit de candidatura…'
-    : (announcement ?? (fresh ? 'Kit gerado. Ele aparece abaixo do botão.' : ''));
+    ? 'Gerando o currículo para esta vaga…'
+    : (announcement ??
+      (fresh ? 'Currículo gerado. Ele aparece abaixo do botão, pronto para revisar.' : ''));
 
   return (
-    <section id="application-kit" className="mt-8" aria-labelledby={headingId}>
+    <section id="application-kit" className="mt-8 scroll-mt-20" aria-labelledby={headingId}>
       <h2 id={headingId} className="text-2xl font-semibold">
-        Kit de candidatura
+        Currículo e kit para esta vaga
       </h2>
+      <p className="mt-1 text-sm text-fg-muted">
+        Gere, revise e baixe o PDF. Seu currículo-base não muda.
+      </p>
       <div role="status" aria-live="polite" className="sr-only">
         {live}
       </div>
@@ -101,7 +114,10 @@ export function ApplicationKitPanel({
           </p>
         ) : resumeUpdatedAt === null ? (
           <Alert variant="info" title="Falta o currículo-base" {...quiet}>
-            <p>Este perfil ainda não tem currículo-base. Cadastre-o para gerar o kit.</p>
+            <p>
+              Este perfil ainda não tem currículo-base. Cadastre-o para gerar o currículo desta
+              vaga.
+            </p>
             <Link
               className="mt-2 inline-block font-medium underline"
               href={`/profiles/resume?profileId=${encodeURIComponent(profileId)}`}
@@ -130,8 +146,8 @@ export function ApplicationKitPanel({
             <p className="text-sm text-fg-muted">
               Para montar o kit, enviamos ao Gemini o currículo-base deste perfil (salvo em{' '}
               {dateTime(resumeUpdatedAt)}), a descrição desta vaga e as perguntas que você colar,
-              exceto as pessoais. Seu nome e contato ficam de fora. O kit só reaproveita trechos do
-              seu currículo e da vaga; revise tudo antes de usar.
+              exceto as pessoais. As linhas de nome e contato do topo ficam de fora. O resultado só
+              reaproveita trechos do seu currículo e da vaga; revise tudo antes de usar.
             </p>
             <Textarea
               id="kit-questions"
@@ -148,14 +164,16 @@ export function ApplicationKitPanel({
             <div>
               {/* aria-disabled keeps focus on the button while the request runs. */}
               <Button type="submit" aria-disabled={pending}>
-                {pending ? 'Gerando kit…' : 'Gerar kit de candidatura'}
+                <PendingLabel pending={pending} pendingText="Gerando currículo…">
+                  {latest ? 'Gerar nova versão para esta vaga' : 'Gerar currículo para esta vaga'}
+                </PendingLabel>
               </Button>
             </div>
           </form>
         )}
 
         {state.status === 'error' && state.message && (
-          <Alert variant="danger" title="Kit não gerado" role="alert">
+          <Alert variant="danger" title="Currículo não gerado" role="alert">
             {state.message}
             {latest ? ' A versão anterior continua abaixo.' : ''}
           </Alert>
@@ -168,10 +186,11 @@ export function ApplicationKitPanel({
 
         {latest && (
           <KitView
+            key={latest.kit.id}
             item={latest}
             jobTitle={jobTitle}
             announce={announce}
-            title={fresh ? 'Kit gerado agora' : 'Último kit'}
+            title={fresh ? 'Versão gerada agora' : 'Última versão'}
             headingRef={fresh ? freshHeading : undefined}
           />
         )}
@@ -275,10 +294,33 @@ function KitView({
   headingRef?: React.Ref<HTMLHeadingElement>;
   announce: Announce;
 }) {
-  const { kit } = item;
+  const [editState, editAction, saving] = useActionState(
+    saveKitResumeAction,
+    initialKitResumeEditState,
+  );
+  // The latest server answer wins over the row the page was rendered with.
+  const kit = editState.kit ?? item.kit;
   const content: ApplicationKit = kit.kit;
+  const resumeText = content.editedResume ?? content.tailoredResume;
+  const [draft, setDraft] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const [omitted, setOmitted] = useState<string[]>([]);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const editing = draft !== null;
+  useEffect(() => {
+    if (editing) editor.current?.focus();
+  }, [editing]);
+  // Close the editor only after the server confirms; a failed save keeps the draft on screen.
+  const [seen, setSeen] = useState(editState);
+  if (seen !== editState) {
+    setSeen(editState);
+    if (editState.status === 'success') setDraft(null);
+  }
+  useEffect(() => {
+    if (editState.status === 'success') editButton.current?.focus();
+  }, [editState]);
   const headingId = useId();
 
   async function downloadPdf() {
@@ -289,15 +331,21 @@ function KitView({
       const { renderResumePdf } = await import('@/features/resume/pdf/resume-pdf');
       const blob = await renderResumePdf({
         title: `Currículo — ${jobTitle}`,
-        content: content.tailoredResume,
+        content: resumeText,
       });
+      const left = unsupportedCharacters(resumeText);
+      setOmitted(left);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.download = `curriculo-adaptado-${slug(jobTitle)}.pdf`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1_000);
-      announce('PDF do currículo adaptado baixado.');
+      announce(
+        left.length
+          ? `PDF baixado. Ficaram de fora caracteres que a fonte não tem: ${left.join(' ')}`
+          : 'PDF do currículo adaptado baixado.',
+      );
     } catch {
       setExportError(true);
       announce('Não foi possível gerar o PDF. Tente novamente.');
@@ -319,54 +367,157 @@ function KitView({
         {item.stale && <Badge variant="warning">Currículo alterado depois desta versão</Badge>}
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="font-semibold">Currículo adaptado</h4>
-          <CopyButton
-            text={content.tailoredResume}
-            label={`Copiar currículo adaptado${versionSuffix}`}
-            done="Currículo adaptado copiado."
-            announce={announce}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label={`Baixar PDF do currículo adaptado${versionSuffix}`}
-            aria-disabled={exporting}
-            onClick={() => void downloadPdf()}
-          >
-            {exporting ? 'Gerando PDF…' : 'Baixar PDF'}
-          </Button>
+          {content.editedResume && <Badge variant="info">Editado por você</Badge>}
         </div>
         <p className="text-sm text-fg-muted">
-          Mesmos trechos do seu currículo, reorganizados para esta vaga.
+          {content.editedResume
+            ? 'Sua revisão. O PDF e a cópia usam este texto; a versão gerada continua guardada.'
+            : 'Mesmos trechos do seu currículo, reorganizados para esta vaga. Revise antes de baixar.'}
         </p>
+        {editing ? (
+          <form action={editAction} className="grid gap-3">
+            <input type="hidden" name="kitId" value={kit.id} />
+            <input type="hidden" name="profileId" value={kit.profileId} />
+            <input type="hidden" name="jobId" value={kit.jobId} />
+            <Textarea
+              ref={editor}
+              id={`${headingId}-editor`}
+              name="content"
+              label={`Revisar currículo da vaga${versionSuffix}`}
+              helperText={`Use "# " para títulos e "- " para itens. Inclua só o que for verdade. Até ${RESUME_MAX_CHARS.toLocaleString('pt-BR')} caracteres.`}
+              rows={16}
+              maxLength={RESUME_MAX_CHARS}
+              value={draft ?? ''}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+              fullWidth
+              resize="vertical"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={saving}>
+                <PendingLabel pending={saving} pendingText="Salvando…">
+                  Salvar revisão
+                </PendingLabel>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={saving}
+                onClick={() => {
+                  setDraft(null);
+                  announce('Edição cancelada. Nada mudou.');
+                }}
+              >
+                Cancelar edição
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                aria-label={`Baixar PDF do currículo adaptado${versionSuffix}`}
+                aria-disabled={exporting}
+                onClick={() => void downloadPdf()}
+              >
+                <PendingLabel pending={exporting} pendingText="Gerando PDF…">
+                  Baixar PDF
+                </PendingLabel>
+              </Button>
+              <Button
+                ref={editButton}
+                type="button"
+                variant="secondary"
+                aria-label={`Revisar e editar currículo adaptado${versionSuffix}`}
+                disabled={saving}
+                onClick={() => setDraft(resumeText)}
+              >
+                Revisar e editar
+              </Button>
+              <CopyButton
+                text={resumeText}
+                label={`Copiar currículo adaptado${versionSuffix}`}
+                done="Currículo adaptado copiado."
+                announce={announce}
+              />
+              {content.editedResume && (
+                <form action={editAction}>
+                  <input type="hidden" name="kitId" value={kit.id} />
+                  <input type="hidden" name="profileId" value={kit.profileId} />
+                  <input type="hidden" name="jobId" value={kit.jobId} />
+                  <input type="hidden" name="restore" value="1" />
+                  <Button type="submit" variant="secondary" disabled={saving}>
+                    <PendingLabel pending={saving} pendingText="Restaurando…">
+                      Desfazer minha edição
+                    </PendingLabel>
+                  </Button>
+                </form>
+              )}
+            </div>
+            <pre
+              tabIndex={0}
+              aria-label={`Currículo adaptado${versionSuffix}`}
+              className="max-h-96 overflow-auto rounded-md bg-surface-sunken p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-fg"
+            >
+              {resumeText}
+            </pre>
+          </>
+        )}
+        {editState.status === 'error' && editState.message && (
+          <p role="alert" className="text-sm text-danger-fg">
+            {editState.message}
+          </p>
+        )}
+        {editState.status === 'success' && !editing && (
+          <p role="status" className="text-sm text-fg-muted">
+            {editState.message}
+          </p>
+        )}
         {exportError && (
           <p className="text-sm text-warning-fg">Não foi possível gerar o PDF. Tente novamente.</p>
         )}
-        <pre
-          tabIndex={0}
-          aria-label={`Currículo adaptado${versionSuffix}`}
-          className="max-h-96 overflow-auto rounded-md bg-surface-sunken p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-fg"
-        >
-          {content.tailoredResume}
-        </pre>
+        {omitted.length > 0 && (
+          <p className="text-sm text-warning-fg">
+            A fonte do PDF não tem estes caracteres, e eles ficaram de fora: {omitted.join(' ')}
+          </p>
+        )}
       </div>
 
       {content.requirementMatches.length > 0 && (
-        <div className="grid gap-2">
-          <h4 className="font-semibold">O que a vaga pede e onde aparece no seu currículo</h4>
-          <ul className="grid gap-2 text-sm">
-            {content.requirementMatches.map((match, index) => (
-              <li key={`${index}-${match.quote}`}>
-                <q>{match.quote}</q>
-                <ul className="mt-1 list-disc pl-5 text-fg-muted">
-                  {match.evidence.map((text, evidenceIndex) => (
-                    <li key={`${evidenceIndex}-${text}`}>{text}</li>
-                  ))}
-                </ul>
-              </li>
-            ))}
+        <div className="grid gap-3">
+          <h4 className="font-semibold">Requisitos do anúncio e evidências no currículo</h4>
+          <ul className="grid gap-3 text-sm">
+            {[...content.requirementMatches]
+              .sort((a, b) => Number(b.evidence.length > 0) - Number(a.evidence.length > 0))
+              .map((match, index) => (
+                <li key={`${index}-${match.quote}`} className="rounded-md border border-line p-3">
+                  <Badge variant={match.evidence.length ? 'success' : 'warning'}>
+                    {match.evidence.length ? 'Evidência encontrada' : 'Evidência não encontrada'}
+                  </Badge>
+                  <p className="mt-2 [overflow-wrap:anywhere]">
+                    <span className="text-fg-muted">O anúncio pede: </span>
+                    <q>{match.quote}</q>
+                  </p>
+                  {match.evidence.length ? (
+                    <>
+                      <p className="mt-2 text-fg-muted">No seu currículo:</p>
+                      <ul className="mt-1 list-disc pl-5 [overflow-wrap:anywhere]">
+                        {match.evidence.map((text, evidenceIndex) => (
+                          <li key={`${evidenceIndex}-${text}`}>{text}</li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-fg-muted">
+                      A IA não apontou nenhum trecho do seu currículo. Se você tem essa experiência,
+                      acrescente ao currículo-base.
+                    </p>
+                  )}
+                </li>
+              ))}
           </ul>
         </div>
       )}

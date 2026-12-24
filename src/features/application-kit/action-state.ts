@@ -7,3 +7,10 @@ export type ApplicationKitActionState = {
   kit?: StoredApplicationKit;
 };
 export const initialApplicationKitActionState: ApplicationKitActionState = { status: 'idle' };
+
+export type KitResumeEditState = {
+  status: 'idle' | 'success' | 'error';
+  message?: string;
+  kit?: StoredApplicationKit;
+};
+export const initialKitResumeEditState: KitResumeEditState = { status: 'idle' };

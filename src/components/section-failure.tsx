@@ -6,6 +6,7 @@ import { useTransition } from 'react';
 
 import { Alert, Button } from '@/components/feitoza-ui';
 import type { SectionFailure } from '@/lib/diagnostics';
+import { PendingLabel } from '@/components/pending-label';
 
 /**
  * Failure notice for ONE region of a page. `what` is a short pt-BR noun phrase naming exactly
@@ -63,7 +64,9 @@ export function SectionFailureNotice({
           disabled={pending}
           onClick={() => startTransition(() => router.refresh())}
         >
-          {pending ? 'Tentando…' : 'Tentar de novo'}
+          <PendingLabel pending={pending} pendingText="Tentando…">
+            Tentar de novo
+          </PendingLabel>
         </Button>
       )}
     </Alert>

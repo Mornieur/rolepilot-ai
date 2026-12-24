@@ -81,6 +81,8 @@ contornos com 3:1. Nenhum valor da paleta aprovada mudou.
   `border.strong` no campo em repouso. Quando isso for aceito, a regra sai.
 - `src/components/app-shell.tsx`: cabeçalho, menu e gaveta continuam sendo HTML próprio com classes de
   token. O catálogo do FeitozaUI não tem um componente de navegação.
+- `src/features/resume/components/resume-import.tsx`: o seletor de arquivo é um `input` nativo com rótulo
+  estilizado por token. O FeitozaUI não tem seletor de arquivo.
 - `src/features/resume/pdf/resume-pdf.tsx`: as cores do PDF continuam em hex. O PDF não segue o tema
   da tela.
 

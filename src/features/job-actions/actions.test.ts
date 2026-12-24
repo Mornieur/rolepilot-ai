@@ -6,6 +6,8 @@ const dependencies = vi.hoisted(() => ({
   profile: vi.fn(),
   job: vi.fn(),
   save: vi.fn(),
+  undo: vi.fn(),
+  stage: vi.fn(),
   ownership: vi.fn(),
 }));
 vi.mock('@/features/auth/server/auth', () => ({
@@ -22,13 +24,15 @@ vi.mock('@/features/profiles/server/supabase', () => ({
 vi.mock('@/features/job-actions/server/job-statuses', () => ({
   JobStatusDataError: class JobStatusDataError extends Error {},
   saveStatus: dependencies.save,
+  undoStatus: dependencies.undo,
+  getApplicationStage: dependencies.stage,
 }));
 vi.mock('@/features/profiles/server/candidate-profiles', () => ({
   getCandidateProfileById: dependencies.profile,
 }));
 vi.mock('@/features/jobs/server/persisted-jobs', () => ({ getPersistedJobById: dependencies.job }));
 
-import { saveJobStatusAction } from './actions';
+import { saveJobStatusAction, undoJobStatusAction } from './actions';
 import { initialJobStatusActionState } from './action-state';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
@@ -103,5 +107,98 @@ describe('save job status action', () => {
       saveJobStatusAction(initialJobStatusActionState, form({ profileId, jobId, status: 'saved' })),
     ).resolves.toMatchObject({ status: 'error' });
     expect(dependencies.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('undo job status action', () => {
+  beforeEach(() => {
+    dependencies.profile.mockReset().mockResolvedValue({ id: profileId });
+    dependencies.job.mockReset().mockResolvedValue({ id: jobId });
+    dependencies.undo.mockReset().mockResolvedValue({ outcome: 'undone', status: 'new' });
+    dependencies.stage.mockReset().mockResolvedValue(null);
+    dependencies.ownership.mockReset().mockResolvedValue({ data: { user_id: profileId } });
+  });
+  const undo = (entries: Record<string, string>) =>
+    undoJobStatusAction(initialJobStatusActionState, form({ profileId, jobId, ...entries }));
+
+  it.each([
+    ['saved', 'Removida dos salvos.'],
+    ['ignored', 'Ignorar desfeito.'],
+    ['rejected', '“Não tenho interesse” desfeito.'],
+  ])(
+    'reverts %s to no decision, conditioned on the decision the person saw',
+    async (expected, message) => {
+      await expect(undo({ expected })).resolves.toEqual({
+        status: 'success',
+        current: 'new',
+        message,
+      });
+      expect(dependencies.undo).toHaveBeenCalledWith(profileId, jobId, expected);
+    },
+  );
+
+  it('refuses invalid input and decisions that cannot be undone', async () => {
+    for (const expected of ['new', 'other', ''])
+      await expect(undo({ expected })).resolves.toMatchObject({ status: 'error' });
+    await expect(
+      undoJobStatusAction(
+        initialJobStatusActionState,
+        form({ profileId: 'x', jobId, expected: 'saved' }),
+      ),
+    ).resolves.toMatchObject({ status: 'error' });
+    expect(dependencies.undo).not.toHaveBeenCalled();
+  });
+
+  it('refuses another person’s profile and jobs the profile cannot see', async () => {
+    dependencies.ownership.mockResolvedValue({
+      data: { user_id: '99999999-9999-4999-8999-999999999999' },
+    });
+    await expect(undo({ expected: 'saved' })).resolves.toMatchObject({ status: 'error' });
+    dependencies.ownership.mockResolvedValue({ data: { user_id: profileId } });
+    dependencies.job.mockResolvedValue({
+      id: jobId,
+      ownerProfileId: '33333333-3333-4333-8333-333333333333',
+    });
+    await expect(undo({ expected: 'saved' })).resolves.toMatchObject({ status: 'error' });
+    expect(dependencies.undo).not.toHaveBeenCalled();
+  });
+
+  it('asks for confirmation before undoing an application that has tracking', async () => {
+    dependencies.stage.mockResolvedValue('interview');
+    await expect(undo({ expected: 'applied' })).resolves.toEqual({
+      status: 'confirm',
+      current: 'applied',
+      applicationStage: 'interview',
+    });
+    expect(dependencies.undo).not.toHaveBeenCalled();
+
+    await expect(undo({ expected: 'applied', confirmed: '1' })).resolves.toMatchObject({
+      status: 'success',
+      current: 'new',
+      message: 'Marcação de candidatura desfeita.',
+    });
+    expect(dependencies.undo).toHaveBeenCalledWith(profileId, jobId, 'applied');
+  });
+
+  it('undoes an applied decision without tracking directly', async () => {
+    await expect(undo({ expected: 'applied' })).resolves.toMatchObject({ status: 'success' });
+    expect(dependencies.undo).toHaveBeenCalledOnce();
+  });
+
+  it('reports the current decision when it changed before the undo', async () => {
+    dependencies.undo.mockResolvedValue({ outcome: 'changed', status: 'ignored' });
+    await expect(undo({ expected: 'saved' })).resolves.toEqual({
+      status: 'error',
+      current: 'ignored',
+      message: 'A decisão mudou antes deste pedido: agora está “Ignorada”. Nada foi desfeito.',
+    });
+  });
+
+  it('keeps the decision when the database fails', async () => {
+    dependencies.undo.mockRejectedValue(new Error('down'));
+    await expect(undo({ expected: 'saved' })).resolves.toEqual({
+      status: 'error',
+      message: 'Não foi possível desfazer a decisão. Nada mudou.',
+    });
   });
 });

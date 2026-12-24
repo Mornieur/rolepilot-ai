@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Alert, Button, Surface } from '@/components/feitoza-ui';
 import { runCollectionNowAction } from '@/features/job-collection/actions';
 import type { CollectionRunResult } from '@/features/job-collection/types';
+import { PendingLabel } from '@/components/pending-label';
 
 type CollectionActionState =
   { ok: null } | { ok: true; result: CollectionRunResult } | { ok: false; message: string };
@@ -27,12 +28,14 @@ export function CollectionControl({
         Coleta de vagas
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
-        A coleta consulta empresas Greenhouse habilitadas; não analisa vagas com IA nem envia
-        notificações.
+        A coleta consulta as empresas do Greenhouse e da InHire com monitoramento ativo; não analisa
+        vagas com IA nem envia notificações.
       </p>
       <form action={action} className="mt-3">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Coletando vagas…' : 'Executar coleta agora'}
+          <PendingLabel pending={pending} pendingText="Coletando vagas…">
+            Executar coleta agora
+          </PendingLabel>
         </Button>
       </form>
       {pending && (

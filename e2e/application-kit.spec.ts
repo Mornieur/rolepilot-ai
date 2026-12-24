@@ -45,9 +45,10 @@ Ciência da Computação — USP (2014–2018)`;
 const description =
   'Buscamos pessoa com experiência em React e Next.js. Diferencial: design system e testes.';
 
-const kitRegion = (page: Page) => page.getByRole('region', { name: 'Kit de candidatura' });
+const kitRegion = (page: Page) =>
+  page.getByRole('region', { name: 'Currículo e kit para esta vaga' });
 const generate = (page: Page) =>
-  kitRegion(page).getByRole('button', { name: 'Gerar kit de candidatura' });
+  kitRegion(page).getByRole('button', { name: /^Gerar (currículo|nova versão) para esta vaga$/ });
 
 async function openJob(page: Page, account: Account, jobId: string) {
   await page.goto(`/opportunities/${jobId}?profileId=${account.profileId}`);
@@ -97,7 +98,7 @@ test('generates a kit only from résumé facts, keeps it after reload and export
     .getByLabel('Perguntas do formulário (opcional)')
     .fill('1. Fale sobre performance web.\n2. Qual é a sua pretensão salarial?');
   await generate(page).dblclick();
-  const latest = kitRegion(page).getByRole('article', { name: 'Kit gerado agora' });
+  const latest = kitRegion(page).getByRole('article', { name: 'Versão gerada agora' });
   await expect(latest).toBeVisible();
   expect(await geminiCalls(), 'a double click calls Gemini once').toBe(before + 1);
 
@@ -128,8 +129,29 @@ test('generates a kit only from résumé facts, keeps it after reload and export
   const { text: pdfText } = await extractText(await getDocumentProxy(bytes), { mergePages: true });
   expect(pdfText).toContain('Aumentou a cobertura de testes para 85%.');
 
+  // Review: the edit is what the PDF uses, survives a reload and can be undone.
+  await latest.getByRole('button', { name: 'Revisar e editar currículo adaptado' }).click();
+  const editor = latest.getByLabel('Revisar currículo da vaga');
+  await expect(editor).toBeFocused();
+  await editor.fill(`${text}\n- Linha revisada pela pessoa.`);
+  await expectNoAxeViolations(page);
+  await latest.getByRole('button', { name: 'Salvar revisão' }).click();
+  await expect(latest.getByText('Editado por você')).toBeVisible();
   await page.reload();
-  await expect(kitRegion(page).getByRole('article', { name: 'Último kit' })).toContainText(
+  const stored = kitRegion(page).getByRole('article', { name: 'Última versão' });
+  await expect(stored.locator('pre').first()).toContainText('Linha revisada pela pessoa.');
+  const editedDownload = page.waitForEvent('download');
+  await stored.getByRole('button', { name: 'Baixar PDF do currículo adaptado' }).click();
+  const edited = new Uint8Array(await readFile(await (await editedDownload).path()));
+  expect((await extractText(await getDocumentProxy(edited), { mergePages: true })).text).toContain(
+    'Linha revisada pela pessoa.',
+  );
+  await stored.getByRole('button', { name: 'Desfazer minha edição' }).click();
+  await expect(stored.getByText('Editado por você')).toHaveCount(0);
+  await expect(stored.locator('pre').first()).not.toContainText('Linha revisada pela pessoa.');
+
+  await page.reload();
+  await expect(kitRegion(page).getByRole('article', { name: 'Última versão' })).toContainText(
     'Olá, equipe Acme.',
   );
 });
@@ -147,7 +169,7 @@ test('a failed or unfaithful generation keeps the previous kit and the résumé 
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await generate(page).click();
-  await expect(kitRegion(page).getByRole('article', { name: 'Kit gerado agora' })).toBeVisible();
+  await expect(kitRegion(page).getByRole('article', { name: 'Versão gerada agora' })).toBeVisible();
 
   await renameJob(jobId, 'Frontend Engineer [falha]');
   await openJob(page, owner, jobId);
@@ -156,7 +178,7 @@ test('a failed or unfaithful generation keeps the previous kit and the résumé 
   await expect(kitRegion(page).getByRole('alert')).toContainText(
     'A versão anterior continua abaixo.',
   );
-  await expect(kitRegion(page).getByRole('article', { name: 'Último kit' })).toContainText(
+  await expect(kitRegion(page).getByRole('article', { name: 'Última versão' })).toContainText(
     'Olá, equipe Acme.',
   );
 
@@ -165,7 +187,7 @@ test('a failed or unfaithful generation keeps the previous kit and the résumé 
   await generate(page).click();
   await expect(kitRegion(page).getByRole('alert')).toContainText('kit confiável');
   await expect(kitRegion(page)).not.toContainText('AWS');
-  await expect(kitRegion(page).getByRole('article', { name: 'Último kit' })).toBeVisible();
+  await expect(kitRegion(page).getByRole('article', { name: 'Última versão' })).toBeVisible();
 
   await seedResume(owner, `${resume}\n- Nova linha editada depois.`);
   await openJob(page, owner, jobId);
@@ -189,7 +211,7 @@ test('another account cannot see the job, its kit or generate one', async ({
   await openJob(ownerPage, owner, jobId);
   await generate(ownerPage).click();
   await expect(
-    kitRegion(ownerPage).getByRole('article', { name: 'Kit gerado agora' }),
+    kitRegion(ownerPage).getByRole('article', { name: 'Versão gerada agora' }),
   ).toBeVisible();
 
   const otherPage = await (await browser.newContext()).newPage();

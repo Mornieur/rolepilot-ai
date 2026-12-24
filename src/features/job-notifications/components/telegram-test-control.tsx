@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Alert, Button } from '@/components/feitoza-ui';
 import { sendTelegramTestAction } from '@/features/job-notifications/actions';
 import { initialTelegramTestActionState } from '@/features/job-notifications/telegram-test-action-state';
+import { PendingLabel } from '@/components/pending-label';
 
 export function TelegramTestControl() {
   const [state, action, pending] = useActionState(
@@ -21,7 +22,9 @@ export function TelegramTestControl() {
       </p>
       <form action={action} className="mt-3">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Enviando teste…' : 'Enviar mensagem de teste'}
+          <PendingLabel pending={pending} pendingText="Enviando teste…">
+            Enviar mensagem de teste
+          </PendingLabel>
         </Button>
       </form>
       {state.status !== 'idle' && (

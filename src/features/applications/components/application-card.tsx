@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { startTransition, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Select, Textarea } from '@/components/feitoza-ui';
+import { PendingLabel } from '@/components/pending-label';
 import {
   changeApplicationStageAction,
   saveApplicationNotesAction,
@@ -172,8 +173,15 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
           <div className="flex flex-wrap gap-2">
             <Badge variant={stageVariant(stage)}>{applicationStageLabels[stage]}</Badge>
             {!job.isActive && <Badge variant="warning">Vaga encerrada</Badge>}
+            {application.decisionUndone && <Badge variant="neutral">Marcação desfeita</Badge>}
           </div>
         </div>
+        {application.decisionUndone && (
+          <p className="mt-3 text-sm text-fg-muted">
+            A marcação “Candidatada” foi desfeita na triagem. Este acompanhamento continua salvo;
+            marque “Candidatada” em Ver oportunidade para ligá-lo de novo à decisão.
+          </p>
+        )}
         <p className="mt-3 text-sm text-fg-muted">
           {application.appliedAt
             ? `Candidatada em ${date(application.appliedAt)}`
@@ -233,7 +241,9 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
               disabled={stagePending !== null || selected === stage}
               aria-busy={stagePending === 'change'}
             >
-              {stagePending === 'change' ? 'Salvando…' : 'Salvar etapa'}
+              <PendingLabel pending={stagePending === 'change'} pendingText="Salvando…">
+                Salvar etapa
+              </PendingLabel>
             </Button>
             <Button
               type="button"
@@ -242,7 +252,9 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
               aria-busy={stagePending === 'undo'}
               onClick={() => runStage('undo')}
             >
-              {stagePending === 'undo' ? 'Desfazendo…' : 'Desfazer última mudança'}
+              <PendingLabel pending={stagePending === 'undo'} pendingText="Desfazendo…">
+                Desfazer última mudança
+              </PendingLabel>
             </Button>
           </form>
           <ul id={`stage-${id}-hints`} className="text-sm text-fg-muted">
@@ -309,7 +321,9 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
           </p>
           <div>
             <Button type="submit" disabled={notesPending} aria-busy={notesPending}>
-              {notesPending ? 'Salvando…' : 'Salvar notas'}
+              <PendingLabel pending={notesPending} pendingText="Salvando…">
+                Salvar notas
+              </PendingLabel>
             </Button>
           </div>
           <p role="status" aria-live="polite" className="min-h-5 text-sm">

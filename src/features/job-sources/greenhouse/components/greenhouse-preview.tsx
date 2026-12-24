@@ -19,6 +19,7 @@ import { isCollectableProvider, providerLabels } from '@/features/job-sources/pr
 import { Button, Card, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
 import { formatDateTime } from '@/lib/format';
+import { PendingLabel } from '@/components/pending-label';
 
 export function GreenhousePreview({ company }: { company: TargetCompany }) {
   const [state, formAction, pending] = useActionState(
@@ -41,7 +42,7 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
         <Surface className="p-5 sm:p-6">
           <Link
             href="/companies"
-            className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+            className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
           >
             Voltar às empresas
           </Link>
@@ -69,7 +70,9 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
             <form action={formAction} className="mt-4">
               <input type="hidden" name="companyId" value={company.id} />
               <Button type="submit" disabled={pending || Boolean(unavailableReason)}>
-                {pending ? 'Solicitando prévia…' : 'Ver vagas'}
+                <PendingLabel pending={pending} pendingText="Solicitando prévia…">
+                  Ver vagas
+                </PendingLabel>
               </Button>
             </form>
             {unavailableReason && (
@@ -92,7 +95,9 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
                   enviados pelo navegador.
                 </p>
                 <Button type="submit" disabled={saving}>
-                  {saving ? 'Salvando vagas coletadas…' : 'Salvar vagas coletadas'}
+                  <PendingLabel pending={saving} pendingText="Salvando vagas coletadas…">
+                    Salvar vagas coletadas
+                  </PendingLabel>
                 </Button>
               </form>
               {collection.status === 'error' && (
@@ -196,7 +201,7 @@ function JobList({
                   href={job.originalUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm font-medium text-link underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-focus"
+                  className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
                 >
                   Abrir vaga original
                 </a>

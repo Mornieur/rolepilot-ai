@@ -25,6 +25,7 @@ const build = (overrides: Partial<TrackedApplication> = {}): TrackedApplication 
   notes: 'Falar com Ana',
   canUndo: false,
   hasKit: false,
+  decisionUndone: false,
   job: {
     title: 'Engenheira Frontend',
     companyName: 'Acme',
@@ -202,5 +203,16 @@ describe('ApplicationCard', () => {
     const formData = actions.undo.mock.calls[0][1] as FormData;
     expect(formData.get('expectedStage')).toBe('interview');
     expect(screen.getByRole('button', { name: 'Desfazer última mudança' })).toBeDisabled();
+  });
+
+  it('says when the applied decision was undone and keeps the tracking', () => {
+    const view = render(<ApplicationCard application={build()} />);
+    expect(screen.queryByText('Marcação desfeita')).not.toBeInTheDocument();
+    view.unmount();
+    render(<ApplicationCard application={build({ decisionUndone: true, stage: 'interview' })} />);
+    expect(screen.getByText('Marcação desfeita')).toBeInTheDocument();
+    expect(screen.getByText(/Este acompanhamento continua salvo/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Etapa')).toHaveValue('interview');
+    expect(screen.getByLabelText('Notas')).toHaveValue('Falar com Ana');
   });
 });

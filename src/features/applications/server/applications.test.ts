@@ -143,8 +143,9 @@ describe('listTrackedApplications', () => {
         { ...application('a3', jobForeign), jobs: jobs[jobForeign], job_application_events: [] },
       ],
       job_user_statuses: [
-        { job_id: jobA, notes: 'nota' },
-        { job_id: jobB, notes: null },
+        { job_id: jobA, notes: 'nota', status: 'applied' },
+        // The decision was undone ("Desfazer marcação de candidatura"): the application stays.
+        { job_id: jobB, notes: null, status: 'new' },
       ],
       application_kits: [{ job_id: jobB }],
     };
@@ -154,6 +155,7 @@ describe('listTrackedApplications', () => {
       stage: 'interview',
       notes: '',
       hasKit: true,
+      decisionUndone: true,
       canUndo: true,
       lastChangedAt: '2026-12-05T00:00:00Z',
       job: { title: 'QA', companyName: 'Acme', isActive: true },
@@ -161,6 +163,7 @@ describe('listTrackedApplications', () => {
     expect(result[1]).toMatchObject({
       notes: 'nota',
       hasKit: false,
+      decisionUndone: false,
       canUndo: false,
       job: { companyName: 'VTEX', isActive: false },
     });

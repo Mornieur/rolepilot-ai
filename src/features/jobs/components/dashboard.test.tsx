@@ -83,7 +83,12 @@ describe('Dashboard', () => {
       'href',
       '/jobs/evaluate?profileId=p1',
     );
-    expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('href', '/insights');
+    // The four header shortcuts duplicated the menu and the sections' own actions.
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    expect(within(header).queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByRole('link', { name: 'Visão geral' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gerenciar perfis' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Abrir Caixa' })).toHaveLength(1);
     expect(screen.queryByText(/em verificação/)).not.toBeInTheDocument();
   });
 

@@ -149,7 +149,7 @@ export function OpportunityDossierView({
   const hasIndirectSources = dossier.sources.some((source) => source.tier !== 1);
 
   return (
-    <section className="mt-8" aria-labelledby="dossier-heading">
+    <section className="mt-8 [overflow-wrap:anywhere]" aria-labelledby="dossier-heading">
       <h2 id="dossier-heading" className="text-2xl font-semibold">
         Inteligência da oportunidade
       </h2>
@@ -160,6 +160,100 @@ export function OpportunityDossierView({
         )}
         .
       </p>
+      {value.opportunitySummary && !unknownValues.has(value.opportunitySummary) && (
+        <Card className="mt-4 p-5">
+          <h3 className="font-semibold">Resumo</h3>
+          <p className="mt-2 text-sm">{value.opportunitySummary}</p>
+        </Card>
+      )}
+
+      {(value.candidateFit.alreadyStrong.length ||
+        value.candidateFit.refresh.length ||
+        value.candidateFit.realGaps.length ||
+        value.candidateFit.unknowns.length) && (
+        <Card className="mt-4 p-5">
+          <h3 className="font-semibold">Seu encaixe</h3>
+          <p className="mt-1 text-sm text-fg-muted">
+            Compara a pesquisa da vaga com os critérios do seu perfil. As evidências do seu
+            currículo ficam em “Currículo e kit para esta vaga”.
+          </p>
+          <div className="grid gap-1 md:grid-cols-2">
+            <ListSection title="Pontos fortes" items={value.candidateFit.alreadyStrong} />
+            <div>
+              <ListSection title="Lacunas e riscos" items={value.candidateFit.realGaps} />
+              <ListSection title="O que revisar" items={value.candidateFit.refresh} />
+              <ListSection title="Ainda sem confirmação" items={value.candidateFit.unknowns} />
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <h3 id="interview-preparation" className="mt-8 scroll-mt-20 text-xl font-semibold">
+        Preparação para entrevista
+      </h3>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h3 className="font-semibold">Processo seletivo</h3>
+          <ListSection
+            title="Informações oficiais"
+            items={value.hiringProcess.officialKnownStages}
+          />
+          <ListSection
+            title="Relatos de candidatos"
+            items={value.hiringProcess.anecdotalReportedStages}
+          />
+          {value.hiringProcess.anecdotalReportedStages.length > 0 && (
+            <p className="mt-2 text-xs text-fg-muted">Experiências individuais podem variar.</p>
+          )}
+          <ListSection
+            title="Expectativas prováveis"
+            items={value.hiringProcess.likelyExpectations}
+          />
+        </Card>
+        <Card className="p-5">
+          <h3 className="font-semibold">Plano de estudo</h3>
+          {studyGroups.map(([title, topics]) =>
+            topics.length ? (
+              <div key={title} className="mt-4">
+                <h4 className="text-sm font-semibold">{title}</h4>
+                <StudyTopics topics={topics} />
+              </div>
+            ) : null,
+          )}
+        </Card>
+      </div>
+
+      {(value.applicationPositioning.emphasize.length ||
+        value.applicationPositioning.storiesToPrepare.length ||
+        value.applicationPositioning.evidenceToQuantify.length) && (
+        <Card className="mt-4 p-5">
+          <h3 className="font-semibold">Como se posicionar</h3>
+          <div className="grid gap-1 md:grid-cols-3">
+            <ListSection title="Dê ênfase a" items={value.applicationPositioning.emphasize} />
+            <ListSection
+              title="Histórias para preparar"
+              items={value.applicationPositioning.storiesToPrepare}
+            />
+            <ListSection
+              title="Resultados para quantificar"
+              items={value.applicationPositioning.evidenceToQuantify}
+            />
+          </div>
+        </Card>
+      )}
+
+      {value.questionsToInvestigate.length > 0 && (
+        <Card className="mt-4 p-5">
+          <h3 className="font-semibold">Perguntas para levar ao processo</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+            {value.questionsToInvestigate.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <h3 className="mt-8 text-xl font-semibold">Empresa e contexto</h3>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h3 className="font-semibold">Empresa</h3>
@@ -217,56 +311,6 @@ export function OpportunityDossierView({
         </Card>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <h3 className="font-semibold">Processo seletivo</h3>
-          <ListSection
-            title="Informações oficiais"
-            items={value.hiringProcess.officialKnownStages}
-          />
-          <ListSection
-            title="Relatos de candidatos"
-            items={value.hiringProcess.anecdotalReportedStages}
-          />
-          {value.hiringProcess.anecdotalReportedStages.length > 0 && (
-            <p className="mt-2 text-xs text-fg-muted">Experiências individuais podem variar.</p>
-          )}
-          <ListSection
-            title="Expectativas prováveis"
-            items={value.hiringProcess.likelyExpectations}
-          />
-        </Card>
-        <Card className="p-5">
-          <h3 className="font-semibold">Plano de estudo</h3>
-          {studyGroups.map(([title, topics]) =>
-            topics.length ? (
-              <div key={title} className="mt-4">
-                <h4 className="text-sm font-semibold">{title}</h4>
-                <StudyTopics topics={topics} />
-              </div>
-            ) : null,
-          )}
-        </Card>
-      </div>
-
-      {(value.candidateFit.alreadyStrong.length ||
-        value.candidateFit.refresh.length ||
-        value.candidateFit.realGaps.length ||
-        value.candidateFit.unknowns.length) && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Seu encaixe</h3>
-          <p className="mt-1 text-sm text-fg-muted">
-            Análise contextual baseada na pesquisa da oportunidade.
-          </p>
-          <div className="grid gap-1 md:grid-cols-2">
-            <ListSection title="Pontos fortes" items={value.candidateFit.alreadyStrong} />
-            <ListSection title="O que revisar" items={value.candidateFit.refresh} />
-            <ListSection title="Lacunas" items={value.candidateFit.realGaps} />
-            <ListSection title="Pontos de atenção" items={value.candidateFit.unknowns} />
-          </div>
-        </Card>
-      )}
-
       {impacts.length > 0 && (
         <Card className="mt-4 p-5">
           <h3 className="font-semibold">Impacto na sua carreira</h3>
@@ -276,36 +320,6 @@ export function OpportunityDossierView({
                 <p className="font-medium">{impact.dimensions.join(', ')}</p>
                 <p className="mt-1 text-fg-muted">{impact.explanation}</p>
               </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {(value.applicationPositioning.emphasize.length ||
-        value.applicationPositioning.storiesToPrepare.length ||
-        value.applicationPositioning.evidenceToQuantify.length) && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Como se posicionar</h3>
-          <div className="grid gap-1 md:grid-cols-3">
-            <ListSection title="Dê ênfase a" items={value.applicationPositioning.emphasize} />
-            <ListSection
-              title="Histórias para preparar"
-              items={value.applicationPositioning.storiesToPrepare}
-            />
-            <ListSection
-              title="Resultados para quantificar"
-              items={value.applicationPositioning.evidenceToQuantify}
-            />
-          </div>
-        </Card>
-      )}
-
-      {value.questionsToInvestigate.length > 0 && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Perguntas para levar ao processo</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {value.questionsToInvestigate.map((question) => (
-              <li key={question}>{question}</li>
             ))}
           </ul>
         </Card>

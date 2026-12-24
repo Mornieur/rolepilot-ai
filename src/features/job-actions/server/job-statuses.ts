@@ -126,6 +126,50 @@ export async function saveStatus(
   return { status: data.status as JobUserStatus, notes: data.notes };
 }
 export const updateStatus = saveStatus;
+
+export type UndoStatusResult =
+  | { outcome: 'undone'; status: 'new' }
+  /** The stored decision is no longer the one being undone (another tab, a repeated click). */
+  | { outcome: 'changed'; status: JobUserStatus };
+
+/**
+ * Reverts one decision to "sem decisão", only if it is still `expected`. The condition makes a
+ * repeated or late request harmless: it never undoes a decision taken afterwards. Notes stay.
+ * Undoing `applied` changes only this decision: the application and its history are kept
+ * (open_application_from_decision never deletes them).
+ */
+export async function undoStatus(
+  profileId: string,
+  jobId: string,
+  expected: Exclude<JobUserStatus, 'new'>,
+): Promise<UndoStatusResult> {
+  const client = getSupabaseServerClient();
+  const { data, error } = await client
+    .from('job_user_statuses')
+    .update({ status: 'new' })
+    .eq('profile_id', profileId)
+    .eq('job_id', jobId)
+    .eq('status', expected)
+    .select('status');
+  if (error) throw new JobStatusDataError('Não foi possível desfazer a decisão.', error.code);
+  if (data?.length) return { outcome: 'undone', status: 'new' };
+  const current = await getStatus(profileId, jobId);
+  return current.status === 'new'
+    ? { outcome: 'undone', status: 'new' }
+    : { outcome: 'changed', status: current.status };
+}
+
+/** The application opened by an `applied` decision, if any, for the undo confirmation. */
+export async function getApplicationStage(profileId: string, jobId: string) {
+  const { data, error } = await getSupabaseServerClient()
+    .from('job_applications')
+    .select('stage')
+    .eq('profile_id', profileId)
+    .eq('job_id', jobId)
+    .maybeSingle();
+  if (error) throw new JobStatusDataError('Não foi possível verificar o acompanhamento.');
+  return (data?.stage as string | undefined) ?? null;
+}
 /** Decision counts for one profile, optionally only for the given jobs (e.g. the active ones). */
 export async function listStatusCountsByProfile(
   profileId: string,

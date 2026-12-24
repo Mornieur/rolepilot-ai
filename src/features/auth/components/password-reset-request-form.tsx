@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/feitoza-ui';
 import { getSupabaseBrowserClient } from '@/features/auth/browser-supabase';
+import { PendingLabel } from '@/components/pending-label';
 
 type RequestState = 'idle' | 'error' | 'success';
 
@@ -77,7 +78,9 @@ export function PasswordResetRequestForm() {
         </div>
       )}
       <Button type="submit" className="w-full" disabled={pending || state === 'success'}>
-        {pending ? 'Enviando…' : 'Enviar link de redefinição'}
+        <PendingLabel pending={pending} pendingText="Enviando…">
+          Enviar link de redefinição
+        </PendingLabel>
       </Button>
     </form>
   );

@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { Badge, Card, EmptyState } from '@/components/feitoza-ui';
 import { evaluateJob } from '@/features/job-evaluation/evaluate';
+import { isPostOnlyJob, postReferenceUrl } from '@/features/manual-jobs/linkedin';
 import type { CandidateProfile, ManualJobPlatform, PersistedJob } from '@/types/domain';
 
 export const manualPlatformLabels: Record<ManualJobPlatform, string> = {
@@ -28,6 +29,8 @@ export function ManualJobList({
     <ul className="grid gap-3" aria-label="Vagas adicionadas manualmente">
       {jobs.map((job) => {
         const evaluation = evaluateJob(profile, job);
+        const postOnly = isPostOnlyJob(job);
+        const postUrl = postOnly ? null : postReferenceUrl(job.descriptionText);
         return (
           <li key={job.id}>
             <Card className="p-4">
@@ -35,6 +38,7 @@ export function ManualJobList({
                 <Badge variant="info">
                   {job.sourcePlatform ? manualPlatformLabels[job.sourcePlatform] : 'Manual'}
                 </Badge>
+                {postOnly && <Badge variant="warning">Disponibilidade a confirmar</Badge>}
                 <Badge variant={evaluation.eligible ? 'success' : 'neutral'}>
                   {evaluation.eligible
                     ? `Compatível · ${evaluation.score}`
@@ -59,9 +63,20 @@ export function ManualJobList({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Vaga original
+                  {postOnly ? 'Publicação no LinkedIn' : 'Vaga original'}
                   <span className="sr-only"> (abre em nova aba)</span>
                 </a>
+                {postUrl && (
+                  <a
+                    className="font-medium text-link underline underline-offset-4"
+                    href={postUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Publicação de referência
+                    <span className="sr-only"> (abre em nova aba)</span>
+                  </a>
+                )}
               </div>
             </Card>
           </li>

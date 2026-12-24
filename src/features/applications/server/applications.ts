@@ -130,10 +130,10 @@ async function loadTrackedApplications(
         status?: number;
       }>;
     }),
-    readTracking<{ job_id: string; notes: string | null }>((from, to) =>
+    readTracking<{ job_id: string; notes: string | null; status: string }>((from, to) =>
       client
         .from('job_user_statuses')
-        .select('job_id,notes')
+        .select('job_id,notes,status')
         .eq('profile_id', profileId)
         .order('job_id', { ascending: true })
         .range(from, to),
@@ -150,6 +150,7 @@ async function loadTrackedApplications(
   if (!applications.length) return [];
 
   const notesByJob = new Map(statusRows.map((row) => [row.job_id, row.notes]));
+  const decisionByJob = new Map(statusRows.map((row) => [row.job_id, row.status]));
   const jobsWithKit = new Set(kitRows.map((row) => row.job_id));
   const byTime = (a: JobApplicationEventRow, b: JobApplicationEventRow) =>
     Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id);
@@ -172,6 +173,7 @@ async function loadTrackedApplications(
       notes: notesByJob.get(application.job_id) ?? '',
       canUndo: canUndoEvents(rows),
       hasKit: jobsWithKit.has(application.job_id),
+      decisionUndone: decisionByJob.get(application.job_id) !== 'applied',
       job: {
         title: job.title,
         companyName: job.company_name ?? job.target_companies?.name ?? null,

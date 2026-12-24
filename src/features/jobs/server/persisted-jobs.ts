@@ -91,6 +91,30 @@ export async function listPersistedJobs(
   });
   return rows.map(toPersistedJob);
 }
+export const COLLECTED_JOBS_PAGE_SIZE = 50;
+
+/**
+ * One page of the shared (collected) jobs, newest first, with the total. The Vagas page used to
+ * read and render every collected job (and every description) on each visit: the navigation
+ * response grew with the collection (~1 MB for 900 jobs) and the click looked dead meanwhile.
+ */
+export async function listCollectedJobsPage(
+  page: number,
+  pageSize = COLLECTED_JOBS_PAGE_SIZE,
+): Promise<{ jobs: PersistedJob[]; total: number }> {
+  const from = (page - 1) * pageSize;
+  const { data, error, count, status } = await getSupabaseServerClient()
+    .from('jobs')
+    .select('*', { count: 'exact' })
+    .is('owner_profile_id', null)
+    .order('last_seen_at', { ascending: false })
+    .order('id', { ascending: true })
+    .range(from, from + pageSize - 1);
+  // PostgREST answers 416 for a range past the end: that is an empty page, not a failure.
+  if (error && status !== 416) failRead('list page', error.code);
+  return { jobs: (data ?? []).map(toPersistedJob), total: count ?? 0 };
+}
+
 export async function listManualJobsForProfile(profileId: string): Promise<PersistedJob[]> {
   if (!uuidPattern.test(profileId)) failRead('list manual');
   const { data, error } = await getSupabaseServerClient()

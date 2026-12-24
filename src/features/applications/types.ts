@@ -59,6 +59,11 @@ export type TrackedApplication = {
   /** True when at least one `change` event has not been reverted yet. */
   canUndo: boolean;
   hasKit: boolean;
+  /**
+   * The triage decision is no longer `applied` ("Desfazer marcação de candidatura"): the
+   * application and its history stay, and the card says so.
+   */
+  decisionUndone: boolean;
   job: {
     title: string;
     companyName: string | null;

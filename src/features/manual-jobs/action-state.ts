@@ -4,6 +4,6 @@ export type ManualJobActionState = {
   fieldErrors?: Record<string, string[] | undefined>;
   jobId?: string;
   profileId?: string;
-  outcome?: 'created' | 'updated';
+  outcome?: 'created' | 'updated' | 'monitored';
 };
 export const initialManualJobActionState: ManualJobActionState = { status: 'idle' };

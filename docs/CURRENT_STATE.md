@@ -1,5 +1,20 @@
 # Current State
 
+## Rodada pós-Fase 3 (2026-12-23)
+
+Base: `186736b`, o commit que estava em produção, `main` e `develop`. Sem migration, cron ou cadastro em produção.
+
+- **Navegação e carregamento:** esqueletos por rota, indicador no menu, tela de erro com nova tentativa e respostas menores na Caixa e em Vagas (paginada, 50 por página). A falha de clique não foi reproduzida em produção, por falta de sessão. A causa provável, vista localmente, é latência sem retorno visual com respostas grandes.
+- **Decisões:** cada decisão tem o controle que a desfaz. Desfazer a candidatura preserva o acompanhamento e pede confirmação.
+- **Importação de PDF:** leitura por posição do texto (uma ou duas colunas, listas, títulos), prévia, cancelamento, troca e confirmação antes de substituir. Erros distintos para inválido, grande, protegido, sem texto e leitura incompleta.
+- **Exportação de PDF:** caracteres invisíveis viravam “?”; agora são removidos, e o que a fonte não tem é avisado. Listas usam “•” de verdade, linhas não são mais coladas e o espaçamento foi corrigido.
+- **Currículo da vaga:** gerar, revisar, desfazer a edição e baixar o PDF. Causas de falha reproduzidas com Gemini simulado: resposta cortada e recusa por deslizes inofensivos (ADR-008). Não há confirmação de qual delas ocorreu em produção.
+- **Privacidade:** em currículo sem `# `, nome e contato iam ao Gemini; não vão mais quando há contato no topo.
+- **Análise e entrevista:** recomendação e resumo primeiro; depois pontos fortes, lacunas e riscos, e preparação.
+- **Descoberta:** sugestões de empresas e captura de publicações do LinkedIn (`docs/INTEGRATIONS.md`).
+- **Segurança:** cabeçalhos contra iframe e detecção de tipo em `next.config.ts`. Não há CSP de scripts. `npm audit` tem alertas, inclusive em `zod`, `vitest` e `styled-components`; a correção espera autorização.
+- **Testes:** `e2e/audit.spec.ts` percorre todas as telas em celular e desktop, nos dois temas, com axe e rolagem horizontal.
+
 ## Auditoria 2026-12-07 (Claude Code)
 
 - `develop` == `main` == `origin/develop` em `3709f0e` (18/08/2026). WIP não commitado: recuperação de senha (`/forgot-password`, `/reset-password`, `proxy.ts`) e seção 9 do `AGENTS.md`.

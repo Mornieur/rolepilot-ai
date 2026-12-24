@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@feitoza-ui/core';
 import { researchOpportunityAction } from '@/features/opportunity-intelligence/actions';
 import { initialOpportunityResearchActionState } from '@/features/opportunity-intelligence/action-state';
+import { PendingLabel } from '@/components/pending-label';
 export function ResearchTrigger({
   profileId,
   jobId,
@@ -28,7 +29,9 @@ export function ResearchTrigger({
       <input type="hidden" name="profileId" value={profileId} />
       <input type="hidden" name="jobId" value={jobId} />
       <Button type="submit" disabled={disabled || pending}>
-        {pending ? 'Pesquisando…' : label}
+        <PendingLabel pending={pending} pendingText="Pesquisando…">
+          {label}
+        </PendingLabel>
       </Button>
       {state.message && (
         <p className="mt-2 text-sm" role={state.status === 'error' ? 'alert' : 'status'}>

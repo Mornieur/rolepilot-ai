@@ -3,6 +3,8 @@
 // identifiers taken from the request, like the real contract, and never reaches the network.
 //   job title containing "[falha]"   -> HTTP 503
 //   job title containing "[invenção]" -> invented unit id and free text (must be rejected)
+// A request without a résumé is the manual job analysis (Avaliar vagas): it gets a fixed,
+// schema-valid analysis that echoes the deterministic score, as the contract requires.
 import { createServer } from 'node:http';
 
 const port = Number(process.env.FAKE_GEMINI_PORT ?? 3199);
@@ -23,6 +25,19 @@ function selection(request) {
         .map((b) => ({ block: b.id, items: [...b.items].reverse().map((i) => i.id) })),
     })),
     answers: request.questions.map((q) => ({ question: q.id, evidence: [firstItem.id] })),
+  };
+}
+
+function analysis(request) {
+  return {
+    recommendation: 'apply',
+    confidence: 'medium',
+    summary: `Análise simulada para ${request.job.title}.`,
+    strengths: [{ title: 'Stack', evidence: 'O anúncio cita tecnologias do perfil.' }],
+    gaps: [],
+    risks: [],
+    interviewFocus: ['Projetos recentes'],
+    deterministicAssessment: { score: request.deterministicAssessment.score, eligible: true },
   };
 }
 
@@ -50,13 +65,15 @@ createServer((req, res) => {
         JSON.stringify({ error: { code: 503, message: 'unavailable', status: 'UNAVAILABLE' } }),
       );
     }
-    const output = request.job.title.includes('[invenção]')
-      ? {
-          ...selection(request),
-          requirements: [{ quote: 'React', evidence: ['U999'] }],
-          summary: 'Certificada AWS.',
-        }
-      : selection(request);
+    const output = !request.resume
+      ? analysis(request)
+      : request.job.title.includes('[invenção]')
+        ? {
+            ...selection(request),
+            requirements: [{ quote: 'React', evidence: ['U999'] }],
+            summary: 'Certificada AWS.',
+          }
+        : selection(request);
     res.end(
       JSON.stringify({
         candidates: [
