@@ -4,6 +4,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import {
   createAccount,
   deleteAccount,
+  seedDossier,
   seedManualJob,
   seedResume,
   signIn,
@@ -75,13 +76,29 @@ for (const [device, viewport] of [
         company: 'Acme Auditoria',
         description: `React, TypeScript. Remote in Brazil. ${long} ${unbroken}`,
       });
+      await seedDossier(owner, jobId);
       await signIn(page, owner);
 
-      // A generated kit and analysis, so the richest version of the job screen is checked.
+      // A generated kit, analysis and company research, so the richest version of the job screen is checked.
       await page.goto(`/opportunities/${jobId}?profileId=${owner.profileId}`);
       await page.waitForLoadState('networkidle');
       await page.getByRole('button', { name: 'Gerar currículo para esta vaga' }).click();
       await expect(page.getByRole('article', { name: 'Versão gerada agora' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'Analisar com Gemini' }).click();
+      const analysis = page.getByRole('region', { name: 'Análise da vaga' });
+      await expect(analysis.getByText('Análise salva: atual.')).toBeVisible();
+      // Recommendation first, then strengths, gaps and risks, and the interview.
+      const order = await analysis.innerText();
+      const positions = [
+        'Candidatar-se · confiança',
+        'Pontos fortes',
+        'Lacunas e riscos',
+        'Preparação para entrevista',
+      ].map((text) => order.indexOf(text));
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+      expect(positions[0]).toBeGreaterThanOrEqual(0);
+      await expect(page.getByText(/^Resumo da oportunidade\./)).toBeVisible();
 
       const profile = `profileId=${owner.profileId}`;
       for (const [name, path] of [

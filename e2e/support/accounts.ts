@@ -100,3 +100,102 @@ export async function renameJob(jobId: string, title: string) {
   const { error } = await admin().from('jobs').update({ title }).eq('id', jobId);
   if (error) throw error;
 }
+
+/** Stores a finished company research with long content, as the research action would. */
+export async function seedDossier(account: Account, jobId: string) {
+  const sourceId = randomUUID();
+  const long = 'Texto extenso para conferir quebra de linha e leitura em telas pequenas. '.repeat(
+    4,
+  );
+  const unknown = { level: 'unknown', explanation: 'No provider finding.' };
+  const topic = (name: string) => ({
+    topic: name,
+    why: long,
+    evidence: [{ sourceId, classification: 'known' }],
+  });
+  const researchedAt = new Date().toISOString();
+  const { error } = await admin().rpc('persist_completed_opportunity_research_dossier', {
+    p_profile_id: account.profileId,
+    p_job_id: jobId,
+    p_schema_version: '2',
+    p_research_fingerprint: 'e2e-other-context',
+    p_structured_result: {
+      opportunitySummary: `Resumo da oportunidade. ${long}`,
+      company: {
+        overview: long,
+        categories: [{ label: 'SaaS', confidence: 'known', evidence: [] }],
+        businessModel: 'SaaS',
+        stage: 'Unknown.',
+        publicPrivateStatus: 'Capital fechado',
+        size: 'Médio porte',
+        markets: ['Brasil'],
+        engineeringContext: 'React',
+      },
+      companyMoment: { knownFacts: [long], recentDevelopments: [], inferences: [], unknowns: [] },
+      compensation: {
+        observations: [],
+        estimatedRange: null,
+        currencyUnit: null,
+        components: [],
+        confidence: 'low',
+        conflicts: [],
+        unknowns: ['Faixa não divulgada.'],
+      },
+      hiringProcess: {
+        officialKnownStages: ['Entrevista técnica.'],
+        anecdotalReportedStages: ['Conversa com a liderança.'],
+        likelyExpectations: [],
+        confidence: 'medium',
+      },
+      preparation: {
+        mustReview: [topic('TypeScript')],
+        shouldReview: [topic('Acessibilidade')],
+        optional: [],
+        behavioral: [],
+        companyKnowledge: [],
+      },
+      candidateFit: {
+        alreadyStrong: ['Experiência com React.'],
+        refresh: ['GraphQL.'],
+        realGaps: ['Arquitetura distribuída.'],
+        unknowns: [],
+      },
+      careerImpact: {
+        technicalGrowth: { level: 'strong', explanation: long },
+        leadershipExposure: unknown,
+        aiExposure: unknown,
+        productExposure: unknown,
+        internationalExposure: unknown,
+        compensationUpside: unknown,
+        roleScopeRisk: unknown,
+      },
+      applicationPositioning: {
+        emphasize: ['Impacto em produto.'],
+        storiesToPrepare: ['Projeto de escala.'],
+        evidenceToQuantify: [],
+      },
+      questionsToInvestigate: ['Como o time decide prioridades?'],
+      citations: [{ sourceId, classification: 'known' }],
+      researchTimestamp: researchedAt,
+    },
+    p_synthesis_model: 'e2e-fake-model',
+    p_researched_at: researchedAt,
+    p_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    p_sources: [
+      {
+        id: sourceId,
+        tier: 1,
+        source_kind: 'official',
+        title: `Página de carreiras ${'com título longo '.repeat(6)}`,
+        organization: 'Acme',
+        domain: 'exemplo.test',
+        url: `https://exemplo.test/${'carreiras-'.repeat(20)}`,
+        published_at: null,
+        evidence_scopes: [],
+        normalized_excerpt: 'Fonte fictícia.',
+        evidence_classification: 'known',
+      },
+    ],
+  });
+  if (error) throw error;
+}

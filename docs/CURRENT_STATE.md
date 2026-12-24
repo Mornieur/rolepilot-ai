@@ -12,7 +12,8 @@ Base: `186736b`, o commit que estava em produção, `main` e `develop`. Sem migr
 - **Privacidade:** em currículo sem `# `, nome e contato iam ao Gemini; não vão mais quando há contato no topo.
 - **Análise e entrevista:** recomendação e resumo primeiro; depois pontos fortes, lacunas e riscos, e preparação.
 - **Descoberta:** sugestões de empresas e captura de publicações do LinkedIn (`docs/INTEGRATIONS.md`).
-- **Segurança:** cabeçalhos contra iframe e detecção de tipo em `next.config.ts`. Não há CSP de scripts. `npm audit` tem alertas, inclusive em `zod`, `vitest` e `styled-components`; a correção espera autorização.
+- **Segurança:** cabeçalhos contra iframe e detecção de tipo em `next.config.ts`. Não há CSP de scripts. Em 2026-12-24, `npm audit` foi de 22 alertas para 0, só com mudanças no lockfile. O `npm audit fix` do npm 10.9.3 falha com `edgesOut`: use `npx npm@11 audit fix --package-lock-only` e, depois, `npx npm@10.9.7 install --package-lock-only`, senão o `npm ci` do npm 10 recusa o arquivo.
+- **Produção:** `2610fac` publicado em 2026-12-24.
 - **Testes:** `e2e/audit.spec.ts` percorre todas as telas em celular e desktop, nos dois temas, com axe e rolagem horizontal.
 
 ## Auditoria 2026-12-07 (Claude Code)
