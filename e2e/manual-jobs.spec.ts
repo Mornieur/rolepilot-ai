@@ -164,6 +164,9 @@ test('keeps a LinkedIn post as a reference and merges it with the official ad', 
   const list = page.getByRole('list', { name: 'Vagas adicionadas manualmente' });
   await expect(list.getByText('Disponibilidade a confirmar')).toBeVisible();
   await list.getByRole('link', { name: 'Abrir oportunidade' }).click();
+  // The absence check below also passes on the page being left, so wait for the job page first.
+  await expect(page).toHaveURL(/\/opportunities\//);
+  await expect(page.getByRole('heading', { level: 1, name: 'Frontend do post' })).toBeVisible();
   await expect(page.getByText('Vaga aberta na fonte')).toHaveCount(0);
   await expectNoAxeViolations(page);
 
