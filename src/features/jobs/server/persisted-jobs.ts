@@ -157,8 +157,19 @@ export async function listPersistedJobsByCompany(
   return rows.map(toPersistedJob);
 }
 
+/** Rows per write: bounds the id list in the request URL and the size of the request body. */
+export const JOB_WRITE_BATCH_SIZE = 50;
+
+function chunks<T>(items: T[]): T[][] {
+  const result: T[][] = [];
+  for (let index = 0; index < items.length; index += JOB_WRITE_BATCH_SIZE)
+    result.push(items.slice(index, index + JOB_WRITE_BATCH_SIZE));
+  return result;
+}
+
 /**
- * Persists one company's collected jobs. Jobs not seen in this run move toward closure only
+ * Persists one company's collected jobs in batches: one request per job made large boards
+ * exceed the scheduled function's time limit. Jobs not seen in this run move toward closure only
  * when `confirmAbsence` is true, i.e. the source returned a complete, fully parsed listing.
  */
 export async function persistCollectedJobs(
@@ -189,79 +200,99 @@ export async function persistCollectedJobs(
     createdJobs: [],
   };
   const client = getSupabaseServerClient();
-  const seen = new Set<string>();
+  const incoming = new Map<string, ExternalJobPreview>();
   for (const preview of previews) {
     if (preview.provider !== provider || preview.companyId !== companyId)
       throw new PersistedJobDataError();
-    const identity = `${provider}:${companyId}:${preview.externalId}`;
-    if (seen.has(identity)) {
-      result.skipped += 1;
-      continue;
-    }
-    seen.add(identity);
-    const current = byIdentity.get(identity);
-    const status = collectionStatus(current, preview);
-    const now = new Date().toISOString();
-    if (status === 'created') {
-      const { data, error } = await client
-        .from('jobs')
-        .insert({ ...previewToJobFields(preview), first_seen_at: now, last_seen_at: now })
-        .select()
-        .single();
-      if (error) fail(error.code === '23505' ? 'unique conflict' : 'create');
-      if (!data) throw new PersistedJobDataError();
-      result.created += 1;
-      result.createdJobs.push(toPersistedJob(data));
-      result.jobs.push({
-        externalId: preview.externalId,
-        title: preview.title,
-        status,
-        persistedJobId: data.id,
-      });
-      continue;
-    }
-    if (!current) throw new PersistedJobDataError();
-    const changes = {
-      ...previewToJobFields(preview),
-      last_seen_at: now,
-      is_active: true,
-      missing_successful_runs: 0,
-      closed_at: null,
-    };
-    const { data, error } = await client
-      .from('jobs')
-      .update(changes)
-      .eq('id', current.id)
-      .select()
-      .single();
-    if (error) fail('update');
-    if (!data) throw new PersistedJobDataError();
-    result[status] += 1;
-    result.jobs.push({
-      externalId: preview.externalId,
-      title: preview.title,
-      status,
-      persistedJobId: data.id,
-    });
+    if (incoming.has(preview.externalId)) result.skipped += 1;
+    else incoming.set(preview.externalId, preview);
   }
-  const seenIds = new Set(result.jobs.map((job) => job.persistedJobId));
+
+  const now = new Date().toISOString();
+  const seen = { last_seen_at: now, is_active: true, missing_successful_runs: 0, closed_at: null };
+  const created: ExternalJobPreview[] = [];
+  const updated: { preview: ExternalJobPreview; firstSeenAt: string }[] = [];
+  const unchangedIds: string[] = [];
+  const seenIds = new Set<string>();
+  for (const preview of incoming.values()) {
+    const current = byIdentity.get(`${provider}:${companyId}:${preview.externalId}`);
+    if (current) seenIds.add(current.id);
+    const status = collectionStatus(current, preview);
+    if (!current || status === 'created') created.push(preview);
+    else if (status === 'updated') updated.push({ preview, firstSeenAt: current.firstSeenAt });
+    else unchangedIds.push(current.id);
+  }
+
+  for (const ids of chunks(unchangedIds)) {
+    const { error } = await client.from('jobs').update(seen).in('id', ids);
+    if (error) fail('update');
+  }
+  for (const batch of chunks(updated)) {
+    const { error } = await client.from('jobs').upsert(
+      batch.map(({ preview, firstSeenAt }) => ({
+        ...previewToJobFields(preview),
+        ...seen,
+        first_seen_at: firstSeenAt,
+      })),
+      { onConflict: 'provider,target_company_id,external_id' },
+    );
+    if (error) fail('update');
+  }
+
+  const absentIds = new Map<number, string[]>();
   for (const job of confirmAbsence ? existing : []) {
     if (seenIds.has(job.id)) continue;
     // A closed job that is still absent has nothing left to record. Rewriting it on every run
-    // made each collection pay one sequential write per closed job, which grows with history
-    // and pushed the scheduled run past the function time limit.
+    // made each collection pay for the whole closed history, not only for the open jobs.
     if (job.isActive === false && job.closedAt) continue;
     const missing = (job.missingSuccessfulRuns ?? 0) + 1;
+    absentIds.set(missing, [...(absentIds.get(missing) ?? []), job.id]);
+  }
+  for (const [missing, allIds] of absentIds) {
     const closed = missing >= 3;
-    const { error } = await client
+    for (const ids of chunks(allIds)) {
+      const { error } = await client
+        .from('jobs')
+        .update({
+          missing_successful_runs: missing,
+          is_active: !closed,
+          closed_at: closed ? now : null,
+        })
+        .in('id', ids);
+      if (error) fail('lifecycle update');
+    }
+  }
+
+  // Inserts come last: a failure in the writes above must not leave new jobs stored without
+  // reaching the notification step, because the next run would no longer see them as new.
+  for (const batch of chunks(created)) {
+    const { data, error } = await client
       .from('jobs')
-      .update({
-        missing_successful_runs: missing,
-        is_active: !closed,
-        closed_at: closed ? new Date().toISOString() : null,
-      })
-      .eq('id', job.id);
-    if (error) fail('lifecycle update');
+      .insert(
+        batch.map((preview) => ({
+          ...previewToJobFields(preview),
+          first_seen_at: now,
+          last_seen_at: now,
+        })),
+      )
+      .select();
+    if (error) fail(error.code === '23505' ? 'unique conflict' : 'create');
+    if (data?.length !== batch.length) throw new PersistedJobDataError();
+    result.createdJobs.push(...data.map(toPersistedJob));
+  }
+
+  result.created = created.length;
+  result.updated = updated.length;
+  result.unchanged = unchangedIds.length;
+  const createdIds = new Map(result.createdJobs.map((job) => [job.externalId, job.id]));
+  const updatedIds = new Set(updated.map(({ preview }) => preview.externalId));
+  for (const preview of incoming.values()) {
+    const { externalId, title } = preview;
+    const current = byIdentity.get(`${provider}:${companyId}:${externalId}`);
+    const persistedJobId = current?.id ?? createdIds.get(externalId);
+    if (!persistedJobId) throw new PersistedJobDataError();
+    const status = !current ? 'created' : updatedIds.has(externalId) ? 'updated' : 'unchanged';
+    result.jobs.push({ externalId, title, status, persistedJobId });
   }
   result.completedAt = new Date().toISOString();
   return result;

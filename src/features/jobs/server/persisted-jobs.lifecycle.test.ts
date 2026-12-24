@@ -8,6 +8,8 @@ const database = vi.hoisted(() => ({
   jobs: [] as PersistedJob[],
   updates: [] as Update[],
   inserts: 0,
+  requests: [] as { kind: string; size: number }[],
+  failOn: null as string | null,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -49,21 +51,30 @@ vi.mock('@/features/profiles/server/supabase', () => ({
         }),
       }),
       update: (values: Record<string, unknown>) => ({
-        eq: (_column: string, id: string) => {
-          database.updates.push({ id, values });
-          return {
-            select: () => ({
-              single: async () => ({ data: { id }, error: null }),
-            }),
-          };
+        in: async (_column: string, ids: string[]) => {
+          database.requests.push({ kind: 'update', size: ids.length });
+          if (database.failOn === 'update') return { error: { code: 'XX000' } };
+          for (const id of ids) database.updates.push({ id, values });
+          return { error: null };
         },
       }),
-      insert: (values: Record<string, unknown>) => {
-        database.inserts += 1;
-        // The stored row comes back from the insert and is handed to the notification step.
+      upsert: async (rows: Record<string, unknown>[], options: { onConflict: string }) => {
+        database.requests.push({ kind: 'upsert', size: rows.length });
+        expect(options.onConflict).toBe('provider,target_company_id,external_id');
+        for (const values of rows) {
+          const job = database.jobs.find((item) => item.externalId === values.external_id);
+          database.updates.push({ id: job?.id ?? 'missing', values });
+        }
+        return { error: null };
+      },
+      insert: (rows: Record<string, unknown>[]) => {
+        database.requests.push({ kind: 'insert', size: rows.length });
+        database.inserts += rows.length;
+        // The stored rows come back from the insert, in no promised order.
         return {
-          select: () => ({
-            single: async () => ({ data: { id: 'new-job', ...values }, error: null }),
+          select: async () => ({
+            data: rows.map((row) => ({ id: `new-${row.external_id}`, ...row })).reverse(),
+            error: null,
           }),
         };
       },
@@ -115,6 +126,8 @@ describe('persistCollectedJobs lifecycle persistence', () => {
     database.jobs = [];
     database.updates = [];
     database.inserts = 0;
+    database.requests = [];
+    database.failOn = null;
   });
 
   it('keeps a seen active job active and resets its absence state', async () => {
@@ -171,7 +184,10 @@ describe('persistCollectedJobs lifecycle persistence', () => {
 
     expect(result).toMatchObject({ created: 0, updated: 1, unchanged: 0 });
     expect(database.inserts).toBe(0);
-    expect(database.updates[0]).toMatchObject({ id: 'job-1', values: persistedChanges });
+    expect(database.updates[0]).toMatchObject({
+      id: 'job-1',
+      values: { ...persistedChanges, first_seen_at: '2026-08-01T00:00:00.000Z' },
+    });
   });
 
   it.each([
@@ -301,5 +317,50 @@ describe('persistCollectedJobs lifecycle persistence', () => {
 
     expect(result).toMatchObject({ created: 1 });
     expect(database.inserts).toBe(1);
+  });
+
+  it('writes a large board in batches instead of one request per job', async () => {
+    const many = (prefix: string, count: number) =>
+      Array.from({ length: count }, (_, index) => `${prefix}-${index}`);
+    const stored = [...many('same', 120), ...many('changed', 60), ...many('gone', 70)];
+    database.jobs = stored.map((id) => ({ ...existingJob(), id, externalId: id }));
+    const incoming = [...many('same', 120), ...many('changed', 60), ...many('new', 110)].map(
+      (externalId) => ({
+        ...preview,
+        externalId,
+        title: externalId.startsWith('changed') ? 'Changed role' : preview.title,
+      }),
+    );
+
+    const result = await persistCollectedJobs('company-1', incoming, 0, '2026-08-10T00:00:00.000Z');
+
+    expect(result).toMatchObject({ created: 110, updated: 60, unchanged: 120 });
+    // 3 unchanged + 2 changed + 2 absent + 3 new; inserts last.
+    expect(database.requests.map((request) => request.kind)).toEqual([
+      ...Array(3).fill('update'),
+      ...Array(2).fill('upsert'),
+      ...Array(2).fill('update'),
+      ...Array(3).fill('insert'),
+    ]);
+    expect(Math.max(...database.requests.map((request) => request.size))).toBeLessThanOrEqual(50);
+    expect(new Set(database.updates.map((update) => update.id))).toEqual(new Set(stored));
+    expect(result.createdJobs).toHaveLength(110);
+    expect(result.jobs.map((job) => job.externalId)).toEqual(incoming.map((job) => job.externalId));
+    expect(result.jobs.find((job) => job.externalId === 'new-7')?.persistedJobId).toBe('new-new-7');
+  });
+
+  it('does not store new jobs when an earlier write fails, so their alerts are not lost', async () => {
+    database.jobs = [existingJob()];
+    database.failOn = 'update';
+
+    await expect(
+      persistCollectedJobs(
+        'company-1',
+        [{ ...preview, externalId: 'external-2' }, preview],
+        0,
+        '2026-08-10T00:00:00.000Z',
+      ),
+    ).rejects.toThrow();
+    expect(database.inserts).toBe(0);
   });
 });
