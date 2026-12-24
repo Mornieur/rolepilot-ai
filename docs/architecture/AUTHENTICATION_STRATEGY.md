@@ -8,6 +8,8 @@ RolePilot usa Supabase Auth com e-mail e senha. Não há cadastro público, OAut
 
 Em `/insights`, a página resolve primeiro a lista de perfis autorizados para a sessão e seleciona o `profileId` somente dessa lista antes de carregar decisões ou outros dados derivados. Assim, o cliente service-role usado pelos repositórios não pode transformar um `profileId` arbitrário da URL em acesso a dados privados; perfis ausentes e não autorizados seguem a mesma resposta controlada.
 
+“Sair” encerra no Supabase Auth a sessão deste aparelho (`scope: local`) e apaga os cookies; outros aparelhos continuam conectados. Um cookie copiado deixa de abrir o RolePilot na hora, porque cada página confirma a sessão no Auth. A API de dados do Supabase valida só a assinatura e a validade do token, então um token copiado ainda pode ser aceito nela até expirar. Se o Supabase falhar, os cookies são apagados mesmo assim e o log registra a falha sem dados da sessão.
+
 ## Rollout completed
 
 1. Aplicar `202608110001_auth_ownership_and_rls_foundation.sql`; `candidate_profiles.user_id` começa anulável e nada é atribuído automaticamente.

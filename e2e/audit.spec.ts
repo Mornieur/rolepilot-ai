@@ -163,6 +163,31 @@ test('sends security headers and keeps signed-out visitors and forged cookies ou
   expect((await request.post('/api/telegram/webhook', { data: {} })).status()).toBe(401);
 });
 
+test('signing out ends the session, so a copied cookie no longer works, and spares other devices', async ({
+  page,
+  browser,
+  baseURL,
+  owner,
+}) => {
+  await signIn(page, owner);
+  const copied = await page.context().cookies();
+  const elsewhere = await browser.newContext({ baseURL });
+  const otherDevice = await elsewhere.newPage();
+  await signIn(otherDevice, owner);
+
+  await page.goto('/inbox');
+  await expect(page).toHaveURL(/\/inbox/);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.context().addCookies(copied);
+  await page.goto('/inbox');
+  await expect(page).toHaveURL(/\/login/);
+  await otherDevice.goto('/inbox');
+  await expect(otherDevice).toHaveURL(/\/inbox/);
+  await elsewhere.close();
+});
+
 test('a person who is not an admin cannot open the companies screen', async ({ page, owner }) => {
   await signIn(page, owner);
   await page.goto('/companies');

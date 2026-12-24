@@ -9,7 +9,8 @@ Base: `186736b`, o commit que estava em produção, `main` e `develop`. Sem migr
 - **Importação de PDF:** leitura por posição do texto (uma ou duas colunas, listas, títulos), prévia, cancelamento, troca e confirmação antes de substituir. Erros distintos para inválido, grande, protegido, sem texto e leitura incompleta.
 - **Exportação de PDF:** caracteres invisíveis viravam “?”; agora são removidos, e o que a fonte não tem é avisado. Listas usam “•” de verdade, linhas não são mais coladas e o espaçamento foi corrigido.
 - **Currículo da vaga:** gerar, revisar, desfazer a edição e baixar o PDF. Causas de falha reproduzidas com Gemini simulado: resposta cortada e recusa por deslizes inofensivos (ADR-008). Não há confirmação de qual delas ocorreu em produção.
-- **Privacidade:** em currículo sem `# `, nome e contato iam ao Gemini; não vão mais quando há contato no topo.
+- **Privacidade:** em currículo sem `# `, nome e contato iam ao Gemini. Agora o cabeçalho fica fora e, no restante do texto, nome e contato viram marcadores antes do envio (`resume-privacy.ts`), sem mudar o currículo gerado. O nome é reconhecido pelo formato da linha e pelo nome da conta; um nome fora do padrão, longe do topo e diferente do da conta ainda pode passar.
+- **Sair:** encerra no Supabase Auth a sessão deste aparelho e apaga os cookies; antes só apagava os cookies.
 - **Análise e entrevista:** recomendação e resumo primeiro; depois pontos fortes, lacunas e riscos, e preparação.
 - **Descoberta:** sugestões de empresas e captura de publicações do LinkedIn (`docs/INTEGRATIONS.md`).
 - **Segurança:** cabeçalhos contra iframe e detecção de tipo em `next.config.ts`. Não há CSP de scripts. Em 2026-12-24, `npm audit` foi de 22 alertas para 0, só com mudanças no lockfile. O `npm audit fix` do npm 10.9.3 falha com `edgesOut`: use `npx npm@11 audit fix --package-lock-only` e, depois, `npx npm@10.9.7 install --package-lock-only`, senão o `npm ci` do npm 10 recusa o arquivo.
@@ -84,7 +85,7 @@ Base: `186736b`, o commit que estava em produção, `main` e `develop`. Sem migr
     - O Gemini devolve só IDs de trechos do currículo e citações literais da vaga.
     - O servidor valida cada ID e cada citação e monta o texto apenas com linhas do currículo, trechos verificados da vaga, dados do banco e modelos fixos.
     - Perguntas pessoais (salário, disponibilidade, autorização de trabalho etc.) nunca vão ao modelo e ficam como "Precisa da sua resposta".
-    - O cabeçalho do currículo (nome e contato) não é enviado.
+    - O cabeçalho do currículo (nome e contato) não é enviado. Nome e contato em outras partes são trocados por marcadores.
   - **Migration `202612090001_application_kits.sql`:**
     - cria o histórico por perfil e vaga, com impressão digital do currículo;
     - um gatilho exige vaga visível ao perfil, inclusive vagas manuais;

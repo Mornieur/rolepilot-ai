@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
-import { clearAuthSession, setAuthSession } from '@/features/auth/server/auth';
+import { setAuthSession } from '@/features/auth/server/auth';
+import { endAuthSession } from '@/features/auth/server/end-session';
 
 export type LoginActionState = { status: 'idle' | 'error'; message?: string };
 const credentials = z.object({ email: z.string().email(), password: z.string().min(1) });
@@ -43,6 +44,6 @@ export async function loginAction(
   redirect('/');
 }
 export async function logoutAction() {
-  await clearAuthSession();
+  await endAuthSession();
   redirect('/login');
 }

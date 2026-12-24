@@ -64,6 +64,53 @@ describe('generateApplicationKit', () => {
     expect(constructed).toHaveBeenCalledWith({ apiKey: 'test-key' });
   });
 
+  it.each([
+    [
+      'opens with the name as a heading',
+      '# Maria Souza\nmaria@exemplo.test\n\n## Experiência\n',
+      null,
+    ],
+    ['has no contact or heading', 'Maria Souza\nEngenheira Frontend\n\n', null],
+    ['names the person after the contact', 'maria@exemplo.test\nMARIA DE SOUZA\n\n', null],
+    [
+      'has the name after a long sidebar',
+      `# Contato\n(11) 99999-0000\n+55 11 99999-0000\nlinkedin.com/in/maria-souza\n# Habilidades\n${'React, TypeScript\n'.repeat(9)}Maria Souza\n# Experiência\n`,
+      'Maria',
+    ],
+  ])('withholds name and contact when the résumé %s', async (_, top, displayName) => {
+    const facts = `Ação Digital — Engenheira Frontend (2019–2023)
+- Maria Souza reduziu o carregamento em 40% com Next.js.`;
+    generateContent.mockResolvedValue(reply({ requirements: [], sections: [], answers: [] }));
+    const result = await generateApplicationKit({
+      resumeContent: top + facts,
+      job,
+      questions,
+      displayName,
+    });
+    const sent = JSON.stringify(JSON.parse(generateContent.mock.calls[0][0].contents).resume);
+    expect(sent).not.toMatch(/souza|exemplo\.test|99999|linkedin/i);
+    expect(sent).toContain('Ação Digital — Engenheira Frontend (2019–2023)');
+    expect(sent).toContain('reduziu o carregamento em 40% com Next.js.');
+    // The person's own résumé keeps everything, whatever was withheld from the model.
+    expect(result.kit.tailoredResume).toMatch(/Maria (de )?Souza/i);
+    expect(result.kit.tailoredResume).toContain('- Maria Souza reduziu');
+    expect(result.kit.tailoredResume).not.toContain('omitido');
+  });
+
+  it('keeps roles, skills, courses and dates of a résumé whose name is in the header', () => {
+    const facts = [
+      'Banco Inter',
+      'React Native',
+      'Ciência da Computação',
+      '2019 - 2023',
+      '01/2019 a 12/2023',
+      'Atendeu 1200000 pessoas',
+    ];
+    const structure = parseResumeStructure(`Maria Souza\n\n# Experiência\n${facts.join('\n')}`);
+    const [section] = shapeKitRequest(structure, job, []).resume.sections;
+    expect(section.blocks.flatMap((b) => b.lines.map((l) => l.text))).toEqual(facts);
+  });
+
   it('builds a kit from a valid selection', async () => {
     generateContent.mockResolvedValue(
       reply({

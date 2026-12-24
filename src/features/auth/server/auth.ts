@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 
 export const accessTokenCookie = 'rolepilot-access-token';
-const refreshTokenCookie = 'rolepilot-refresh-token';
+export const refreshTokenCookie = 'rolepilot-refresh-token';
 
 export type CurrentUser = {
   id: string;

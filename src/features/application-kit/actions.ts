@@ -119,6 +119,7 @@ export async function generateApplicationKitAction(
         resumeContent: resume.content,
         job: { title: job.title, company, description: job.descriptionText ?? '' },
         questions,
+        displayName: user.displayName,
       });
       const kit = await insertApplicationKit({
         profileId,

@@ -10,6 +10,7 @@ import {
   type KitJob,
 } from '@/features/application-kit/build-kit';
 import type { KitQuestion } from '@/features/application-kit/questions';
+import { resumeRedactor } from '@/features/application-kit/resume-privacy';
 import {
   parseResumeStructure,
   type ResumeStructure,
@@ -65,8 +66,14 @@ export class ApplicationKitError extends Error {
   }
 }
 
-/** The minimum the model needs: no header (name, contact), no profile data, no stored kits. */
-export function shapeKitRequest(structure: ResumeStructure, job: KitJob, questions: KitQuestion[]) {
+/** The minimum the model needs: no name or contact, no profile data, no stored kits. */
+export function shapeKitRequest(
+  structure: ResumeStructure,
+  job: KitJob,
+  questions: KitQuestion[],
+  displayName?: string | null,
+) {
+  const redact = resumeRedactor(structure, displayName);
   return {
     job: {
       title: job.title,
@@ -76,11 +83,11 @@ export function shapeKitRequest(structure: ResumeStructure, job: KitJob, questio
     resume: {
       sections: structure.sections.map((section) => ({
         id: section.id,
-        heading: section.heading,
+        heading: section.heading && redact(section.heading),
         blocks: section.blocks.map((block) => ({
           id: block.id,
-          lines: block.lines.map(({ id, text }) => ({ id, text })),
-          items: block.items.map(({ id, text }) => ({ id, text })),
+          lines: block.lines.map(({ id, text }) => ({ id, text: redact(text) })),
+          items: block.items.map(({ id, text }) => ({ id, text: redact(text) })),
         })),
       })),
     },
@@ -107,6 +114,8 @@ export async function generateApplicationKit(input: {
   resumeContent: string;
   job: KitJob;
   questions: KitQuestion[];
+  /** Name of the signed-in account, only used to keep it out of the request. */
+  displayName?: string | null;
 }): Promise<GeneratedApplicationKit> {
   if (!process.env.GEMINI_API_KEY) throw new ApplicationKitError('configuration');
   const structure = parseResumeStructure(input.resumeContent);
@@ -123,7 +132,9 @@ export async function generateApplicationKit(input: {
       geminiClientOptions(process.env.GEMINI_API_KEY),
     ).models.generateContent({
       model,
-      contents: JSON.stringify(shapeKitRequest(structure, input.job, input.questions)),
+      contents: JSON.stringify(
+        shapeKitRequest(structure, input.job, input.questions, input.displayName),
+      ),
       config: {
         systemInstruction: APPLICATION_KIT_INSTRUCTIONS,
         responseMimeType: 'application/json',
