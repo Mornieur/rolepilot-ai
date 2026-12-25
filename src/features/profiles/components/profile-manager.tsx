@@ -194,7 +194,7 @@ function ProfileForm({
             ['brazil', 'Só remoto elegível para o Brasil'],
           ]}
           selected={values.remoteScope}
-          hint="Com a segunda opção, uma vaga remota restrita a outro país é descartada, a não ser que ela também ofereça outro modelo aceito; sem país informado, fica com um aviso."
+          hint="Com a segunda opção, vagas em outro país são descartadas, remotas ou não; vaga remota sem país informado fica com um aviso."
         />
       </FilterGroup>
       <FilterGroup
@@ -239,7 +239,10 @@ function ProfileForm({
           required
         />
       </FilterGroup>
-      <FilterGroup title="Excluir" description="Uma vaga que cita qualquer um destes é descartada.">
+      <FilterGroup
+        title="Excluir"
+        description="Uma vaga que cita qualquer um destes é descartada. Full Stack e Backend valem para o cargo, não para uma menção no texto. Inglês descarta vagas que exigem o idioma ou estão escritas em inglês."
+      >
         <TextField
           name="excludedSkills"
           label="Competências excluídas"

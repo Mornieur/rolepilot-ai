@@ -18,7 +18,7 @@ const labels: Record<string, string> = {
   required: 'Skills obrigatórias insuficientes',
   excluded: 'Skill excluída',
   'work-model': 'Modelo de trabalho incompatível',
-  'remote-scope': 'Remoto restrito a outro país',
+  'remote-scope': 'Vaga restrita a outro país',
   seniority: 'Senioridade fora das aceitas',
   lead: 'Tech Lead',
   manager: 'Gerência',

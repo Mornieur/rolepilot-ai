@@ -63,6 +63,13 @@ const portugueseRoles: [RegExp, string][] = [
     'software engineer',
   ],
   [new RegExp(`${notManaged}\\b${developer} web\\b`, 'g'), 'web engineer'],
+  [
+    new RegExp(
+      `${notManaged}\\b(?:${engineer}|${developer})(?: (?:de|em))? (?:ia|inteligencia artificial)\\b`,
+      'g',
+    ),
+    'ai engineer',
+  ],
 ];
 
 /**
@@ -112,6 +119,80 @@ const clearlyDistantTitles = [
   'human resources',
   'recruit',
 ];
+
+/** Exclusions that describe the role: "Full Stack" in a frontend posting's text is not the role. */
+const roleExclusions = ['fullstack', 'backend', 'mobile', 'devops'];
+/** Server technologies that, alone in an engineering title, make it a backend role. */
+const serverTitle =
+  /(?:^|\s)(?:java|spring|kotlin|net|c#|golang|go|php|ruby|rails|python|django|node|nodejs|sql|pl sql|scala|rust)(?=\s|$)/;
+const frontendTitle = /\b(?:frontend|react|ui engineer|web engineer|design system)\b/;
+
+/** The posting says backend is the job itself, not just a team to work with. */
+const backendFocus =
+  /\b(?:foco|base|experiencia|desenvolvimento|focus|focused|experience)(?: \w+){0,3} backend\b/;
+
+function excludesRole(role: string, title: string, description: string) {
+  if (includesTerm(title, role)) return true;
+  if (frontendTitle.test(title)) return false;
+  if (role === 'backend') return serverTitle.test(title) || backendFocus.test(description);
+  // A generic title says nothing about the role, so there the posting's own text decides.
+  return (
+    role === 'fullstack' &&
+    includesTerm(title, 'software engineer') &&
+    includesTerm(description, role)
+  );
+}
+
+/** Text of an HTML description, keeping the letter of accents sent as entities (`ingl&ecirc;s`). */
+function plainText(html: string | null) {
+  return (html ?? '')
+    .replace(/&([a-z])(?:acute|grave|circ|tilde|cedil|uml);/gi, '$1')
+    .replace(/<[^>]+>|&[a-z#0-9]+;/gi, ' ');
+}
+
+const englishTerms = ['ingles', 'english'];
+const englishRequirement = new RegExp(
+  [
+    String.raw`\bingles (?:\w+ ){0,2}?(?:intermediario|avancado|fluente|fluencia)\b`,
+    String.raw`\b(?:fluente|fluencia|proficiencia|conversacao|dominio) (?:\w+ ){0,3}?ingles\b`,
+    String.raw`\bingles no dia a dia\b`,
+    String.raw`\b(?:fluent|fluency|advanced|proficient|proficiency|excellent|strong) (?:\w+ ){0,4}?english\b`,
+    String.raw`\benglish (?:\w+ ){0,2}?(?:proficiency|fluency|skills|communication|is required|is a must|is mandatory)\b`,
+    String.raw`\b(?:communicat\w*|present|interviews) (?:\w+ ){0,7}?in (?:both )?english\b`,
+  ].join('|'),
+  'g',
+);
+const optionalBefore =
+  /\b(?:diferencia(?:l|is)|desejave(?:l|is)|nice to have|bonus points?|a plus)\b[^]{0,80}$/;
+const optionalAfter = /^[^]{0,40}\b(?:diferencial|desejavel|nice to have|a plus)\b/;
+const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+/** The posting asks for conversational English, or is itself written in English. */
+function requiresEnglish(description: string) {
+  const text = normalizeText(description);
+  const english = count(text, /\b(?:the|and|you|with|our|will)\b/g);
+  const portuguese = count(text, /\b(?:de|que|com|para|voce|nao|uma)\b/g);
+  if (english >= 5 && english > portuguese) return true;
+  return [...text.matchAll(englishRequirement)].some(
+    (match) =>
+      !optionalBefore.test(text.slice(0, match.index)) &&
+      !optionalAfter.test(text.slice(match.index + match[0].length)),
+  );
+}
+
+function matchExclusions(
+  exclusions: string[],
+  title: string,
+  searchable: string,
+  description: string | null,
+) {
+  return unique(exclusions).filter((term) => {
+    if (englishTerms.includes(term)) return requiresEnglish(plainText(description));
+    if (roleExclusions.includes(term))
+      return excludesRole(term, title, canonicalText(plainText(description)));
+    return includesTerm(searchable, term);
+  });
+}
 
 function hasFrontendRequirementsEvidence(searchable: string) {
   return frontendSignals.some((term) => includesTerm(searchable, term));
@@ -174,12 +255,28 @@ function detectModels(text: string, location: string | null, offices: string[]):
   return result;
 }
 
-const brazilNamed = /\b(brazil|brasil|latam|latin america|america latina|south america)\b/;
+const brazilNamed = /\b(brazil|brasil|br|latam|latin america|america latina|south america)\b/;
 const anyCountry = /\b(americas|anywhere|worldwide|global)\b/;
 // Countries and regions that exclude Brazil. Other Latin American countries are left out on
 // purpose: a "Remote - Mexico" job may hire across LATAM, so it gets a warning, not a discard.
 const otherCountry =
   /\b(us|usa|united states|estados unidos|north america|canada|uk|united kingdom|europe|emea|germany|france|spain|portugal|netherlands|poland|ireland|india|apac|australia|japan|singapore)\b/;
+
+const brazilianCity =
+  /\b(sao paulo|rio de janeiro|belo horizonte|curitiba|porto alegre|florianopolis|campinas|barueri|osasco|recife|salvador|fortaleza|brasilia)\b/;
+// Only for work at a place: unlike a remote job, an office there is not reachable from Brazil.
+const otherOffice =
+  /\b(mexico|cdmx|argentina|buenos aires|colombia|bogota|medellin|chile|santiago|peru|lima|uruguay|montevideo|costa rica|new york|manhattan|san francisco|seattle|miami|florida|california|vancouver|toronto|london|lisbon|lisboa|barcelona|madrid|italy|milan|austria|vienna|romania|bucharest|switzerland|sweden|denmark|israel|tel aviv|dubai|united arab emirates|hong kong|china|taiwan|korea)\b/;
+
+/** True when every place the location names is an office or a country outside Brazil. */
+function worksAbroad(job: PersistedJob, models: WorkModel[]) {
+  // The location comes first: some boards list every office of the company in `offices`.
+  const place = normalizeText(job.location ?? job.offices.join(' '));
+  if (brazilNamed.test(place) || brazilianCity.test(place)) return false;
+  const remote =
+    /\b(remote|remoto)\b/.test(place) || (models.length === 1 && models[0] === 'remote');
+  return otherCountry.test(place) || (!remote && otherOffice.test(place));
+}
 
 /**
  * For a remote job: true when it can be done from Brazil, false when the location names only
@@ -220,7 +317,7 @@ export const rejectionReasonLabels: Record<(typeof rejectionOrder)[number] | 'un
   title: 'Cargo incompatível',
   required: 'Competências obrigatórias insuficientes',
   'work-model': 'Modelo de trabalho incompatível',
-  'remote-scope': 'Remoto restrito a outro país',
+  'remote-scope': 'Vaga restrita a outro país',
   seniority: 'Senioridade fora das aceitas',
   unknown: 'Não identificado',
 };
@@ -261,7 +358,7 @@ export function evaluateJob(
 
   const required = terms(searchable, profile.requiredSkills);
   const preferred = terms(searchable, profile.preferredSkills);
-  const excluded = terms(searchable, profile.excludedSkills);
+  const excluded = matchExclusions(profile.excludedSkills, title, searchable, job.descriptionText);
   const titleTerms = matchDesiredRole(title, frontendEvidence, profile.desiredRoles);
   const detectedSeniorities = detectSeniorities(title);
   const detectedModels = detectModels(searchable, job.location, job.offices);
@@ -294,7 +391,8 @@ export function evaluateJob(
   const otherAcceptedModel = detectedModels.some(
     (model) => model !== 'remote' && profile.acceptedWorkModels.includes(model),
   );
-  const remoteScopeBlocks = remoteScopeOk === false && !otherAcceptedModel;
+  const abroad = settings.remoteScope === 'brazil' && worksAbroad(job, detectedModels);
+  const remoteScopeBlocks = abroad || (remoteScopeOk === false && !otherAcceptedModel);
   const seniorityBlocks = settings.seniorityBlocking && seniorityOk === false;
 
   if (titleOk) {
@@ -340,7 +438,7 @@ export function evaluateJob(
     reasons.push({
       code: 'remote-scope',
       outcome: 'fail',
-      message: 'Remoto restrito a outro país; o perfil pede remoto elegível para o Brasil.',
+      message: 'Vaga restrita a outro país; o perfil só aceita vagas elegíveis para o Brasil.',
     });
   else if (settings.remoteScope === 'brazil' && detectedModels.includes('remote'))
     reasons.push({

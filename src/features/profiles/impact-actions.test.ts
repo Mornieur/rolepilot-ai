@@ -108,7 +108,7 @@ describe('previewProfileImpactAction', () => {
         draftCompatible: 1,
         newlyCompatible: 0,
         noLongerCompatible: 1,
-        discardReasons: [{ label: 'Remoto restrito a outro país', count: 1 }],
+        discardReasons: [{ label: 'Vaga restrita a outro país', count: 1 }],
       },
     });
     expect(deps.jobs).toHaveBeenCalledWith(expect.objectContaining({ profileId }));

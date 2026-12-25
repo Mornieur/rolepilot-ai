@@ -87,7 +87,7 @@ test('Ver impacto shows what the unsaved filters change, and saving persists the
     /Compatíveis com estes filtros: 2 de \d+ \(hoje, com o perfil salvo: 3\)/,
   );
   await expect(impact).toContainText('Deixariam de ser compatíveis: 1');
-  await expect(impact).toContainText('Remoto restrito a outro país: 1');
+  await expect(impact).toContainText('Vaga restrita a outro país: 1');
   await expectNoAxeViolations(page);
 
   // Seniority as a blocking filter removes the Tech Lead job as well.

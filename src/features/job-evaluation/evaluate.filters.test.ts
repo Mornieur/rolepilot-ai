@@ -163,6 +163,89 @@ describe('matching filter groups', () => {
     );
   });
 
+  it('discards offices abroad, not only remote jobs, when the profile asks for Brazil', () => {
+    const brazil = {
+      ...profile,
+      remoteScope: 'brazil' as const,
+      acceptedWorkModels: ['remote' as const, 'hybrid' as const],
+    };
+    const at = (location: string, descriptionText = 'Hybrid role using React and TypeScript.') =>
+      evaluateJob(brazil, job({ location, descriptionText }));
+    expect(at('New York, New York, United States').eligible).toBe(false);
+    expect(primaryRejectionReason(at('Mexico City, Mexico'))).toBe('remote-scope');
+    // Some boards attach every office of the company to each posting: the location decides.
+    expect(
+      evaluateJob(
+        brazil,
+        job({
+          location: 'New York, United States',
+          offices: ['São Paulo'],
+          descriptionText: 'Hybrid React and TypeScript.',
+        }),
+      ).eligible,
+    ).toBe(false);
+    expect(at('Miami, Florida', 'React and TypeScript.').eligible).toBe(false);
+    for (const place of ['São Paulo', 'BR', 'Barueri/SP', 'Brazil, United States and Europe'])
+      expect(at(place).eligible).toBe(true);
+    expect(
+      evaluateJob({ ...brazil, remoteScope: 'any' }, job({ location: 'Canada' })).eligible,
+    ).toBe(true);
+  });
+
+  it('reads Full Stack and Backend exclusions as the role, not as a mention in the text', () => {
+    const noServer = { ...profile, excludedSkills: ['Full Stack', 'Backend'] };
+    const accepts = (title: string, descriptionText = 'Remote React TypeScript frontend role.') =>
+      evaluateJob(noServer, job({ title, descriptionText })).eligible;
+    expect(accepts('Desenvolvedor(a) Fullstack Pleno')).toBe(false);
+    expect(accepts('Engenheiro(a) de Software (.NET)')).toBe(false);
+    expect(accepts('Software Engineer Pleno Node.js/C#')).toBe(false);
+    expect(accepts('Software Engineer', 'Remote full-stack role with React frontend.')).toBe(false);
+    expect(accepts('Software Engineer')).toBe(true);
+    expect(
+      accepts('Engenheiro de Software', 'Vaga remota com foco em back-end. Diferencial: React.'),
+    ).toBe(false);
+    expect(accepts('Engenheiro de Software', 'Vaga remota, React, com o time de backend.')).toBe(
+      true,
+    );
+    expect(
+      accepts('Frontend Engineer', 'Remote React role next to backend and full stack teams.'),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['Inglês avançado.', false],
+    ['Ingl&ecirc;s avan&ccedil;ado.', false],
+    ['Inglês intermediário ou avançado.', false],
+    ['Fluência em inglês para reuniões.', false],
+    ['Fluent English and Portuguese, spoken and written.', false],
+    ['English proficiency is required, as interviews will be conducted in English.', false],
+    ['Communicates effectively in English, both written and verbally.', false],
+    ['You will work with our team and the designers, and you own the UI with our users.', false],
+    ['Inglês técnico.', true],
+    ['Inglês para leitura de documentação técnica.', true],
+    ['Será um diferencial: inglês avançado.', true],
+    ['Inglês avançado é desejável.', true],
+    ['Auxílio para cursos de inglês e espanhol.', true],
+  ])('with English excluded, "%s" keeps the job: %s', (sentence, eligible) => {
+    const noEnglish = { ...profile, excludedSkills: ['Inglês'] };
+    const posting = job({ descriptionText: `Vaga remota com React e TypeScript. ${sentence}` });
+    expect(evaluateJob(noEnglish, posting).eligible).toBe(eligible);
+    expect(evaluateJob({ ...profile, excludedSkills: [] }, posting).eligible).toBe(true);
+  });
+
+  it('matches AI roles in both languages and still asks for the required skills', () => {
+    const ai = {
+      ...profile,
+      desiredRoles: ['Frontend Engineer', 'AI Engineer'],
+      excludedSkills: [],
+    };
+    const accepts = (title: string, descriptionText: string) =>
+      evaluateJob(ai, job({ title, descriptionText })).eligible;
+    expect(accepts('Engenheiro(a) de IA Pleno', 'Vaga remota com React e LLMs.')).toBe(true);
+    expect(accepts('Senior Applied AI Engineer', 'Remote TypeScript and LLM agents.')).toBe(true);
+    expect(accepts('Engenheiro de Inteligência Artificial', 'Vaga remota com Python.')).toBe(false);
+  });
+
   it('does not read "Lead Generation" as a Tech Lead title', () => {
     const detected = (title: string) =>
       evaluateJob(profile, job({ title })).seniorityMatch.detectedSeniorities;

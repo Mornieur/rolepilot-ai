@@ -73,7 +73,7 @@ describe('ProfileManager', () => {
         draftCompatible: 7,
         newlyCompatible: 1,
         noLongerCompatible: 4,
-        discardReasons: [{ label: 'Remoto restrito a outro país', count: 5 }],
+        discardReasons: [{ label: 'Vaga restrita a outro país', count: 5 }],
       },
     });
     render(<ProfileManager profiles={[profile]} />);
@@ -85,7 +85,7 @@ describe('ProfileManager', () => {
     expect(within(form).getByText(/7 de 120/)).toBeInTheDocument();
     expect(within(form).getByText(/\(hoje, com o perfil salvo: 10\)/)).toBeInTheDocument();
     expect(within(form).getByText('Deixariam de ser compatíveis: 4')).toBeInTheDocument();
-    expect(within(form).getByText('Remoto restrito a outro país: 5')).toBeInTheDocument();
+    expect(within(form).getByText('Vaga restrita a outro país: 5')).toBeInTheDocument();
     const sent = preview.mock.calls[0]?.[1] as FormData;
     expect(sent.get('remoteScope')).toBe('brazil');
     expect(sent.get('id')).toBe(profile.id);
