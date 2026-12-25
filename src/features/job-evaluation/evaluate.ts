@@ -65,7 +65,7 @@ const portugueseRoles: [RegExp, string][] = [
   [new RegExp(`${notManaged}\\b${developer} web\\b`, 'g'), 'web engineer'],
   [
     new RegExp(
-      `${notManaged}\\b(?:${engineer}|${developer})(?: (?:de|em))? (?:ia|inteligencia artificial)\\b`,
+      `${notManaged}\\b(?:${engineer}|${developer})(?: (?:de|em))? (?:ia|ai|inteligencia artificial)\\b|\\bia engineer\\b`,
       'g',
     ),
     'ai engineer',
@@ -138,7 +138,7 @@ function excludesRole(role: string, title: string, description: string) {
   // A generic title says nothing about the role, so there the posting's own text decides.
   return (
     role === 'fullstack' &&
-    includesTerm(title, 'software engineer') &&
+    (includesTerm(title, 'software engineer') || includesTerm(title, 'ai engineer')) &&
     includesTerm(description, role)
   );
 }
@@ -219,8 +219,9 @@ function matchDesiredRole(title: string, frontendEvidence: string, roles: string
 }
 
 const seniorityPatterns: [Seniority, RegExp][] = [
-  ['junior', /\b(intern|internship|trainee|junior|jr)\b/],
-  ['mid', /\b(mid level|mid|pleno)\b/],
+  ['junior', /\b(intern|internship|trainee|estagio|estagiari[oa]|junior|jr)\b/],
+  // "Pl" is short for Pleno; PL/SQL is a language.
+  ['mid', /\b(mid level|mid|pleno|pl(?! sql))\b/],
   ['senior', /\b(senior|sr)\b/],
   ['staff', /\b(staff|principal)\b/],
   // "Lead" as a role, not "Lead Generation" / "Lead Gen".

@@ -201,6 +201,12 @@ describe('matching filter groups', () => {
     expect(accepts('Software Engineer Pleno Node.js/C#')).toBe(false);
     expect(accepts('Software Engineer', 'Remote full-stack role with React frontend.')).toBe(false);
     expect(accepts('Software Engineer')).toBe(true);
+    // An AI title whose text describes a full stack job is a full stack job.
+    const ai = { ...noServer, desiredRoles: ['AI Engineer'] };
+    const aiJob = (descriptionText: string) =>
+      evaluateJob(ai, job({ title: 'Pessoa Desenvolvedora IA Sênior', descriptionText })).eligible;
+    expect(aiJob('Vaga remota: aplicações Full Stack com Python e React.')).toBe(false);
+    expect(aiJob('Vaga remota: agentes de IA com React e TypeScript.')).toBe(true);
     expect(
       accepts('Engenheiro de Software', 'Vaga remota com foco em back-end. Diferencial: React.'),
     ).toBe(false);
@@ -244,6 +250,27 @@ describe('matching filter groups', () => {
     expect(accepts('Engenheiro(a) de IA Pleno', 'Vaga remota com React e LLMs.')).toBe(true);
     expect(accepts('Senior Applied AI Engineer', 'Remote TypeScript and LLM agents.')).toBe(true);
     expect(accepts('Engenheiro de Inteligência Artificial', 'Vaga remota com Python.')).toBe(false);
+  });
+
+  it('reads abbreviated and Portuguese levels, so a senior-only profile discards them', () => {
+    const seniorOnly = { ...profile, excludedSkills: [], seniorityBlocking: true };
+    const accepts = (title: string) => evaluateJob(seniorOnly, job({ title })).eligible;
+    expect(accepts('Desenvolvedor Front-End Pl | ReactJS')).toBe(false);
+    expect(accepts('Desenvolvedor Front-End Pleno')).toBe(false);
+    expect(accepts('Pessoa Desenvolvedora de Software - Estágio')).toBe(false);
+    expect(accepts('Estagiário(a) Frontend Engineer')).toBe(false);
+    expect(accepts('Staff Frontend Engineer')).toBe(false);
+    expect(accepts('Desenvolvedor Front-End Sr')).toBe(true);
+    expect(accepts('Engenheiro de Software Frontend Pleno a Sênior')).toBe(true);
+    // PL/SQL is a language, not a level; without a level in the title the job stays.
+    expect(accepts('Frontend Engineer PL/SQL')).toBe(true);
+    expect(accepts('Frontend Engineer')).toBe(true);
+  });
+
+  it('reads "AI" and "IA" in either order as the AI Engineer role', () => {
+    const ai = { ...profile, desiredRoles: ['AI Engineer'] };
+    for (const title of ['IA Engineer Senior', 'Engenheiro de AI Sênior'])
+      expect(evaluateJob(ai, job({ title })).eligible).toBe(true);
   });
 
   it('does not read "Lead Generation" as a Tech Lead title', () => {

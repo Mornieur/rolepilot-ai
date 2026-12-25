@@ -6,7 +6,7 @@ Títulos em português são lidos como o cargo equivalente em inglês, tanto na 
 
 Exclusões com regra própria (campo “Competências excluídas”):
 
-- `Full Stack`, `Backend`, `Mobile` e `DevOps` valem para o cargo no título, não para uma menção na descrição. `Backend` também cobre títulos só com tecnologia de servidor (“Engenheiro de Software (.NET)”). Em título genérico de engenharia de software, `Full Stack` na descrição também descarta.
+- `Full Stack`, `Backend`, `Mobile` e `DevOps` valem para o cargo no título, não para uma menção na descrição. `Backend` também cobre títulos só com tecnologia de servidor (“Engenheiro de Software (.NET)”). Em título genérico de engenharia de software ou de IA, `Full Stack` na descrição também descarta.
 - `Inglês` descarta vagas que exigem inglês intermediário ou maior, ou escritas em inglês. Inglês técnico, de leitura ou como diferencial não descarta.
 
 Com “Só remoto elegível para o Brasil”, vagas presenciais ou híbridas em outro país também são descartadas.
