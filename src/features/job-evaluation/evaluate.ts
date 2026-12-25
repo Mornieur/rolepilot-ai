@@ -42,6 +42,40 @@ export function canonicalText(value: string | null | undefined) {
   );
 }
 
+// "Desenvolvedor(a)", "Pessoa Desenvolvedora", "Desenvolvimento", "Dev", "Programador(a)".
+const developer = String.raw`(?:desenvolvedora?(?: (?:o|a|or|ora))*|desenvolvimento|dev|programadora?(?: a)?)`;
+const engineer = String.raw`(?:engenheir[oa](?: [oa])*|engenharia)`;
+// "Gerente de Engenharia de Software" manages the area; it is not an engineering title.
+const notManaged = String.raw`(?<!\b(?:gerente|gestora?|coordenadora?|diretora?)(?: a)?(?: (?:de|em))? )`;
+const level = String.raw`(?: (?:junior|jr|pleno|pl|senior|sr|especialista|web))*`;
+
+/**
+ * Portuguese job titles folded into the English role the rules below know. Generic roles become
+ * "software engineer" or "web engineer", so they still need frontend evidence in the posting.
+ */
+const portugueseRoles: [RegExp, string][] = [
+  [
+    new RegExp(`${notManaged}\\b${developer}(${level}) react\\b(?! native)`, 'g'),
+    'react developer$1',
+  ],
+  [
+    new RegExp(`${notManaged}\\b(?:${engineer}|${developer}) (?:de|em) software\\b`, 'g'),
+    'software engineer',
+  ],
+  [new RegExp(`${notManaged}\\b${developer} web\\b`, 'g'), 'web engineer'],
+];
+
+/**
+ * A job title or a desired role. Never the description: "desenvolvimento web" in its text would
+ * become "web engineer" and count as frontend evidence.
+ */
+function roleText(value: string) {
+  return portugueseRoles.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    canonicalText(value),
+  );
+}
+
 const unique = (values: string[]) => [...new Set(values.map(canonicalText).filter(Boolean))];
 
 function includesTerm(text: string, term: string) {
@@ -63,7 +97,7 @@ const adjacentEngineeringTitles = [
   'web engineer',
   'design system engineer',
 ];
-const directFrontendTitles = ['frontend', 'front end', 'ui engineer'];
+const directFrontendTitles = ['frontend', 'front end', 'ui engineer', 'react developer'];
 const clearlyDistantTitles = [
   'backend',
   'data engineer',
@@ -83,13 +117,16 @@ function hasFrontendRequirementsEvidence(searchable: string) {
   return frontendSignals.some((term) => includesTerm(searchable, term));
 }
 
-function matchDesiredRole(title: string, frontendEvidence: string, desiredRoles: string[]) {
+function matchDesiredRole(title: string, frontendEvidence: string, roles: string[]) {
+  const desiredRoles = roles.map(roleText);
   const literal = terms(title, desiredRoles);
   const profileTargetsFrontend = unique(desiredRoles).some((role) =>
     frontendSignals.some((signal) => role.includes(signal)),
   );
+  // Without a frontend target there is no evidence to ask for: the literal match decides.
+  if (!profileTargetsFrontend) return literal;
   const specificLiteral = literal.filter((term) => !adjacentEngineeringTitles.includes(term));
-  if (specificLiteral.length || !profileTargetsFrontend) return specificLiteral;
+  if (specificLiteral.length) return specificLiteral;
   const titleIsDistant = clearlyDistantTitles.some((term) => includesTerm(title, term));
   const titleIsAdjacent = adjacentEngineeringTitles.some((term) => includesTerm(title, term));
   const hasFrontendEvidence = hasFrontendRequirementsEvidence(frontendEvidence);
@@ -208,7 +245,7 @@ export function evaluateJob(
   profile: CandidateProfile,
   job: PersistedJob,
 ): DeterministicJobEvaluation {
-  const title = canonicalText(job.title);
+  const title = roleText(job.title);
   const searchable = canonicalText(
     [job.title, job.descriptionText, job.location, ...job.departments, ...job.offices]
       .filter(Boolean)

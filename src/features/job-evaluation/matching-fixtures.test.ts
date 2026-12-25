@@ -150,4 +150,40 @@ describe('matching quality fixture dataset', () => {
       ).titleMatch.matched,
     ).toBe(false);
   });
+
+  const frontend = 'React TypeScript frontend remoto';
+  it.each([
+    ['Desenvolvedor React', 'React TypeScript remoto', true],
+    ['Desenvolvedor(a) React Sênior', 'React TypeScript remoto', true],
+    ['Pessoa Desenvolvedora Pleno React.js', 'React TypeScript remoto', true],
+    ['Dev React Pleno', 'React TypeScript remoto', true],
+    ['Engenheiro de Software', frontend, true],
+    ['Engenheiro (a) de Software Sênior', frontend, true],
+    ['Pessoa Engenheira de Software Pleno', frontend, true],
+    ['SR Engenharia de Software', frontend, true],
+    ['Desenvolvedor(a) de Software Pleno', frontend, true],
+    ['Desenvolvedor Web', frontend, true],
+    // Generic titles still need frontend evidence in the posting itself.
+    ['Desenvolvedor(a) de Software Sênior | Java', 'Java TypeScript remoto', false],
+    ['Engenheiro de Software', 'Java TypeScript desenvolvimento web remoto', false],
+    ['Engenheiro de Software Backend', frontend, false],
+    ['Engenheiro(a) de Software Pleno Mobile', frontend, false],
+    ['Desenvolvedor React Native', 'React Native TypeScript remoto', false],
+    ['Engenheiro(a) de Dados', frontend, false],
+    ['Gerente de Engenharia de Software', frontend, false],
+    ['Coordenador de Desenvolvimento de Software', frontend, false],
+    ['Analista de Desenvolvimento de Negócios Sênior', frontend, false],
+  ])('reads the Portuguese title "%s"', (title, description, eligible) => {
+    expect(evaluateJob(profile, base(title, description)).eligible).toBe(eligible);
+  });
+  it('treats a role as the same in both languages, also when frontend is not the target', () => {
+    const target = (role: string) => ({ ...profile, desiredRoles: [role] });
+    const matches = (role: string, title: string) =>
+      evaluateJob(target(role), base(title, 'Java TypeScript remoto')).titleMatch.matched;
+    expect(matches('Engenheiro de Software', 'Pessoa Engenheira de Software')).toBe(true);
+    expect(matches('Software Engineer', 'Engenheiro de Software Sênior')).toBe(true);
+    expect(matches('Engenheiro de Software', 'Senior Software Engineer')).toBe(true);
+    expect(matches('Desenvolvedor React', 'Senior React Developer')).toBe(true);
+    expect(matches('Engenheiro de Software', 'Analista Fiscal')).toBe(false);
+  });
 });
