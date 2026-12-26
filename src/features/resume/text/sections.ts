@@ -33,6 +33,7 @@ const titles = [
   '(technical )?skills',
   'languages?',
   'certifications?',
+  'certificates?',
   'projects',
   'publications',
   'awards',

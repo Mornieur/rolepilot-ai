@@ -324,3 +324,101 @@ describe('structural edge cases', () => {
     expect(parseResumeStructure('Maria\nmaria@x.test\n# Experiência').units.size).toBe(0);
   });
 });
+
+describe('résumé text copied from a PDF', () => {
+  const fromPdf = `Pessoa Fictícia
+pessoa@exemplo.test
+Summary
+Engenheira com mais de 4 anos de experiência no desenvolvimento e evolução de produtos
+digitais, usando workflows AI-
+native no dia a dia.
+Professional Experience
+Frontend Developer, Alfa
+Atuo no desenvolvimento de aplicações relacionadas a
+crédito e cartão.
+•Desenvolvimento de aplicações com React, TypeScript, Next.js,
+Ant Design e Styled Components.
+07/2024 – Present
+•Implementação e manutenção de testes automatizados com Vitest e Testing
+Library, com foco em comportamento.
+Frontend Developer, Beta
+Atuei em uma plataforma.
+•Interfaces responsivas.
+Skills
+Engenharia Git • CI/CD • Docker
+• AWS
+Certificates
+Design Systems`;
+  const parsed = parseResumeStructure(fromPdf);
+
+  it('joins wrapped lines, reads bullets glued to the text and keeps the dates with the job', () => {
+    const work = parsed.sections.find((section) => section.heading === 'Professional Experience')!;
+    expect(
+      work.blocks.map((block) => ({
+        lines: block.lines.map((line) => line.text),
+        items: block.items.map((item) => item.text),
+      })),
+    ).toEqual([
+      {
+        lines: [
+          'Frontend Developer, Alfa',
+          'Atuo no desenvolvimento de aplicações relacionadas a crédito e cartão.',
+          '07/2024 – Present',
+        ],
+        items: [
+          'Desenvolvimento de aplicações com React, TypeScript, Next.js, Ant Design e Styled Components.',
+          'Implementação e manutenção de testes automatizados com Vitest e Testing Library, com foco em comportamento.',
+        ],
+      },
+      {
+        lines: ['Frontend Developer, Beta', 'Atuei em uma plataforma.'],
+        items: ['Interfaces responsivas.'],
+      },
+    ]);
+    expect(parsed.sections[0].blocks[0].lines[0].text).toContain('AI-native no dia a dia.');
+    expect(parsed.sections.map((section) => section.heading)).toEqual([
+      'Summary',
+      'Professional Experience',
+      'Skills',
+      'Certificates',
+    ]);
+    expect(parsed.sections[2].blocks[0].lines[0].text).toBe(
+      'Engenharia Git • CI/CD • Docker • AWS',
+    );
+  });
+
+  it('keeps the blocks in order, since a line break may still be ambiguous', () => {
+    const work = parsed.sections[1];
+    const kit = buildApplicationKit({
+      structure: parsed,
+      questions: [],
+      job,
+      selection: {
+        ...empty,
+        sections: [
+          {
+            section: work.id,
+            blocks: [...work.blocks].reverse().map((block) => ({
+              block: block.id,
+              items: [...block.items].reverse().map((item) => item.id),
+            })),
+          },
+        ],
+      },
+    });
+    const at = (text: string) => kit.tailoredResume.indexOf(text);
+    expect(at('Alfa')).toBeGreaterThan(-1);
+    expect(at('Alfa')).toBeLessThan(at('Beta'));
+    expect(at('- Implementação')).toBeLessThan(at('- Desenvolvimento'));
+  });
+
+  it('never joins lines of a résumé typed by hand', () => {
+    const typed = parseResumeStructure(
+      '# Experiência\nAlfa — Dev\n- Reduziu o tempo de carregamento das telas principais em 40%\nBeta — Dev\n- criou telas',
+    );
+    expect(typed.sections[0].blocks.map((block) => block.lines[0].text)).toEqual([
+      'Alfa — Dev',
+      'Beta — Dev',
+    ]);
+  });
+});

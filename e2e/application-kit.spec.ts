@@ -156,6 +156,35 @@ test('generates a kit only from résumé facts, keeps it after reload and export
   );
 });
 
+test('on a phone, a résumé without bullets gets its kit even when the AI mixes up ids', async ({
+  page,
+  owner,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const plain = resume.replace(/^- /gm, '');
+  await seedResume(owner, plain);
+  const jobId = await seedManualJob(owner, {
+    title: 'Frontend Engineer [códigos trocados]',
+    company: 'Acme',
+    description,
+  });
+  await signIn(page, owner);
+  await openJob(page, owner, jobId);
+  await generate(page).click();
+  const kit = kitRegion(page).getByRole('article', { name: 'Versão gerada agora' });
+  await expect(kit).toBeVisible();
+  await expect(kitRegion(page).getByRole('alert')).toHaveCount(0);
+  await expect(kitRegion(page)).not.toContainText('AWS');
+  const text = await kit.getByLabel(/^Currículo adaptado/).innerText();
+  const lines = (value: string) =>
+    value
+      .split('\n')
+      .map((line) => line.replace(/^#\s+/, '').trim())
+      .filter(Boolean)
+      .sort();
+  expect(lines(text)).toEqual(lines(plain));
+});
+
 test('a failed or unfaithful generation keeps the previous kit and the résumé change is flagged', async ({
   page,
   owner,

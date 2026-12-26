@@ -9,7 +9,7 @@ const questionId = z.string().regex(/^Q\d{1,2}$/);
 
 /**
  * What the model may return: identifiers and literal quotes only. There is no free-text field,
- * so nothing it writes is ever shown as a fact. Unknown keys reject the whole answer.
+ * so nothing it writes is ever shown as a fact. `repairKitSelection` runs first.
  */
 export const kitSelectionSchema = z.strictObject({
   requirements: z
@@ -39,69 +39,97 @@ export type KitSelection = z.infer<typeof kitSelectionSchema>;
 type Loose = Record<string, unknown>;
 const isObject = (value: unknown): value is Loose =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const unique = (value: unknown, max = Infinity) =>
-  Array.isArray(value) ? [...new Set(value)].slice(0, max) : value;
-/** Keeps the first entry for each id; entries without a readable id stay for Zod to reject. */
-const uniqueBy = (list: unknown[], key: string) =>
-  list.filter(
-    (entry, index) =>
-      !isObject(entry) || list.findIndex((o) => isObject(o) && o[key] === entry[key]) === index,
-  );
+const objects = (value: unknown) => (Array.isArray(value) ? value.filter(isObject) : []);
+
+export type RepairedKitSelection = {
+  selection: KitSelection;
+  /** Quotes outside 12–200 characters. */
+  droppedQuotes: number;
+  /** References that do not exist, sit in the wrong place or repeat another one. */
+  discardedIds: number;
+  /** Nothing in the answer points to the résumé or the job: there is no kit to build. */
+  unusable: boolean;
+};
 
 /**
- * Repairs slips that cannot introduce a fact, before the strict validation: repeated ids, lists
- * above the limit, a block's own lines listed among its items, and quotes outside 12–200
- * characters (dropped and counted). Unknown ids, moved results and extra fields are left as they
- * are, so they still reject the whole answer.
+ * Keeps the valid part of the model's answer. Only identifiers and quotes are read, and what is
+ * shown is always the résumé's or the job's own text, so discarding a wrong id can lose an ordering
+ * or an evidence, but never adds a fact. Models often list plain lines as items, above all when the
+ * résumé has few bullets; those lines are always kept in the résumé, so the id is just ignored.
  */
 export function repairKitSelection(
   output: unknown,
-  known: { units: ReadonlyMap<string, { kind: 'line' | 'item'; blockId: string }> },
-): { selection: unknown; droppedQuotes: number } {
-  if (!isObject(output)) return { selection: output, droppedQuotes: 0 };
+  known: {
+    units: ReadonlyMap<string, { kind: 'line' | 'item'; blockId: string }>;
+    blocks: ReadonlyMap<string, { sectionId: string }>;
+    sections: ReadonlyArray<{ id: string }>;
+  },
+  questionIds: ReadonlySet<string>,
+): RepairedKitSelection {
+  const answer = isObject(output) ? output : {};
   let droppedQuotes = 0;
-  const requirements = Array.isArray(output.requirements)
-    ? output.requirements
-        .map((entry) =>
-          isObject(entry) ? { ...entry, evidence: unique(entry.evidence, 3) } : entry,
-        )
-        .filter((entry) => {
-          if (!isObject(entry) || typeof entry.quote !== 'string') return true;
-          const length = entry.quote.trim().length;
-          const evidence = Array.isArray(entry.evidence) ? entry.evidence : [];
-          if ((length >= 12 && length <= 200) || !evidence.every((id) => known.units.has(id)))
-            return true;
-          droppedQuotes += 1;
-          return false;
-        })
-        .slice(0, 6)
-    : output.requirements;
-  const sections = Array.isArray(output.sections)
-    ? uniqueBy(output.sections, 'section').map((section) =>
-        isObject(section) && Array.isArray(section.blocks)
-          ? {
-              ...section,
-              blocks: uniqueBy(section.blocks, 'block').map((block) =>
-                isObject(block) && Array.isArray(block.items)
-                  ? {
-                      ...block,
-                      items: [...new Set(block.items)].filter((id) => {
-                        const unit = known.units.get(id as string);
-                        return !(unit?.kind === 'line' && unit.blockId === block.block);
-                      }),
-                    }
-                  : block,
-              ),
-            }
-          : section,
-      )
-    : output.sections;
-  const answers = Array.isArray(output.answers)
-    ? uniqueBy(output.answers, 'question').map((entry) =>
-        isObject(entry) ? { ...entry, evidence: unique(entry.evidence, 3) } : entry,
-      )
-    : output.answers;
-  return { selection: { ...output, requirements, sections, answers }, droppedQuotes };
+  let discardedIds = 0;
+  const pick = (value: unknown, valid: (id: string) => boolean, max = Infinity) => {
+    const listed: unknown[] = Array.isArray(value) ? value : [];
+    const kept = [...new Set(listed)].filter(
+      (id): id is string => typeof id === 'string' && valid(id),
+    );
+    discardedIds += listed.length - kept.length;
+    return kept.slice(0, max);
+  };
+  /** Entries with a valid id, the first one for each id. */
+  const entries = (value: unknown, key: string, valid: (id: string) => boolean) => {
+    const found = new Map<string, Loose>();
+    for (const entry of objects(value)) {
+      const id = entry[key];
+      if (typeof id === 'string' && valid(id) && !found.has(id)) found.set(id, entry);
+      else discardedIds += 1;
+    }
+    return [...found];
+  };
+  const isUnit = (id: string) => known.units.has(id);
+
+  const requirements: KitSelection['requirements'] = [];
+  for (const entry of objects(answer.requirements)) {
+    const quote = typeof entry.quote === 'string' ? entry.quote.trim() : '';
+    const evidence = pick(entry.evidence, isUnit, 3);
+    if (quote.length < 12 || quote.length > 200) droppedQuotes += 1;
+    else requirements.push({ quote, evidence });
+  }
+  const sections = entries(answer.sections, 'section', (id) =>
+    known.sections.some((section) => section.id === id),
+  ).map(([section, entry]) => ({
+    section,
+    blocks: entries(entry.blocks, 'block', (id) => known.blocks.get(id)?.sectionId === section).map(
+      ([block, chosen]) => ({
+        block,
+        items: pick(chosen.items, (id) => {
+          const unit = known.units.get(id);
+          return unit?.kind === 'item' && unit.blockId === block;
+        }),
+      }),
+    ),
+  }));
+  const answers = entries(answer.answers, 'question', (id) => questionIds.has(id)).map(
+    ([question, entry]) => ({ question, evidence: pick(entry.evidence, isUnit, 3) }),
+  );
+
+  const pointsSomewhere =
+    requirements.length > 0 ||
+    sections.some((section) => section.blocks.length > 0) ||
+    answers.some((entry) => entry.evidence.length > 0);
+  const contract = ['requirements', 'sections', 'answers'];
+  const wellFormed =
+    isObject(output) &&
+    contract.every((key) => Array.isArray(output[key])) &&
+    Object.keys(output).length === contract.length;
+  return {
+    selection: { requirements: requirements.slice(0, 6), sections, answers },
+    droppedQuotes,
+    discardedIds,
+    // A clean answer may legitimately be empty; a broken one must have something worth keeping.
+    unusable: !pointsSomewhere && (!wellFormed || discardedIds > 0),
+  };
 }
 
 /** Gemini refuses a schema with long array limits (HTTP 400), above all nested ones. */

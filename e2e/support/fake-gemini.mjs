@@ -2,7 +2,8 @@
 // (GEMINI_BASE_URL is accepted for loopback hosts outside production). It answers with
 // identifiers taken from the request, like the real contract, and never reaches the network.
 //   job title containing "[falha]"   -> HTTP 503
-//   job title containing "[invenção]" -> invented unit id and free text (must be rejected)
+//   job title containing "[invenção]" -> only invented ids and free text (must be rejected)
+//   job title containing "[códigos trocados]" -> a valid answer mixed with wrong ids and free text
 // A request without a résumé is the manual job analysis (Avaliar vagas): it gets a fixed,
 // schema-valid analysis that echoes the deterministic score, as the contract requires.
 import { createServer } from 'node:http';
@@ -32,6 +33,16 @@ function selection(request) {
     })),
     answers: request.questions.map((q) => ({ question: q.id, evidence: [firstItem.id] })),
   };
+}
+
+/** What the real model does with a résumé that has few bullets: lines, and other blocks' ids, as items. */
+function withWrongIds(request) {
+  const answer = selection(request);
+  const lines = request.resume.sections.flatMap((s) => s.blocks.flatMap((b) => b.lines));
+  for (const section of answer.sections)
+    for (const block of section.blocks) block.items.push('U999', ...lines.map((line) => line.id));
+  answer.requirements[0].evidence.push('U999');
+  return { ...answer, summary: 'Certificada AWS.' };
 }
 
 function analysis(request) {
@@ -81,11 +92,14 @@ createServer((req, res) => {
       ? analysis(request)
       : request.job.title.includes('[invenção]')
         ? {
-            ...selection(request),
             requirements: [{ quote: 'React', evidence: ['U999'] }],
+            sections: [{ section: 'S99', blocks: [] }],
+            answers: [],
             summary: 'Certificada AWS.',
           }
-        : selection(request);
+        : request.job.title.includes('[códigos trocados]')
+          ? withWrongIds(request)
+          : selection(request);
     res.end(
       JSON.stringify({
         candidates: [

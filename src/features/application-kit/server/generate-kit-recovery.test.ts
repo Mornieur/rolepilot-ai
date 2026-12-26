@@ -76,11 +76,100 @@ describe('recoverable kit answers', () => {
     expectOnlyBaseLines(kit.tailoredResume, resume);
   });
 
-  it('still refuses ids that do not exist and results moved to another experience', async () => {
+  // Real case: a résumé typed as plain paragraphs, so nearly every unit is a line, not an item.
+  it('builds the kit of a résumé without bullets when the model lists its lines as items', async () => {
+    const plain = `Pessoa Fictícia
+pessoa@exemplo.test
+
+Experiência
+
+Ação Digital — Engenheira Frontend (2021–2024)
+
+Reduziu o carregamento em 40% com Next.js.
+Liderou 4 pessoas.
+
+Beta Sistemas — Desenvolvedora (2018–2021)
+
+Criou o design system em React.
+
+Formação
+
+Universidade Exemplo`;
+    const structure = parseResumeStructure(plain);
+    const [work] = structure.sections;
+    const [first, ...others] = work.blocks;
+    generateContent.mockResolvedValue(
+      reply({
+        requirements: [{ quote: 'Experiência com Next.js', evidence: [others[0].lines[0].id] }],
+        // Lines of other blocks as items of the first one.
+        sections: [
+          {
+            section: work.id,
+            blocks: [{ block: first.id, items: others.flatMap((b) => b.lines.map((l) => l.id)) }],
+          },
+        ],
+        answers: [],
+      }),
+    );
+    const { kit } = await run(plain);
+    expectOnlyBaseLines(kit.tailoredResume, plain);
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim()).length;
+    expect(lines(kit.tailoredResume)).toBe(lines(plain));
+    expect(kit.requirementMatches).toEqual([
+      {
+        quote: 'Experiência com Next.js',
+        evidence: ['Reduziu o carregamento em 40% com Next.js.'],
+      },
+    ]);
+  });
+
+  it('discards wrong ids and extra text, keeps the valid rest and never shows the invention', async () => {
+    generateContent.mockResolvedValue(
+      reply({
+        summary: 'Certificada AWS.',
+        requirements: [
+          { quote: 'Experiência com Next.js', evidence: ['U99', 'S1', 'U2'], note: 'AWS' },
+          { quote: 'Desejável Kubernetes', evidence: ['U99'] },
+        ],
+        sections: [
+          { section: 'S9', blocks: [] },
+          {
+            section: 'S1',
+            blocks: [
+              { block: 'B9', items: [] },
+              { block: 'B1', items: ['U99', 'U3'] },
+            ],
+          },
+        ],
+        answers: [
+          { question: 'Q9', evidence: ['U2'] },
+          { question: 'Q1', evidence: ['U99', 'U2'] },
+        ],
+      }),
+    );
+    const { kit } = await run();
+    expect(kit.requirementMatches).toEqual([
+      {
+        quote: 'Experiência com Next.js',
+        evidence: ['Reduziu o carregamento em 40% com Next.js.'],
+      },
+      { quote: 'Desejável Kubernetes', evidence: [] },
+    ]);
+    expect(kit.answers).toHaveLength(1);
+    expect(kit.answers[0].answer).toContain('40%');
+    expectOnlyBaseLines(kit.tailoredResume, resume);
+    expect(JSON.stringify(kit)).not.toMatch(/AWS|U99/);
+    expect(kit.coverLetter).not.toMatch(/Kubernetes/);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/discarded_ids:\d+/));
+  });
+
+  it('refuses an answer in which nothing points to the résumé or the job', async () => {
     for (const selection of [
       { ...none, requirements: [{ quote: 'React', evidence: ['U99'] }] },
-      { ...none, sections: [{ section: 'S1', blocks: [{ block: 'B1', items: ['U99'] }] }] },
       { ...none, sections: [{ section: 'S1', blocks: [{ block: 'B9', items: [] }] }] },
+      { ...none, answers: [{ question: 'Q1', evidence: ['U99'] }] },
+      { ...none, summary: 'Certificada AWS.' },
+      { requirements: 'React' },
     ]) {
       generateContent.mockResolvedValueOnce(reply(selection));
       await expect(run()).rejects.toEqual(new ApplicationKitError('invalid'));

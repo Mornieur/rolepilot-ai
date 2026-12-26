@@ -128,7 +128,8 @@ export function buildApplicationKit(input: {
     structure.header,
     orderedSections.map((section) => {
       const choice = blockChoices.get(section.id);
-      const order = choice?.blockOrder ?? [];
+      // In text copied from a PDF a block may be the end of the previous one, so none moves.
+      const order = structure.wrapped ? [] : (choice?.blockOrder ?? []);
       const blocks = [
         ...order.map((id) => section.blocks.find((b) => b.id === id)!),
         ...section.blocks.filter((b) => !order.includes(b.id)),
