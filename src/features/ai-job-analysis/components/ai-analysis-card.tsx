@@ -7,6 +7,7 @@ import {
   initialAiAnalysisActionState,
   type AiAnalysisActionState,
 } from '@/features/ai-job-analysis/action-state';
+import { formatDateTime } from '@/lib/format';
 import type { PersistedAiJobAnalysis } from '@/features/ai-job-analysis/types';
 
 const recommendationLabels = {
@@ -147,7 +148,7 @@ export function AiAnalysisCard({
             <p className="mt-1">
               Compara o anúncio com os critérios do seu perfil. Seu currículo não é lido aqui.
             </p>
-            <p>Analisada em: {new Date(displayed.createdAt).toLocaleString('pt-BR')}</p>
+            <p>Analisada em: {formatDateTime(displayed.createdAt)}</p>
             <p>
               Provedor/modelo: {displayed.provider} / {displayed.model}
             </p>

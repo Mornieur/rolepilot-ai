@@ -36,6 +36,12 @@ describe('Greenhouse description normalization', () => {
     expect(greenhouseHtmlToText('Menos de 5 < 10 e > 2')).toBe('Menos de 5 < 10 e > 2');
   });
 
+  it('keeps a numeric entity outside Unicode instead of failing', () => {
+    expect(greenhouseHtmlToText('A &#99999999; B &#x110000; C &#233;')).toBe(
+      'A &#99999999; B &#x110000; C é',
+    );
+  });
+
   it('handles missing content and limits a UI preview', () => {
     expect(greenhouseHtmlToText(null)).toBeNull();
     expect(shortenPreview('123456', 4)).toBe('1234…');

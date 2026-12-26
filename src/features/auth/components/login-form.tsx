@@ -2,12 +2,15 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Input } from '@/components/feitoza-ui';
+import { useKeptForm } from '@/components/use-kept-form';
 import { loginAction, type LoginActionState } from '@/features/auth/actions';
 const initial: LoginActionState = { status: 'idle' };
-export function LoginForm() {
+export function LoginForm({ next = '/' }: { next?: string }) {
   const [state, action, pending] = useActionState(loginAction, initial);
+  const form = useKeptForm(state, action);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form {...form} action={action} className="space-y-4" noValidate>
+      <input type="hidden" name="next" value={next} />
       <Input
         id="email"
         name="email"

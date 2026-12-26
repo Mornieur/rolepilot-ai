@@ -15,7 +15,7 @@ export const greenhouseJobSchema = z.object({
   title: z.string().min(1),
   updated_at: z.string().nullable().optional(),
   location: z.object({ name: z.string().nullable().optional() }).nullable().optional(),
-  absolute_url: z.url(),
+  absolute_url: z.url({ protocol: /^https?$/ }),
   language: z.string().nullable().optional(),
   content: z.string().nullable().optional(),
   departments: z.array(nameItemSchema).nullable().optional(),

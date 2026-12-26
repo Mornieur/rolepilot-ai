@@ -222,7 +222,7 @@ export function JobStatusControls({
       )}
       <p className="mt-2 text-sm text-fg-muted">
         Candidatada inicia o acompanhamento. “Não tenho interesse” é triagem sua, não recusa da
-        empresa. Clique na decisão ativa para desfazê-la.
+        empresa. Toque na decisão ativa para desfazê-la.
       </p>
       {decision === 'applied' && (
         <p className="mt-2 text-sm">

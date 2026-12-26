@@ -1,4 +1,5 @@
 import { Badge, Card } from '@/components/feitoza-ui';
+import { formatDateTime } from '@/lib/format';
 import type {
   DossierEvidenceClass,
   OpportunityDossier,
@@ -155,10 +156,7 @@ export function OpportunityDossierView({
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
         {isCurrent ? 'Pesquisa atualizada em ' : 'Pesquisa histórica, realizada em '}
-        {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(
-          new Date(value.researchTimestamp),
-        )}
-        .
+        {formatDateTime(value.researchTimestamp)}.
       </p>
       {value.opportunitySummary && !unknownValues.has(value.opportunitySummary) && (
         <Card className="mt-4 p-5">

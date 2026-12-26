@@ -11,9 +11,15 @@ vi.mock('@/features/job-actions/actions', () => ({
   saveJobStatusAction: dependencies.saveJobStatusAction,
   undoJobStatusAction: dependencies.undoJobStatusAction,
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 import { OpportunityInbox } from './opportunity-inbox';
+
+// The filters live in the address, which jsdom keeps between tests.
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 const opportunity = (
   id: string,

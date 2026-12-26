@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alert, Button, Surface } from '@/components/feitoza-ui';
 import { runCollectionNowAction } from '@/features/job-collection/actions';
+import { formatDateTime } from '@/lib/format';
 import type { CollectionRunResult } from '@/features/job-collection/types';
 
 type CollectionActionState =
@@ -72,7 +73,7 @@ export function CollectionControl({
       )}
       {lastRun ? (
         <p className="mt-4 text-sm" role="status">
-          Última coleta: {new Date(lastRun.started_at).toLocaleString('pt-BR')} ·{' '}
+          Última coleta: {formatDateTime(lastRun.started_at)} ·{' '}
           {lastRun.trigger === 'scheduled' ? 'agendada' : 'manual'} ·{' '}
           {lastRun.status === 'success'
             ? 'sucesso'

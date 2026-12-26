@@ -30,6 +30,10 @@ describe('Telegram message', () => {
       null,
     );
     expect(text).toContain('https://rolepilot.example/opportunities/job-1?profileId=profile-1');
+    // The app is the first link; the posting comes after it.
+    expect(text.indexOf('https://rolepilot.example')).toBeLessThan(
+      text.indexOf('https://jobs.example/1'),
+    );
     if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
     else process.env.NEXT_PUBLIC_APP_URL = previous;
   });

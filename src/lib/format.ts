@@ -23,6 +23,17 @@ export function formatScore(score: number) {
   return `${score}%`;
 }
 
+const mediumDate = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'medium',
+  timeZone: 'America/Sao_Paulo',
+});
+
+/** The day in São Paulo, on the server (UTC) as in the browser. */
+export function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : mediumDate.format(date);
+}
+
 export function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;

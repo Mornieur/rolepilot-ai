@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 
 import { Alert, Button, Input, Select, Textarea } from '@/components/feitoza-ui';
+import { useKeptForm } from '@/components/use-kept-form';
 import { saveManualJobAction } from '@/features/manual-jobs/actions';
 import { initialManualJobActionState } from '@/features/manual-jobs/action-state';
 import { manualWorkModelLabels, manualWorkModels } from '@/features/manual-jobs/schema';
@@ -13,15 +14,10 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
     saveManualJobAction,
     initialManualJobActionState,
   );
+  const form = useKeptForm(state, formAction, { clearOnSuccess: true });
   const error = (field: string) => state.fieldErrors?.[field]?.[0];
   return (
-    <form
-      // A fresh form after each saved job; field values stay while there are errors to fix.
-      key={state.status === 'success' ? state.jobId : 'draft'}
-      action={formAction}
-      className="grid gap-4 sm:grid-cols-2"
-      noValidate
-    >
+    <form {...form} action={formAction} className="grid gap-4 sm:grid-cols-2" noValidate>
       <input type="hidden" name="profileId" value={profileId} />
       <div className="sm:col-span-2">
         <Input

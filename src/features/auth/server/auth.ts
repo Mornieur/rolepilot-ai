@@ -3,10 +3,14 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import {
+  accessTokenCookie,
+  refreshTokenCookie,
+  sessionCookieOptions,
+} from '@/features/auth/session-cookies';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 
-export const accessTokenCookie = 'rolepilot-access-token';
-export const refreshTokenCookie = 'rolepilot-refresh-token';
+export { accessTokenCookie, refreshTokenCookie };
 
 export type CurrentUser = {
   id: string;
@@ -61,13 +65,7 @@ export function requireAdmin(user: CurrentUser) {
 
 export async function setAuthSession(session: { access_token: string; refresh_token: string }) {
   const store = await cookies();
-  const options = {
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
-  };
+  const options = sessionCookieOptions();
   store.set(accessTokenCookie, session.access_token, options);
   store.set(refreshTokenCookie, session.refresh_token, options);
 }

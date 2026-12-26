@@ -20,6 +20,7 @@ import {
   type SuggestedCompany,
 } from '@/features/companies/suggested-companies';
 import type { CompanyPriority, JobSourceProvider, TargetCompany } from '@/types/domain';
+import { useKeptForm } from '@/components/use-kept-form';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import {
   Badge,
@@ -217,10 +218,12 @@ function CompanyForm({
 }) {
   const [state, formAction, pending] = useActionState(action, initialCompanyActionState);
   const [provider, setProvider] = useState<JobSourceProvider>(company?.provider ?? 'greenhouse');
+  const form = useKeptForm(state, formAction, { clearOnSuccess: !company });
   const values = company ?? emptyCompany;
   const boardHelp = boardHelpByProvider[provider];
   return (
     <form
+      {...form}
       action={formAction}
       className="mt-4 grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2"
       noValidate
@@ -274,6 +277,8 @@ function CompanyForm({
         ))}
       </Select>
       <Checkbox
+        // Paused or resumed by the other button: start again from the saved value.
+        key={String(values.enabled)}
         name="enabled"
         label="Monitorar esta empresa"
         defaultChecked={values.enabled}
@@ -316,7 +321,7 @@ function DeleteCompany({ id }: { id: string }) {
       id={id}
       label="Excluir empresa"
       title="Excluir esta empresa?"
-      description="A configuração sai das empresas monitoradas. Esta ação não pode ser desfeita."
+      description="Também apaga as vagas desta empresa, com as decisões, notas, análises, currículos e candidaturas ligadas a elas. Para só parar de receber vagas, use “Pausar monitoramento”. Esta ação não pode ser desfeita."
       action={formAction}
       pending={pending}
       message={<ActionMessage state={state} />}

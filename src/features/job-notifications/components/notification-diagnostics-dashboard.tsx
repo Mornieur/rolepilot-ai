@@ -1,5 +1,6 @@
 import { Surface } from '@/components/feitoza-ui';
 import type { NotificationDiagnostics } from '@/features/job-notifications/server/load-notification-diagnostics';
+import { formatDateTime } from '@/lib/format';
 import { TelegramTestControl } from '@/features/job-notifications/components/telegram-test-control';
 
 const statusLabel: Record<string, string> = {
@@ -8,8 +9,7 @@ const statusLabel: Record<string, string> = {
   failed: 'Falhou',
   skipped: 'Não entregável',
 };
-const dateTime = (value: string | null) =>
-  value ? new Date(value).toLocaleString('pt-BR') : 'Nunca registrado';
+const dateTime = (value: string | null) => (value ? formatDateTime(value) : 'Nunca registrado');
 
 export function NotificationDiagnosticsDashboard({
   diagnostics,

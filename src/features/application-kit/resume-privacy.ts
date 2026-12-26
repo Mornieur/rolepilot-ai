@@ -12,7 +12,17 @@ import { isSectionTitle } from '@/features/resume/text/sections';
 export const NAME_WITHHELD = '[nome omitido]';
 export const CONTACT_WITHHELD = '[contato omitido]';
 
+/** Documents, address and personal data have no use in ranking a résumé for a job. */
+const PERSONAL_LINE =
+  /^(?:(?:cpf|rg|cnh|identidade|passaporte|endere[cç]o|resid[eê]ncia|cep|(?:data de )?nascimento|idade|estado civil|filia[cç][aã]o|address|date of birth|birth ?date|marital status)\s*(?::|n[º°.]|(?=\d))|nascid[oa] em (?=\d)).*$/iu;
+const STREET =
+  /(?<!\p{L})(?:[Rr]ua|RUA|[Aa]venida|AVENIDA|[Aa]v\.|[Tt]ravessa|[Aa]lameda|[Rr]odovia)\s+(?:d[aeo]s?\s+)?\p{Lu}[^|;\n]*?,\s*(?:[Nn][º°.]?\s*)?\d+[^|;\n]*/u;
 const CONTACTS = [
+  STREET,
+  /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-\d{2}(?!\d)/g,
+  /(?<!\d)\d{5}-\d{3}(?!\d)/g,
+  // Dots alone are thousands ("+1.000.000"), not a phone.
+  /\+\d{1,3}(?=[\d().]*[\s-]+[\d(])[\d\s().-]{6,}\d/g,
   /[^\s@<>()|,;]+@[^\s@<>()|,;]+\.[^\s@<>()|,;]+/g,
   /(?:https?:\/\/|www\.)[^\s|,;)]+/gi,
   /(?:[a-z]{2,3}\.)?(?:linkedin|github)\.com[^\s|,;)]*/gi,
@@ -67,6 +77,7 @@ export function resumeRedactor(structure: ResumeStructure, displayName?: string 
 
   return (text: string) => {
     if (withheld.has(text)) return NAME_WITHHELD;
+    if (PERSONAL_LINE.test(text)) return CONTACT_WITHHELD;
     const named = patterns.reduce((current, name) => current.replace(name, NAME_WITHHELD), text);
     return CONTACTS.reduce((current, contact) => current.replace(contact, CONTACT_WITHHELD), named);
   };

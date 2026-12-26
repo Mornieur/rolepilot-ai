@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseServerClient } from '@/features/profiles/server/supabase';
 import { setAuthSession } from '@/features/auth/server/auth';
+import { safeNextPath } from '@/features/auth/session-cookies';
 import { endAuthSession } from '@/features/auth/server/end-session';
 
 export type LoginActionState = { status: 'idle' | 'error'; message?: string };
@@ -41,7 +42,7 @@ export async function loginAction(
   if (account.error || !account.data)
     return { status: 'error', message: 'Esta conta ainda não está habilitada para o RolePilot.' };
   await setAuthSession(data.session);
-  redirect('/');
+  redirect(safeNextPath(formData.get('next')));
 }
 export async function logoutAction() {
   await endAuthSession();

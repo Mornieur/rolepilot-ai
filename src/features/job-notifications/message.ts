@@ -32,11 +32,10 @@ export function formatTelegramJobNotification(
     `Local: ${compact(job.location, 160) || 'Não informado'}`,
     `Pontuação: ${event.deterministicScore}/100`,
     `Prioridade: ${priorityLabels[event.priority]}`,
-    '',
-    'Abrir vaga:',
-    compact(job.originalUrl, 1_500),
   ];
+  // The app comes first: that is where the analysis, the research and the résumé are.
   const appUrl = rolePilotUrl(event.profileId, job.id);
-  if (appUrl) lines.push('', 'RolePilot:', appUrl);
+  if (appUrl) lines.push('', 'Ver no RolePilot:', appUrl);
+  lines.push('', 'Anúncio original:', compact(job.originalUrl, 1_500));
   return lines.join('\n').slice(0, maxTelegramLength);
 }

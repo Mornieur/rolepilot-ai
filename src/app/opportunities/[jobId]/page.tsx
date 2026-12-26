@@ -29,6 +29,8 @@ import {
   type KitListItem,
 } from '@/features/application-kit/components/application-kit-panel';
 import { kitSteps } from '@/features/application-kit/insights';
+import { inboxQuery, readInboxFilters } from '@/features/opportunity-inbox/filters';
+import { formatDate } from '@/lib/format';
 import { resumeFingerprint } from '@/features/application-kit/resume-structure';
 import { listApplicationKits } from '@/features/application-kit/server/kits';
 import { getResume, type CandidateResume } from '@/features/resume/server/resumes';
@@ -38,7 +40,7 @@ export default async function OpportunityPage({
   searchParams,
 }: {
   params: Promise<{ jobId: string }>;
-  searchParams: Promise<{ profileId?: string }>;
+  searchParams: Promise<{ [name: string]: string | string[] | undefined }>;
 }) {
   const user = await requirePageUser();
   const [{ jobId }, query, profilesResult] = await Promise.all([
@@ -46,8 +48,12 @@ export default async function OpportunityPage({
     searchParams,
     loadCandidateProfiles(user),
   ]);
+  const text = (name: string) => {
+    const value = query[name];
+    return typeof value === 'string' ? value : null;
+  };
   const profile = profilesResult.profiles
-    ? selectAccessibleProfile(profilesResult.profiles, query.profileId)
+    ? selectAccessibleProfile(profilesResult.profiles, text('profileId') ?? undefined)
     : null;
   if (!profile || (query.profileId && !profile))
     return (
@@ -193,12 +199,7 @@ export default async function OpportunityPage({
           </ul>
         </nav>
         <Card className="mt-6 p-5">
-          <p className="text-sm">
-            Descoberta em{' '}
-            {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(
-              new Date(job.firstSeenAt),
-            )}
-          </p>
+          <p className="text-sm">Descoberta em {formatDate(job.firstSeenAt)}</p>
           {closed ? (
             <p className="mt-3 text-sm">
               Decisão registrada: <strong>{jobDecisionLabels[decision.status]}</strong>. As ações de
@@ -284,7 +285,7 @@ export default async function OpportunityPage({
         />
         <Link
           className="mt-8 inline-block text-sm text-link underline"
-          href={`/inbox?profileId=${encodeURIComponent(profile.id)}`}
+          href={`/inbox?${inboxQuery(profile.id, readInboxFilters({ get: text }))}`}
         >
           Voltar para a Caixa
         </Link>

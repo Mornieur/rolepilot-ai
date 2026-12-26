@@ -22,11 +22,10 @@ export function OpportunityResearchPanel({
   if (hasCompletedDossier)
     return (
       <>
-        <OpportunityDossierView dossier={dossier} isCurrent={isCurrent} />
         {!isCurrent && !jobClosed && (
-          <section className="mt-4" aria-labelledby="refresh-research-heading">
+          <section className="mt-8" aria-label="Atualizar pesquisa">
             <Alert variant="warning" title="Pesquisa desatualizada">
-              Este resultado anterior é exibido apenas como histórico. Atualize a pesquisa para usar
+              O resultado abaixo é antigo e fica só como histórico. Atualize a pesquisa para usar
               evidências e contexto atuais.
             </Alert>
             <div className="mt-4">
@@ -38,6 +37,7 @@ export function OpportunityResearchPanel({
             </div>
           </section>
         )}
+        <OpportunityDossierView dossier={dossier} isCurrent={isCurrent} />
       </>
     );
 

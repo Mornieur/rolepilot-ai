@@ -39,7 +39,8 @@ function decodeEntity(entity: string) {
   const value = numeric[1].toLowerCase().startsWith('x')
     ? Number.parseInt(numeric[1].slice(1), 16)
     : Number.parseInt(numeric[1], 10);
-  return Number.isNaN(value) ? entity : String.fromCodePoint(value);
+  // Outside Unicode, fromCodePoint throws, and one posting would stop the company's collection.
+  return Number.isNaN(value) || value > 0x10ffff ? entity : String.fromCodePoint(value);
 }
 
 function cleanOnce(content: string) {

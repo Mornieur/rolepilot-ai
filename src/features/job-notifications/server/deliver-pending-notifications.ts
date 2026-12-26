@@ -2,6 +2,7 @@ import 'server-only';
 
 import { resolveTelegramRecipient } from '@/features/telegram-link/server/links';
 import { getTargetCompanyById } from '@/features/companies/server/target-companies';
+import { getStatus } from '@/features/job-actions/server/job-statuses';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
 import { formatTelegramJobNotification } from '@/features/job-notifications/message';
 import { TelegramDeliveryError, sendTelegramMessage } from '@/features/job-notifications/telegram';
@@ -57,6 +58,15 @@ export async function deliverPendingNotifications(): Promise<NotificationDeliver
       // An event created before the (re)link must not flood the new chat with old jobs.
       if (Date.parse(claimed.createdAt) < Date.parse(recipient.linkedAt)) {
         await markJobNotificationEventSkipped(claimed, 'created_before_link');
+        result.skipped += 1;
+        continue;
+      }
+
+      // Already decided in the app: an alert would only repeat what the person has seen. When the
+      // decision cannot be read, the alert goes out.
+      const decision = await getStatus(claimed.profileId, claimed.jobId).catch(() => null);
+      if (decision && ['applied', 'ignored', 'rejected'].includes(decision.status)) {
+        await markJobNotificationEventSkipped(claimed);
         result.skipped += 1;
         continue;
       }

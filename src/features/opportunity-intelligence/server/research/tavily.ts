@@ -61,7 +61,7 @@ export const tavilyResearchProvider: OpportunityResearchProvider = {
       const row = value as Record<string, unknown>;
       const url = typeof row.url === 'string' ? row.url : '';
       const host = domain(url);
-      if (!url || !host) return [];
+      if (!/^https?:\/\//i.test(url) || !host) return [];
       return [
         {
           title: typeof row.title === 'string' ? row.title.slice(0, 300) : host,

@@ -139,15 +139,17 @@ test('sends security headers and keeps signed-out visitors and forged cookies ou
   request,
   baseURL,
 }) => {
-  const login = await request.get('/login');
-  expect(login.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
-  expect(login.headers()['x-frame-options']).toBe('DENY');
-  expect(login.headers()['x-content-type-options']).toBe('nosniff');
-  expect(login.headers()['x-powered-by']).toBeUndefined();
+  const loginPage = await request.get('/login');
+  expect(loginPage.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(loginPage.headers()['x-frame-options']).toBe('DENY');
+  expect(loginPage.headers()['x-content-type-options']).toBe('nosniff');
+  expect(loginPage.headers()['x-powered-by']).toBeUndefined();
 
   for (const path of ['/', '/inbox', '/profiles/resume', '/companies', '/settings']) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/login$/);
+    // The login remembers the page asked for; the home needs no reminder.
+    const login = path === '/' ? '/login' : `/login?next=${encodeURIComponent(path)}`;
+    await expect(page, path).toHaveURL(`${baseURL}${login}`);
   }
   await page
     .context()

@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useActionState, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import {
@@ -23,6 +23,7 @@ import {
   type Seniority,
   type WorkModel,
 } from '@/types/domain';
+import { useKeptForm } from '@/components/use-kept-form';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { Button, Checkbox, Input, Radio, RadioGroup, Surface } from '@/components/feitoza-ui';
 
@@ -130,7 +131,7 @@ function ProfileForm({
     previewProfileImpactAction,
     initialProfileImpactState,
   );
-  const formRef = useRef<HTMLFormElement>(null);
+  const { ref: formRef, onSubmit } = useKeptForm(state, formAction, { clearOnSuccess: !profile });
   // Set when a field changes after the last "Ver impacto": the result no longer matches the form.
   const [previewStale, setPreviewStale] = useState(false);
   const values = { ...emptyProfile, ...matchingDefaults, ...profile };
@@ -138,6 +139,7 @@ function ProfileForm({
   return (
     <form
       ref={formRef}
+      onSubmit={onSubmit}
       action={formAction}
       onChange={() => setPreviewStale(true)}
       className="mt-4 grid gap-6 rounded-lg border border-line bg-surface p-5"
@@ -383,7 +385,7 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
       id={id}
       label="Excluir perfil"
       title="Excluir este perfil?"
-      description="O perfil de candidatura deixa de existir. Esta ação não pode ser desfeita."
+      description="Também apaga o currículo-base, as decisões, notas, análises, pesquisas, currículos por vaga e candidaturas deste perfil. Esta ação não pode ser desfeita."
       action={formAction}
       pending={pending}
       disabled={disabled}

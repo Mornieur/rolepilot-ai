@@ -1,18 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
 import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
+import {
+  defaultInboxFilters,
+  inboxQuery,
+  minimumScores,
+  readInboxFilters,
+  type InboxFilters,
+} from '@/features/opportunity-inbox/filters';
 import { inboxWarnings, whyMatches } from '@/features/opportunity-inbox/inbox';
 import { summarizeInbox } from '@/features/opportunity-inbox/summary';
 import type { InboxOpportunity, InboxSummary } from '@/features/opportunity-inbox/types';
+import { formatDate } from '@/lib/format';
 import type { JobUserStatus } from '@/types/domain';
 
 const priorityLabels = { excellent: 'Excelente', good: 'Boa', review: 'Revisar' } as const;
-/** 70 and 80 are where "Boa" and "Excelente" start (priorityForScore). */
-const minimumScores = [70, 80, 90];
 const decisionLabels = {
   new: 'Sem decisão',
   saved: 'Salva',
@@ -26,14 +33,17 @@ function relativeDate(value: string) {
   const hours = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 3_600_000));
   if (hours < 1) return 'descoberta há menos de uma hora';
   if (hours < 24) return `descoberta há ${hours}h`;
-  return `descoberta em ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value))}`;
+  return `descoberta em ${formatDate(value)}`;
 }
 
 function OpportunityCard({
   opportunity,
+  query,
   onDecision,
 }: {
   opportunity: InboxOpportunity;
+  /** Profile and filters, so the opportunity page can lead back to this same list. */
+  query: string;
   onDecision: (status: JobUserStatus) => void;
 }) {
   const why = whyMatches(opportunity);
@@ -46,7 +56,14 @@ function OpportunityCard({
       <Card className="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h3 className="break-words text-lg font-semibold">{opportunity.job.title}</h3>
+            <h3 className="break-words text-lg font-semibold">
+              <Link
+                href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?${query}`}
+                className="rounded-sm underline-offset-4 hover:underline focus-ring"
+              >
+                {opportunity.job.title}
+              </Link>
+            </h3>
             <p className="mt-1 text-sm text-fg-muted">
               {opportunity.companyName} · {opportunity.job.location ?? 'Localização não informada'}
               {workModels.length
@@ -107,7 +124,7 @@ function OpportunityCard({
         />
         <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
           <Link
-            href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?profileId=${encodeURIComponent(opportunity.profileId)}`}
+            href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?${query}`}
             className="rounded-sm text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
           >
             Ver oportunidade
@@ -137,9 +154,9 @@ export function OpportunityInbox({
   summary?: InboxSummary;
 }) {
   const [opportunities, setOpportunities] = useState(initialOpportunities);
-  const [status, setStatus] = useState('actionable');
-  const [minimumScore, setMinimumScore] = useState(0);
-  const [company, setCompany] = useState('all');
+  const searchParams = useSearchParams();
+  const [filters, setFilters] = useState(() => readInboxFilters(searchParams));
+  const { status, minimumScore } = filters;
   // Jobs decided here stay on screen under the current filters, with their new state and the
   // control that undoes it, until the person changes a filter.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
@@ -149,15 +166,22 @@ export function OpportunityInbox({
   if (shownProfileId !== profileId) {
     setShownProfileId(profileId);
     setOpportunities(initialOpportunities);
-    setStatus('actionable');
-    setMinimumScore(0);
-    setCompany('all');
+    setFilters(defaultInboxFilters);
     setKept(new Set());
   }
   const summary = useMemo(() => summarizeInbox(opportunities), [opportunities]);
   const companies = [
     ...new Set(opportunities.map((opportunity) => opportunity.companyName)),
   ].sort();
+  // A company from an old address that has no opportunity now must not hide everything.
+  const company = companies.includes(filters.company) ? filters.company : 'all';
+  const query = inboxQuery(profileId, { status, minimumScore, company });
+  function changeFilters(change: Partial<InboxFilters>) {
+    const next = { status, minimumScore, company, ...change };
+    setKept(new Set());
+    setFilters(next);
+    window.history.replaceState(null, '', `?${inboxQuery(profileId, next)}`);
+  }
   const visible = useMemo(
     () =>
       opportunities.filter(
@@ -213,10 +237,7 @@ export function OpportunityInbox({
           <Select
             label="Status"
             value={status}
-            onChange={(event) => {
-              setKept(new Set());
-              setStatus(event.target.value);
-            }}
+            onChange={(event) => changeFilters({ status: event.target.value })}
             fullWidth
           >
             <option value="actionable">Sem decisão e salvas</option>
@@ -230,10 +251,7 @@ export function OpportunityInbox({
           <Select
             label="Nota mínima"
             value={String(minimumScore)}
-            onChange={(event) => {
-              setKept(new Set());
-              setMinimumScore(Number(event.target.value));
-            }}
+            onChange={(event) => changeFilters({ minimumScore: Number(event.target.value) })}
             fullWidth
           >
             <option value="0">Todas</option>
@@ -246,10 +264,7 @@ export function OpportunityInbox({
           <Select
             label="Empresa"
             value={company}
-            onChange={(event) => {
-              setKept(new Set());
-              setCompany(event.target.value);
-            }}
+            onChange={(event) => changeFilters({ company: event.target.value })}
             fullWidth
           >
             <option value="all">Todas</option>
@@ -273,6 +288,7 @@ export function OpportunityInbox({
             <OpportunityCard
               key={opportunity.job.id}
               opportunity={opportunity}
+              query={query}
               onDecision={(decision) => decisionChanged(opportunity.job.id, decision)}
             />
           ))}
@@ -286,10 +302,7 @@ export function OpportunityInbox({
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  setMinimumScore(0);
-                  setCompany('all');
-                }}
+                onClick={() => changeFilters({ minimumScore: 0, company: 'all' })}
               >
                 Limpar filtros
               </Button>

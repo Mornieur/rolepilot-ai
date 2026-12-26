@@ -10,6 +10,7 @@ const deps = vi.hoisted(() => ({
   skipped: vi.fn(),
   failed: vi.fn(),
   recipient: vi.fn(),
+  decision: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/job-notifications/server/job-notification-events', () => ({
@@ -19,6 +20,7 @@ vi.mock('@/features/job-notifications/server/job-notification-events', () => ({
   markJobNotificationEventSkipped: deps.skipped,
   recordJobNotificationEventFailure: deps.failed,
 }));
+vi.mock('@/features/job-actions/server/job-statuses', () => ({ getStatus: deps.decision }));
 vi.mock('@/features/telegram-link/server/links', () => ({
   resolveTelegramRecipient: deps.recipient,
 }));
@@ -70,6 +72,7 @@ describe('deliverPendingNotifications', () => {
     deps.delivered.mockReset().mockResolvedValue(undefined);
     deps.skipped.mockReset().mockResolvedValue(undefined);
     deps.failed.mockReset().mockResolvedValue(undefined);
+    deps.decision.mockReset().mockResolvedValue({ status: 'new', notes: null });
     deps.recipient.mockReset().mockResolvedValue({ chatId: '555', linkedAt });
   });
   it('delivers one pending event and records it', async () => {
@@ -277,6 +280,24 @@ describe('deliverPendingNotifications', () => {
     await expect(deliverPendingNotifications()).resolves.toMatchObject({ failed: 1, skipped: 0 });
     expect(deps.skipped).not.toHaveBeenCalled();
     expect(deps.send).not.toHaveBeenCalled();
+  });
+  it.each(['ignored', 'rejected', 'applied'])(
+    'does not alert about a job already %s',
+    async (status) => {
+      deps.decision.mockResolvedValue({ status, notes: null });
+      await expect(deliverPendingNotifications()).resolves.toMatchObject({
+        skipped: 1,
+        attempted: 0,
+      });
+      expect(deps.send).not.toHaveBeenCalled();
+    },
+  );
+  it('still alerts when the job is only saved or the decision cannot be read', async () => {
+    deps.decision.mockResolvedValueOnce({ status: 'saved', notes: null });
+    await deliverPendingNotifications();
+    deps.decision.mockRejectedValueOnce(new Error('down'));
+    await deliverPendingNotifications();
+    expect(deps.send).toHaveBeenCalledTimes(2);
   });
   it('still skips a closed job before resolving any recipient', async () => {
     deps.job.mockResolvedValue({ ...job, isActive: false });
