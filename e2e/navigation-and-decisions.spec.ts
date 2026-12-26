@@ -188,6 +188,29 @@ test('Início has no duplicated shortcuts in its header and keeps the section ac
   }
 });
 
+test('on a phone, the minimum score narrows the Caixa and can be cleared', async ({
+  page,
+  owner,
+  seed,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, owner);
+  await page.goto(`/inbox?profileId=${owner.profileId}`);
+  const cards = page.getByRole('article');
+  await expect(cardOf(page, `Senior Frontend Engineer ${seed.token} 0`)).toBeVisible();
+  const scores = async () =>
+    (await cards.getByText(/^\d+\/100$/).allTextContents()).map((text) => parseInt(text, 10));
+  const all = await scores();
+  for (const minimum of [70, 80, 90]) {
+    await page.getByLabel('Nota mínima').selectOption(`${minimum} ou mais`);
+    await expect(cards).toHaveCount(all.filter((score) => score >= minimum).length);
+    expect((await scores()).every((score) => score >= minimum)).toBe(true);
+  }
+  await expectNoAxeViolations(page);
+  await page.getByLabel('Nota mínima').selectOption('Todas');
+  await expect(cards).toHaveCount(all.length);
+});
+
 test('decisions in the Caixa are reverted by their active control and survive a reload', async ({
   page,
   owner,

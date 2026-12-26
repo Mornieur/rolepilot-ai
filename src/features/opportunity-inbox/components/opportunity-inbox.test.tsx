@@ -97,7 +97,7 @@ describe('OpportunityInbox interactivity', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
   });
 
-  it('filters opportunities by status, priority, and company inside the client boundary', () => {
+  it('filters opportunities by status and company inside the client boundary', () => {
     render(
       <OpportunityInbox
         profileId="profile-1"
@@ -111,14 +111,52 @@ describe('OpportunityInbox interactivity', () => {
     expect(screen.getByText('Senior Frontend Engineer two')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 'Acme' } });
-    expect(screen.getByRole('heading', { name: /salvou oportunidades/ })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Prioridade'), { target: { value: 'review' } });
-    expect(screen.getByRole('heading', { name: /salvou oportunidades/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Nenhuma oportunidade com estes filtros.' }),
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('option', { name: 'Sem decisão e salvas' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Sem decisão' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Novas' })).not.toBeInTheDocument();
+  });
+
+  it('shows only jobs that reach the minimum score, limit included', () => {
+    const scored = (id: string, score: number) => ({ ...opportunity(id, 'Acme', 'new'), score });
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[scored('a', 95), scored('b', 90), scored('c', 80), scored('d', 65)]}
+      />,
+    );
+    const shown = () =>
+      screen.queryAllByRole('article').map((card) => within(card).getByText(/\/100$/).textContent);
+    const minimum = screen.getByLabelText('Nota mínima');
+    expect(
+      within(minimum)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Todas', '70 ou mais', '80 ou mais', '90 ou mais']);
+    expect(shown()).toEqual(['95/100', '90/100', '80/100', '65/100']);
+    fireEvent.change(minimum, { target: { value: '80' } });
+    expect(shown()).toEqual(['95/100', '90/100', '80/100']);
+    fireEvent.change(minimum, { target: { value: '90' } });
+    expect(shown()).toEqual(['95/100', '90/100']);
+  });
+
+  it('says the filters hide everything and clears them in one click', () => {
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[{ ...opportunity('one', 'Acme', 'new'), score: 65 }]}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Nota mínima'), { target: { value: '90' } });
+    expect(
+      screen.getByRole('heading', { name: 'Nenhuma oportunidade com estes filtros.' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByText('Senior Frontend Engineer one')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nota mínima')).toHaveValue('0');
   });
 
   it('executes a quick action and immediately reflects its persisted decision', async () => {

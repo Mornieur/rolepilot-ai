@@ -2,19 +2,17 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Badge, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
+import { Badge, Button, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
 import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
 import { inboxWarnings, whyMatches } from '@/features/opportunity-inbox/inbox';
 import { summarizeInbox } from '@/features/opportunity-inbox/summary';
-import type {
-  InboxOpportunity,
-  InboxSummary,
-  OpportunityPriority,
-} from '@/features/opportunity-inbox/types';
+import type { InboxOpportunity, InboxSummary } from '@/features/opportunity-inbox/types';
 import type { JobUserStatus } from '@/types/domain';
 
 const priorityLabels = { excellent: 'Excelente', good: 'Boa', review: 'Revisar' } as const;
+/** 70 and 80 are where "Boa" and "Excelente" start (priorityForScore). */
+const minimumScores = [70, 80, 90];
 const decisionLabels = {
   new: 'Sem decisão',
   saved: 'Salva',
@@ -140,7 +138,7 @@ export function OpportunityInbox({
 }) {
   const [opportunities, setOpportunities] = useState(initialOpportunities);
   const [status, setStatus] = useState('actionable');
-  const [priority, setPriority] = useState<'all' | OpportunityPriority>('all');
+  const [minimumScore, setMinimumScore] = useState(0);
   const [company, setCompany] = useState('all');
   // Jobs decided here stay on screen under the current filters, with their new state and the
   // control that undoes it, until the person changes a filter.
@@ -152,7 +150,7 @@ export function OpportunityInbox({
     setShownProfileId(profileId);
     setOpportunities(initialOpportunities);
     setStatus('actionable');
-    setPriority('all');
+    setMinimumScore(0);
     setCompany('all');
     setKept(new Set());
   }
@@ -168,10 +166,10 @@ export function OpportunityInbox({
           ((status === 'actionable'
             ? ['new', 'saved'].includes(opportunity.decision)
             : status === 'all' || opportunity.decision === status) &&
-            (priority === 'all' || opportunity.priority === priority) &&
+            opportunity.score >= minimumScore &&
             (company === 'all' || opportunity.companyName === company)),
       ),
-    [company, kept, opportunities, priority, status],
+    [company, kept, minimumScore, opportunities, status],
   );
   function decisionChanged(jobId: string, decision: JobUserStatus) {
     setKept((current) => new Set(current).add(jobId));
@@ -181,8 +179,10 @@ export function OpportunityInbox({
       ),
     );
   }
-  const empty =
-    status === 'saved'
+  const narrowed = minimumScore > 0 || company !== 'all';
+  const empty = narrowed
+    ? 'Nenhuma oportunidade com estes filtros.'
+    : status === 'saved'
       ? 'Você ainda não salvou oportunidades.'
       : status === 'new'
         ? 'Nenhuma oportunidade sem decisão no momento.'
@@ -228,18 +228,20 @@ export function OpportunityInbox({
             <option value="all">Todas compatíveis</option>
           </Select>
           <Select
-            label="Prioridade"
-            value={priority}
+            label="Nota mínima"
+            value={String(minimumScore)}
             onChange={(event) => {
               setKept(new Set());
-              setPriority(event.target.value as 'all' | OpportunityPriority);
+              setMinimumScore(Number(event.target.value));
             }}
             fullWidth
           >
-            <option value="all">Todas</option>
-            <option value="excellent">Excelente</option>
-            <option value="good">Boa</option>
-            <option value="review">Revisar</option>
+            <option value="0">Todas</option>
+            {minimumScores.map((score) => (
+              <option key={score} value={score}>
+                {score} ou mais
+              </option>
+            ))}
           </Select>
           <Select
             label="Empresa"
@@ -276,7 +278,24 @@ export function OpportunityInbox({
           ))}
         </div>
       ) : (
-        <EmptyState className="mt-4" title={empty} />
+        <EmptyState
+          className="mt-4"
+          title={empty}
+          action={
+            narrowed ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setMinimumScore(0);
+                  setCompany('all');
+                }}
+              >
+                Limpar filtros
+              </Button>
+            ) : undefined
+          }
+        />
       )}
       <input type="hidden" value={profileId} readOnly aria-hidden="true" />
     </section>
