@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 
 import { Button } from '@/components/feitoza-ui';
-import { PendingLabel } from '@/components/pending-label';
 import { textLink } from '@/components/button-styles';
 import { saveJobStatusAction, undoJobStatusAction } from '@/features/job-actions/actions';
 import {
@@ -158,21 +157,20 @@ export function JobStatusControls({
               ref={status === 'applied' ? undoAppliedButton : undefined}
               type="button"
               variant={active ? 'primary' : 'secondary'}
+              loading={busy}
               disabled={pending !== null || (confirmStage !== null && status !== 'applied')}
-              aria-busy={busy || undefined}
               aria-describedby={active ? statusId : undefined}
               aria-expanded={active && status === 'applied' ? confirmStage !== null : undefined}
               aria-controls={active && status === 'applied' && confirmStage ? confirmId : undefined}
               onClick={() => run(active ? 'undo' : 'save', status)}
             >
-              <PendingLabel
-                pending={busy}
-                pendingText={
-                  pending?.kind === 'undo' ? undoingLabels[status] : savingLabels[status]
-                }
-              >
-                {active ? undoLabels[status] : labels[status]}
-              </PendingLabel>
+              {busy
+                ? pending?.kind === 'undo'
+                  ? undoingLabels[status]
+                  : savingLabels[status]
+                : active
+                  ? undoLabels[status]
+                  : labels[status]}
             </Button>
           );
         })}
@@ -203,13 +201,10 @@ export function JobStatusControls({
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={pending !== null}
-              aria-busy={pending !== null || undefined}
+              loading={pending !== null}
               onClick={() => run('undo', 'applied', true)}
             >
-              <PendingLabel pending={pending !== null} pendingText={undoingLabels.applied}>
-                Desfazer marcação
-              </PendingLabel>
+              {pending !== null ? undoingLabels.applied : 'Desfazer marcação'}
             </Button>
             <Button
               type="button"

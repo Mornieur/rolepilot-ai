@@ -5,7 +5,6 @@ import { useEffect, useRef, useTransition } from 'react';
 
 import { Alert, Button } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
-import { PendingLabel } from '@/components/pending-label';
 import { textLink } from '@/components/button-styles';
 
 /**
@@ -36,15 +35,8 @@ export default function RouteError({ error, retry }: { error: unknown; retry: ()
           </p>
           {digest && <p className="mt-2 text-xs">Referência: {digest}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            <Button
-              type="button"
-              disabled={pending}
-              aria-busy={pending}
-              onClick={() => startTransition(() => retry())}
-            >
-              <PendingLabel pending={pending} pendingText="Tentando de novo…">
-                Tentar de novo
-              </PendingLabel>
+            <Button type="button" loading={pending} onClick={() => startTransition(() => retry())}>
+              {pending ? 'Tentando de novo…' : 'Tentar de novo'}
             </Button>
             <Link href="/" className={textLink}>
               Voltar ao início

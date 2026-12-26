@@ -83,7 +83,7 @@ Os comandos da CLI são locais por padrão. Nunca acrescente `--remote`: ele apo
 
 `expectNoAxeViolations(page, known?, scope?)` em `e2e/support/axe.ts` falha com qualquer violação WCAG 2.1 A/AA que não esteja na lista `known` do próprio teste. Não há mais exceções globais.
 
-- **Tema do FeitozaUI.** O FeitozaUI 0.3 emite sempre os valores de `colorRoles.dark`. `src/lib/feitoza-theme.ts` tem um plugin do styled-components, registrado em `styled-components-registry.tsx`, que troca cada um desses valores por uma variável `--fz-…`. `globals.css` define essas variáveis com `colorRoles.light` no tema claro e `colorRoles.dark` no escuro. O texto "muted" (ajuda dos campos e placeholders) foi ajustado para AA nos dois temas. `feitoza-theme.test.ts` falha se o bloco do CSS divergir dos tokens.
+- **Tema do FeitozaUI.** O FeitozaUI 0.4 pinta cada cor como `var(--fz-…)`. `src/lib/feitoza-theme.ts` liga cada variável a um token do app, e `globals.css` as define. `feitoza-theme.test.ts` falha se o bloco do CSS divergir ou se uma versão nova do pacote trouxer uma cor sem token. As fontes ainda são trocadas por um plugin do styled-components, em `styled-components-registry.tsx`.
 - **Tema sem flash.** A escolha fica no cookie `rolepilot-theme`, e o layout renderiza `<html data-theme>` no servidor. Sem cookie, o atributo fica ausente e o CSS segue `prefers-color-scheme`. As classes `dark:` do Tailwind seguem o mesmo critério (`@custom-variant dark`).
 - **Cobertura.** `e2e/theme.spec.ts` confere:
   - a primeira pintura com JavaScript desligado (sistema claro ou escuro, e cookie);

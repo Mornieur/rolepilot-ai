@@ -38,7 +38,7 @@ const companies: TargetCompany[] = [
 describe('CompanyManager', () => {
   it('renders the company form and empty state', () => {
     render(<CompanyManager companies={[]} />);
-    expect(screen.getByLabelText('Nome da empresa')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nome da empresa' })).toBeInTheDocument();
     expect(
       screen.getByText(
         'Nenhuma empresa está configurada. Adicione uma empresa para fazer prévias e salvar vagas manualmente.',

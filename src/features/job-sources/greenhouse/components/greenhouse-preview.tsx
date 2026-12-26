@@ -19,7 +19,6 @@ import { isCollectableProvider, providerLabels } from '@/features/job-sources/pr
 import { Button, Card, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent } from '@/components/page-layout';
 import { formatDateTime } from '@/lib/format';
-import { PendingLabel } from '@/components/pending-label';
 
 export function GreenhousePreview({ company }: { company: TargetCompany }) {
   const [state, formAction, pending] = useActionState(
@@ -69,10 +68,8 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
             </p>
             <form action={formAction} className="mt-4">
               <input type="hidden" name="companyId" value={company.id} />
-              <Button type="submit" disabled={pending || Boolean(unavailableReason)}>
-                <PendingLabel pending={pending} pendingText="Solicitando prévia…">
-                  Ver vagas
-                </PendingLabel>
+              <Button type="submit" loading={pending} disabled={Boolean(unavailableReason)}>
+                {pending ? 'Solicitando prévia…' : 'Ver vagas'}
               </Button>
             </form>
             {unavailableReason && (
@@ -94,10 +91,8 @@ export function GreenhousePreview({ company }: { company: TargetCompany }) {
                   Salvar consulta o {sourceLabel} novamente no servidor; os dados da prévia não são
                   enviados pelo navegador.
                 </p>
-                <Button type="submit" disabled={saving}>
-                  <PendingLabel pending={saving} pendingText="Salvando vagas coletadas…">
-                    Salvar vagas coletadas
-                  </PendingLabel>
+                <Button type="submit" loading={saving}>
+                  {saving ? 'Salvando vagas coletadas…' : 'Salvar vagas coletadas'}
                 </Button>
               </form>
               {collection.status === 'error' && (

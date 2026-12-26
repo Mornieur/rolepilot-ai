@@ -396,10 +396,8 @@ function KitView({
               resize="vertical"
             />
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={saving}>
-                <PendingLabel pending={saving} pendingText="Salvando…">
-                  Salvar revisão
-                </PendingLabel>
+              <Button type="submit" loading={saving}>
+                {saving ? 'Salvando…' : 'Salvar revisão'}
               </Button>
               <Button
                 type="button"
@@ -449,10 +447,8 @@ function KitView({
                   <input type="hidden" name="profileId" value={kit.profileId} />
                   <input type="hidden" name="jobId" value={kit.jobId} />
                   <input type="hidden" name="restore" value="1" />
-                  <Button type="submit" variant="secondary" disabled={saving}>
-                    <PendingLabel pending={saving} pendingText="Restaurando…">
-                      Desfazer minha edição
-                    </PendingLabel>
+                  <Button type="submit" variant="secondary" loading={saving}>
+                    {saving ? 'Restaurando…' : 'Desfazer minha edição'}
                   </Button>
                 </form>
               )}

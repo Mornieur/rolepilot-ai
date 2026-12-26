@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { startTransition, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Select, Textarea } from '@/components/feitoza-ui';
-import { PendingLabel } from '@/components/pending-label';
 import {
   changeApplicationStageAction,
   saveApplicationNotesAction,
@@ -238,23 +237,19 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             </div>
             <Button
               type="submit"
+              loading={stagePending === 'change'}
               disabled={stagePending !== null || selected === stage}
-              aria-busy={stagePending === 'change'}
             >
-              <PendingLabel pending={stagePending === 'change'} pendingText="Salvando…">
-                Salvar etapa
-              </PendingLabel>
+              {stagePending === 'change' ? 'Salvando…' : 'Salvar etapa'}
             </Button>
             <Button
               type="button"
               variant="secondary"
+              loading={stagePending === 'undo'}
               disabled={!canUndo || stagePending !== null}
-              aria-busy={stagePending === 'undo'}
               onClick={() => runStage('undo')}
             >
-              <PendingLabel pending={stagePending === 'undo'} pendingText="Desfazendo…">
-                Desfazer última mudança
-              </PendingLabel>
+              {stagePending === 'undo' ? 'Desfazendo…' : 'Desfazer última mudança'}
             </Button>
           </form>
           <ul id={`stage-${id}-hints`} className="text-sm text-fg-muted">
@@ -320,10 +315,8 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             </span>
           </p>
           <div>
-            <Button type="submit" disabled={notesPending} aria-busy={notesPending}>
-              <PendingLabel pending={notesPending} pendingText="Salvando…">
-                Salvar notas
-              </PendingLabel>
+            <Button type="submit" loading={notesPending}>
+              {notesPending ? 'Salvando…' : 'Salvar notas'}
             </Button>
           </div>
           <p role="status" aria-live="polite" className="min-h-5 text-sm">

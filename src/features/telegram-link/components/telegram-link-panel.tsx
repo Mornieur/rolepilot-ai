@@ -264,6 +264,7 @@ export function TelegramLinkPanel({ initialStatus }: { initialStatus: TelegramLi
                     <Button
                       type="button"
                       className={actionButton}
+                      variant="danger"
                       aria-disabled={pending !== null}
                       aria-busy={pending === 'unlink'}
                       onClick={() => run('unlink', unlinkTelegramAction)}

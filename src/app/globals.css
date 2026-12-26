@@ -231,18 +231,6 @@ body {
   }
 }
 
-/* FeitozaUI 0.3 draws the resting outline of text fields and selects in border.default, the same
-   role as card borders (1.4:1). Controls need 3:1 (WCAG 1.4.11), cards do not: only the field
-   wrapper at rest gets line-strong. Hover, focus, invalid and disabled keep FeitozaUI's own colours.
-   Proposal for the package: use border.strong for the resting field (DESIGN_SYSTEM_DECISIONS.md). */
-div:has(> :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea)):not(
-    :hover,
-    :focus-within,
-    :has([aria-invalid='true'], :disabled)
-  ) {
-  border-color: var(--rp-line-strong);
-}
-
 /* Phone menu drawer (<dialog class="drawer">): slides in from the left over a fading scrim and
    slides out again before leaving the top layer. 200 ms, removed under reduced motion below. */
 .drawer {
@@ -292,9 +280,9 @@ div:has(> :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), sel
   --fz-background-canvas: var(--rp-canvas);
   --fz-background-subtle: var(--rp-surface-sunken);
   --fz-surface-default: var(--rp-surface);
-  --fz-action-secondary: var(--rp-secondary);
-  --fz-action-secondary-hover: var(--rp-secondary-hover);
-  --fz-accent-brand-text: var(--rp-on-primary);
+  --fz-surface-raised: var(--rp-surface);
+  --fz-surface-floating: var(--rp-secondary-hover);
+  --fz-surface-overlay: var(--rp-surface);
   --fz-text-primary: var(--rp-fg);
   --fz-text-secondary: var(--rp-fg-muted);
   --fz-text-muted: var(--rp-fg-subtle);
@@ -302,14 +290,23 @@ div:has(> :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), sel
   --fz-border-subtle: var(--rp-line-subtle);
   --fz-border-default: var(--rp-line);
   --fz-border-strong: var(--rp-line-strong);
-  --fz-border-accent: var(--rp-focus-halo);
+  --fz-border-control: var(--rp-line-strong);
+  --fz-border-accent: var(--rp-primary-line);
   --fz-action-primary: var(--rp-primary);
   --fz-action-primary-hover: var(--rp-primary-hover);
+  --fz-action-primary-text: var(--rp-on-primary);
+  --fz-action-secondary: var(--rp-secondary);
+  --fz-action-secondary-hover: var(--rp-secondary-hover);
+  --fz-action-secondary-text: var(--rp-fg);
   --fz-accent-brand: var(--rp-primary);
   --fz-accent-brand-hover: var(--rp-primary-hover);
+  --fz-accent-brand-text: var(--rp-on-primary);
   --fz-accent-subtle: var(--rp-primary-subtle);
+  --fz-focus-ring: var(--rp-focus);
+  --fz-focus-shadow: var(--rp-focus-halo);
   --fz-selection-background: var(--rp-primary-subtle);
   --fz-selection-border: var(--rp-primary-line);
+  --fz-selection-text: var(--rp-primary);
   --fz-feedback-success: var(--rp-success);
   --fz-feedback-success-text: var(--rp-on-success);
   --fz-feedback-warning: var(--rp-warning);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useState } from 'react';
 
 import {
   createTargetCompanyAction,
@@ -20,8 +20,16 @@ import {
   type SuggestedCompany,
 } from '@/features/companies/suggested-companies';
 import type { CompanyPriority, JobSourceProvider, TargetCompany } from '@/types/domain';
-import { Surface } from '@feitoza-ui/core';
-import { PendingLabel } from '@/components/pending-label';
+import { ConfirmDelete } from '@/components/confirm-delete';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  FeitozaLink,
+  Input,
+  Select,
+  Surface,
+} from '@/components/feitoza-ui';
 
 const providers: JobSourceProvider[] = ['greenhouse', 'inhire', 'lever'];
 const boardHelpByProvider: Record<JobSourceProvider, string> = {
@@ -127,16 +135,15 @@ function SuggestionCard({ suggestion }: { suggestion: SuggestedCompany }) {
         <input type="hidden" name="priority" value="normal" />
         <input type="hidden" name="enabled" value="on" />
         <ActionMessage state={state} />
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           type="submit"
-          disabled={pending}
+          loading={pending}
           aria-label={`Adicionar ${suggestion.name}`}
-          className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <PendingLabel pending={pending} pendingText="Adicionando…">
-            Adicionar
-          </PendingLabel>
-        </button>
+          {pending ? 'Adicionando…' : 'Adicionar'}
+        </Button>
       </form>
     </li>
   );
@@ -158,14 +165,14 @@ function CompanyCard({ company }: { company: TargetCompany }) {
         </div>
       </div>
       {company.careersUrl && (
-        <a
+        <FeitozaLink
           href={company.careersUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-block text-sm font-medium text-link underline underline-offset-4"
+          external
+          externalLabel="(abre em nova aba)"
+          className="mt-3 inline-block text-sm"
         >
           URL de carreiras
-        </a>
+        </FeitozaLink>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <MonitoringForm company={company} />
@@ -212,7 +219,6 @@ function CompanyForm({
   const [provider, setProvider] = useState<JobSourceProvider>(company?.provider ?? 'greenhouse');
   const values = company ?? emptyCompany;
   const boardHelp = boardHelpByProvider[provider];
-  const formId = useId();
   return (
     <form
       action={formAction}
@@ -227,31 +233,24 @@ function CompanyForm({
         error={state.fieldErrors?.name?.[0]}
         required
       />
-      <div>
-        <label htmlFor={`company-provider-${formId}`} className="block text-sm font-medium">
-          Provedor
-        </label>
-        <select
-          id={`company-provider-${formId}`}
-          name="provider"
-          value={provider}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === 'greenhouse' || value === 'inhire' || value === 'lever')
-              setProvider(value);
-          }}
-          className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
-        >
-          {providers.map((option) => (
-            <option key={option} value={option}>
-              {providerLabels[option]}
-            </option>
-          ))}
-        </select>
-        {state.fieldErrors?.provider?.[0] && (
-          <p className="mt-1 text-sm text-danger-fg">{state.fieldErrors.provider[0]}</p>
-        )}
-      </div>
+      <Select
+        name="provider"
+        label="Provedor"
+        errorMessage={state.fieldErrors?.provider?.[0]}
+        invalid={Boolean(state.fieldErrors?.provider?.[0])}
+        value={provider}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === 'greenhouse' || value === 'inhire' || value === 'lever') setProvider(value);
+        }}
+        fullWidth
+      >
+        {providers.map((option) => (
+          <option key={option} value={option}>
+            {providerLabels[option]}
+          </option>
+        ))}
+      </Select>
       <TextField
         name="boardIdentifier"
         label="Identificador do painel"
@@ -267,43 +266,24 @@ function CompanyForm({
         error={state.fieldErrors?.careersUrl?.[0]}
         type="url"
       />
-      <div>
-        <label htmlFor={`company-priority-${formId}`} className="block text-sm font-medium">
-          Prioridade
-        </label>
-        <select
-          id={`company-priority-${formId}`}
-          name="priority"
-          defaultValue={values.priority}
-          className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
-        >
-          {priorities.map((option) => (
-            <option key={option} value={option}>
-              {priorityLabels[option]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <label className="mt-7 flex items-center gap-2 text-sm font-medium">
-        <input
-          name="enabled"
-          type="checkbox"
-          defaultChecked={values.enabled}
-          className="size-4 rounded border-line-strong text-link focus:ring-focus"
-        />
-        Monitorar esta empresa
-      </label>
+      <Select name="priority" label="Prioridade" defaultValue={values.priority} fullWidth>
+        {priorities.map((option) => (
+          <option key={option} value={option}>
+            {priorityLabels[option]}
+          </option>
+        ))}
+      </Select>
+      <Checkbox
+        name="enabled"
+        label="Monitorar esta empresa"
+        defaultChecked={values.enabled}
+        className="sm:col-span-2"
+      />
       <div className="sm:col-span-2">
         <ActionMessage state={state} />
-        <button
-          type="submit"
-          disabled={pending}
-          className="mt-3 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed focus-ring disabled:cursor-wait disabled:opacity-60"
-        >
-          <PendingLabel pending={pending} pendingText="Salvando…">
-            {submitLabel}
-          </PendingLabel>
-        </button>
+        <Button type="submit" loading={pending}>
+          {pending ? 'Salvando…' : submitLabel}
+        </Button>
       </div>
     </form>
   );
@@ -320,15 +300,9 @@ function MonitoringForm({ company }: { company: TargetCompany }) {
       <input type="hidden" name="id" value={company.id} />
       <input type="hidden" name="enabled" value={String(nextEnabled)} />
       <ActionMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md border border-line-strong px-3 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <PendingLabel pending={pending} pendingText="Atualizando…">
-          {nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
-        </PendingLabel>
-      </button>
+      <Button variant="secondary" size="sm" type="submit" loading={pending}>
+        {pending ? 'Atualizando…' : nextEnabled ? 'Ativar monitoramento' : 'Pausar monitoramento'}
+      </Button>
     </form>
   );
 }
@@ -338,46 +312,29 @@ function DeleteCompany({ id }: { id: string }) {
     initialCompanyActionState,
   );
   return (
-    <form
+    <ConfirmDelete
+      id={id}
+      label="Excluir empresa"
+      title="Excluir esta empresa?"
+      description="A configuração sai das empresas monitoradas. Esta ação não pode ser desfeita."
       action={formAction}
-      onSubmit={(event) => {
-        if (
-          !window.confirm('Excluir esta configuração de empresa? Esta ação não pode ser desfeita.')
-        )
-          event.preventDefault();
-      }}
-      className="mt-4 border-t border-line pt-4"
-    >
-      <input type="hidden" name="id" value={id} />
-      <ActionMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg transition-colors duration-150 hover:bg-danger-subtle focus-ring disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <PendingLabel pending={pending} pendingText="Excluindo…">
-          Excluir empresa
-        </PendingLabel>
-      </button>
-    </form>
+      pending={pending}
+      message={<ActionMessage state={state} />}
+    />
   );
 }
 function StatusBadge({ enabled }: { enabled: boolean }) {
   return (
-    <span
-      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${enabled ? 'bg-success-subtle text-success-fg ' : 'bg-secondary-hover text-fg-muted '}`}
-    >
+    <Badge variant={enabled ? 'success' : 'neutral'}>
       {enabled ? 'Monitoramento ativo' : 'Pausada'}
-    </span>
+    </Badge>
   );
 }
 function PriorityBadge({ priority }: { priority: CompanyPriority }) {
   return (
-    <span
-      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priority === 'high' ? 'bg-warning-subtle text-warning-fg ' : 'bg-surface-sunken text-fg-muted '}`}
-    >
+    <Badge variant={priority === 'high' ? 'warning' : 'neutral'}>
       Prioridade {priorityLabels[priority]}
-    </span>
+    </Badge>
   );
 }
 function TextField({
@@ -397,29 +354,18 @@ function TextField({
   required?: boolean;
   type?: string;
 }) {
-  // The create form and every saved company render the same fields: keep their ids unique.
-  const id = `company-${name}-${useId()}`;
   return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
-      <input
-        id={id}
-        name={name}
-        type={type}
-        defaultValue={value}
-        required={required}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
-      />
-      {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">
-          {error}
-        </p>
-      )}
-    </div>
+    <Input
+      name={name}
+      label={label}
+      helperText={hint}
+      errorMessage={error}
+      invalid={Boolean(error)}
+      defaultValue={value}
+      required={required}
+      type={type}
+      fullWidth
+    />
   );
 }
 function ActionMessage({ state }: { state: CompanyActionState }) {

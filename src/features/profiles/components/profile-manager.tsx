@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useId, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useActionState, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import {
@@ -23,8 +23,8 @@ import {
   type Seniority,
   type WorkModel,
 } from '@/types/domain';
-import { Surface } from '@feitoza-ui/core';
-import { PendingLabel } from '@/components/pending-label';
+import { ConfirmDelete } from '@/components/confirm-delete';
+import { Button, Checkbox, Input, Radio, RadioGroup, Surface } from '@/components/feitoza-ui';
 
 type ProfileManagerProps = { profiles: CandidateProfile[] };
 const seniorityOptions: Seniority[] = [...seniorities];
@@ -133,7 +133,6 @@ function ProfileForm({
   const formRef = useRef<HTMLFormElement>(null);
   // Set when a field changes after the last "Ver impacto": the result no longer matches the form.
   const [previewStale, setPreviewStale] = useState(false);
-  const seniorityHintId = useId();
   const values = { ...emptyProfile, ...matchingDefaults, ...profile };
   const errors = state.fieldErrors ?? preview.fieldErrors;
   return (
@@ -186,7 +185,7 @@ function ProfileForm({
           selected={values.acceptedWorkModels}
           error={errors?.acceptedWorkModels?.[0]}
         />
-        <RadioGroup
+        <RadioOptions
           name="remoteScope"
           label="Vagas remotas"
           options={[
@@ -208,21 +207,13 @@ function ProfileForm({
           selected={values.acceptedSeniorities}
           error={errors?.acceptedSeniorities?.[0]}
         />
-        <div className="sm:col-span-2">
-          <label className="flex items-start gap-2 text-sm font-medium">
-            <input
-              name="seniorityBlocking"
-              type="checkbox"
-              defaultChecked={values.seniorityBlocking}
-              aria-describedby={seniorityHintId}
-              className="mt-0.5 size-4 rounded border-line-strong text-link focus:ring-focus"
-            />
-            Descartar vagas de outra senioridade
-          </label>
-          <p id={seniorityHintId} className="mt-1 text-xs text-fg-subtle">
-            Vagas sem senioridade no título nunca são descartadas por esta opção.
-          </p>
-        </div>
+        <Checkbox
+          name="seniorityBlocking"
+          label="Descartar vagas de outra senioridade"
+          helperText="Vagas sem senioridade no título nunca são descartadas por esta opção."
+          defaultChecked={values.seniorityBlocking}
+          className="sm:col-span-2"
+        />
       </FilterGroup>
       <FilterGroup title="Preferido" description="Somam pontos na nota; não descartam vagas.">
         <TextField
@@ -257,17 +248,11 @@ function ProfileForm({
       <div>
         <ActionMessage state={state} />
         <div className="mt-3 flex flex-wrap gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed focus-ring disabled:cursor-wait disabled:opacity-60"
-          >
-            <PendingLabel pending={pending} pendingText="Salvando…">
-              {submitLabel}
-            </PendingLabel>
-          </button>
-          <button
-            type="button"
+          <Button type="submit" loading={pending}>
+            {pending ? 'Salvando…' : submitLabel}
+          </Button>
+          <Button
+            variant="secondary"
             // Not a form submission: React resets an uncontrolled form after a form action, which
             // would throw away the unsaved edits the person is previewing.
             onClick={() => {
@@ -277,13 +262,10 @@ function ProfileForm({
                 startTransition(() => previewAction(data));
               }
             }}
-            disabled={previewPending}
-            className="rounded-md border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-surface-sunken active:bg-secondary-hover focus-ring disabled:cursor-wait disabled:opacity-60"
+            loading={previewPending}
           >
-            <PendingLabel pending={previewPending} pendingText="Calculando…">
-              Ver impacto
-            </PendingLabel>
-          </button>
+            {previewPending ? 'Calculando…' : 'Ver impacto'}
+          </Button>
         </div>
         <ImpactPanel state={preview} stale={previewStale && !previewPending} />
       </div>
@@ -363,7 +345,7 @@ function FilterGroup({
   );
 }
 
-function RadioGroup({
+function RadioOptions({
   name,
   label,
   options,
@@ -377,24 +359,17 @@ function RadioGroup({
   hint?: string;
 }) {
   return (
-    <fieldset>
-      <legend className="text-sm font-medium">{label}</legend>
-      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
-      <div className="mt-2 flex flex-wrap gap-3">
-        {options.map(([value, text]) => (
-          <label key={value} className="flex items-center gap-2 text-sm">
-            <input
-              name={name}
-              type="radio"
-              value={value}
-              defaultChecked={selected === value}
-              className="size-4 border-line-strong text-link focus:ring-focus"
-            />
-            {text}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <RadioGroup legend={label} helperText={hint}>
+      {options.map(([value, text]) => (
+        <Radio
+          key={value}
+          name={name}
+          value={value}
+          label={text}
+          defaultChecked={selected === value}
+        />
+      ))}
+    </RadioGroup>
   );
 }
 
@@ -404,33 +379,17 @@ function DeleteProfile({ id, disabled }: { id: string; disabled: boolean }) {
     initialProfileActionState,
   );
   return (
-    <form
+    <ConfirmDelete
+      id={id}
+      label="Excluir perfil"
+      title="Excluir este perfil?"
+      description="O perfil de candidatura deixa de existir. Esta ação não pode ser desfeita."
       action={formAction}
-      onSubmit={(event) => {
-        if (
-          !disabled &&
-          !window.confirm('Excluir este perfil de candidatura? Esta ação não pode ser desfeita.')
-        )
-          event.preventDefault();
-      }}
-      className="mt-4 border-t border-line pt-4"
-    >
-      <input type="hidden" name="id" value={id} />
-      <ActionMessage state={state} />
-      <button
-        type="submit"
-        disabled={disabled || pending}
-        title={disabled ? 'Pelo menos um perfil deve permanecer.' : undefined}
-        className="mt-2 rounded-md border border-danger-line px-3 py-2 text-sm font-semibold text-danger-fg transition-colors duration-150 hover:bg-danger-subtle focus-ring disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle"
-      >
-        <PendingLabel pending={pending} pendingText="Excluindo…">
-          Excluir perfil
-        </PendingLabel>
-      </button>
-      {disabled && (
-        <p className="mt-2 text-sm text-fg-subtle">Pelo menos um perfil deve permanecer.</p>
-      )}
-    </form>
+      pending={pending}
+      disabled={disabled}
+      disabledHint="Pelo menos um perfil deve permanecer."
+      message={<ActionMessage state={state} />}
+    />
   );
 }
 
@@ -451,37 +410,19 @@ function TextField({
   required?: boolean;
   type?: 'text' | 'number';
 }) {
-  // The create form and every saved profile render the same fields: keep their ids unique.
-  const id = `profile-${name}-${useId()}`;
   return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-fg-subtle">
-          {hint}
-        </p>
-      )}
-      <input
-        id={id}
-        name={name}
-        defaultValue={value}
-        required={required}
-        type={type}
-        {...(type === 'number' ? { min: 0, max: 100, step: 1, inputMode: 'numeric' as const } : {})}
-        aria-describedby={
-          [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') ||
-          undefined
-        }
-        className="mt-2 w-full rounded-md border border-line-strong px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus-halo"
-      />
-      {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">
-          {error}
-        </p>
-      )}
-    </div>
+    <Input
+      name={name}
+      label={label}
+      helperText={hint}
+      errorMessage={error}
+      invalid={Boolean(error)}
+      defaultValue={value}
+      required={required}
+      type={type}
+      {...(type === 'number' ? { min: 0, max: 100, step: 1, inputMode: 'numeric' as const } : {})}
+      fullWidth
+    />
   );
 }
 
@@ -503,16 +444,13 @@ function CheckGroup<T extends string>({
       <legend className="text-sm font-medium">{label}</legend>
       <div className="mt-2 flex flex-wrap gap-3">
         {options.map((option) => (
-          <label key={option} className="flex items-center gap-2 text-sm">
-            <input
-              name={name}
-              type="checkbox"
-              value={option}
-              defaultChecked={selected.includes(option)}
-              className="size-4 rounded border-line-strong text-link focus:ring-focus"
-            />
-            {optionLabels[option as string] ?? option}
-          </label>
+          <Checkbox
+            key={option}
+            name={name}
+            value={option}
+            label={optionLabels[option as string] ?? option}
+            defaultChecked={selected.includes(option)}
+          />
         ))}
       </div>
       {error && <p className="mt-1 text-sm text-danger-fg">{error}</p>}

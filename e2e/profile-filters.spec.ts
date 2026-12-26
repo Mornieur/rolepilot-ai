@@ -124,3 +124,57 @@ test('Ver impacto shows what the unsaved filters change, and saving persists the
     seniority_blocking: false,
   });
 });
+
+for (const theme of ['light', 'dark'] as const)
+  test(`on a phone, deleting a profile asks in a dialog first (${theme})`, async ({
+    page,
+    owner,
+    baseURL,
+  }) => {
+    const { data, error } = await admin()
+      .from('candidate_profiles')
+      .select('*')
+      .eq('id', owner.profileId)
+      .single();
+    if (error) throw error;
+    const copy = { ...data, id: randomUUID(), name: 'Perfil descartável' };
+    const inserted = await admin().from('candidate_profiles').insert(copy);
+    if (inserted.error) throw inserted.error;
+    const exists = async () =>
+      (await admin().from('candidate_profiles').select('id').eq('id', copy.id)).data?.length;
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.context().addCookies([{ name: 'rolepilot-theme', value: theme, url: baseURL! }]);
+    await signIn(page, owner);
+    await page.goto('/profiles');
+    await page.getByText('Perfil descartável', { exact: true }).click();
+    await expectNoAxeViolations(page);
+    if (process.env.E2E_SHOTS_DIR)
+      await page.screenshot({
+        path: `${process.env.E2E_SHOTS_DIR}/perfil-aberto-${theme}.png`,
+        fullPage: true,
+      });
+    const trigger = page.getByRole('button', { name: 'Excluir perfil' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Excluir este perfil?' });
+    await expect(dialog).toBeVisible();
+    // The entry animation would lower the contrast axe measures.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await expectNoAxeViolations(page);
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    if (process.env.E2E_SHOTS_DIR)
+      await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/excluir-${theme}.png` });
+
+    // Escape cancels: nothing is deleted and the focus returns.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(await exists()).toBe(1);
+
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Excluir perfil' }).click();
+    await expect(page.getByText('Perfil descartável', { exact: true })).toHaveCount(0);
+    expect(await exists()).toBe(0);
+  });

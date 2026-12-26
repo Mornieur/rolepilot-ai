@@ -7,7 +7,6 @@ import { Alert, Button, Input, Select, Textarea } from '@/components/feitoza-ui'
 import { saveManualJobAction } from '@/features/manual-jobs/actions';
 import { initialManualJobActionState } from '@/features/manual-jobs/action-state';
 import { manualWorkModelLabels, manualWorkModels } from '@/features/manual-jobs/schema';
-import { PendingLabel } from '@/components/pending-label';
 
 export function ManualJobForm({ profileId }: { profileId: string }) {
   const [state, formAction, pending] = useActionState(
@@ -106,10 +105,8 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
         />
       </div>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <Button type="submit" disabled={pending}>
-          <PendingLabel pending={pending} pendingText="Salvando vaga…">
-            Salvar vaga
-          </PendingLabel>
+        <Button type="submit" loading={pending}>
+          {pending ? 'Salvando vaga…' : 'Salvar vaga'}
         </Button>
         {pending && (
           <span role="status" className="text-sm text-fg-muted">

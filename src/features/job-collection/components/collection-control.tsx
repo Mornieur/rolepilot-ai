@@ -4,7 +4,6 @@ import { useActionState } from 'react';
 import { Alert, Button, Surface } from '@/components/feitoza-ui';
 import { runCollectionNowAction } from '@/features/job-collection/actions';
 import type { CollectionRunResult } from '@/features/job-collection/types';
-import { PendingLabel } from '@/components/pending-label';
 
 type CollectionActionState =
   { ok: null } | { ok: true; result: CollectionRunResult } | { ok: false; message: string };
@@ -32,10 +31,8 @@ export function CollectionControl({
         vagas com IA nem envia notificações.
       </p>
       <form action={action} className="mt-3">
-        <Button type="submit" disabled={pending}>
-          <PendingLabel pending={pending} pendingText="Coletando vagas…">
-            Executar coleta agora
-          </PendingLabel>
+        <Button type="submit" loading={pending}>
+          {pending ? 'Coletando vagas…' : 'Executar coleta agora'}
         </Button>
       </form>
       {pending && (

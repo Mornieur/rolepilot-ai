@@ -2,7 +2,6 @@
 
 import { useActionState, type ReactNode } from 'react';
 import { Button, Surface } from '@/components/feitoza-ui';
-import { PendingLabel } from '@/components/pending-label';
 import { analyzeJobAction } from '@/features/ai-job-analysis/actions';
 import {
   initialAiAnalysisActionState,
@@ -104,14 +103,14 @@ export function AiAnalysisCard({
         <form action={action} className="mt-3">
           <input type="hidden" name="profileId" value={profileId} />
           <input type="hidden" name="jobId" value={jobId} />
-          <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
-            <PendingLabel pending={pending} pendingText="Analisando com Gemini…">
-              {olderContract
+          <Button type="submit" loading={pending}>
+            {pending
+              ? 'Analisando com Gemini…'
+              : olderContract
                 ? 'Reanalisar em português'
                 : displayed
                   ? 'Reanalisar com Gemini'
                   : 'Analisar com Gemini'}
-            </PendingLabel>
           </Button>
         </form>
       )}

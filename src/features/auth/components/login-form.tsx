@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Input } from '@/components/feitoza-ui';
 import { loginAction, type LoginActionState } from '@/features/auth/actions';
-import { PendingLabel } from '@/components/pending-label';
 const initial: LoginActionState = { status: 'idle' };
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, initial);
@@ -32,10 +31,8 @@ export function LoginForm() {
           {state.message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={pending}>
-        <PendingLabel pending={pending} pendingText="Entrando…">
-          Entrar
-        </PendingLabel>
+      <Button type="submit" className="w-full" loading={pending}>
+        {pending ? 'Entrando…' : 'Entrar'}
       </Button>
       <Link href="/forgot-password" className="block text-center text-sm text-link underline">
         Esqueci minha senha

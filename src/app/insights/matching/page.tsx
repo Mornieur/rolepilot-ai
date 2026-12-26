@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Alert, Select, Surface } from '@/components/feitoza-ui';
+import { Alert, Button, Select, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { requirePageUser } from '@/features/auth/server/auth';
 import { MatchingDiagnosticsDashboard } from '@/features/matching-diagnostics/components/matching-diagnostics-dashboard';
@@ -63,23 +63,20 @@ export default async function MatchingDiagnosticsPage({
           }
         />
         <Surface className="mt-6 p-5">
-          <form method="get">
+          <form method="get" className="flex flex-wrap items-center gap-2">
             <label className="text-sm font-medium" htmlFor="profileId">
               Perfil
             </label>
-            <Select id="profileId" name="profileId" defaultValue={profile.id} className="ml-2">
+            <Select id="profileId" name="profileId" defaultValue={profile.id}>
               {profilesResult.profiles.map((candidate) => (
                 <option key={candidate.id} value={candidate.id}>
                   {candidate.name}
                 </option>
               ))}
             </Select>
-            <button
-              type="submit"
-              className="ml-2 text-sm font-medium text-link underline underline-offset-4"
-            >
+            <Button type="submit" variant="secondary" size="sm">
               Atualizar
-            </button>
+            </Button>
           </form>
           <p className="mt-3 text-sm text-fg-muted">
             Base: vagas ativas visíveis a este perfil, inclusive as vagas manuais; encerradas

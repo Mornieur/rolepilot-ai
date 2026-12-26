@@ -28,7 +28,7 @@ const profile: CandidateProfile = {
 describe('ProfileManager', () => {
   it('renders the create form and guides an empty profile list', () => {
     render(<ProfileManager profiles={[]} />);
-    expect(screen.getByLabelText('Nome do perfil')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nome do perfil' })).toBeInTheDocument();
     expect(
       screen.getByText(
         'Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão geral.',
@@ -45,7 +45,7 @@ describe('ProfileManager', () => {
   it('groups the filters into Obrigatório, Preferido and Excluir with the new settings', () => {
     render(<ProfileManager profiles={[]} />);
     const required = screen.getByRole('group', { name: 'Obrigatório' });
-    expect(within(required).getByLabelText('Cargos desejados')).toBeInTheDocument();
+    expect(within(required).getByRole('textbox', { name: 'Cargos desejados' })).toBeInTheDocument();
     expect(
       within(required).getByLabelText('Cobertura mínima das competências obrigatórias (%)'),
     ).toHaveValue(50);

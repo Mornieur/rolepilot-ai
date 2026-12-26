@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button, Input, Spinner } from '@/components/feitoza-ui';
 import { getSupabaseBrowserClient } from '@/features/auth/browser-supabase';
-import { PendingLabel } from '@/components/pending-label';
 
 type RecoveryState = 'checking' | 'ready' | 'invalid' | 'complete';
 type RecoveryOutcome = 'ready' | 'invalid';
@@ -189,10 +188,8 @@ export function PasswordResetForm() {
           {message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={pending}>
-        <PendingLabel pending={pending} pendingText="Salvando…">
-          Salvar nova senha
-        </PendingLabel>
+      <Button type="submit" className="w-full" loading={pending}>
+        {pending ? 'Salvando…' : 'Salvar nova senha'}
       </Button>
     </form>
   );

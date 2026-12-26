@@ -75,10 +75,13 @@ contornos com 3:1. Nenhum valor da paleta aprovada mudou.
 
 ### Desvios do FeitozaUI (com arquivo e motivo)
 
-- `src/app/globals.css`: regra `div:has(> input|select|textarea):not(:hover, :focus-within, …)`, que
-  pinta com `line-strong` o contorno em repouso dos campos. O FeitozaUI 0.3 desenha esse contorno com
-  `border.default`, o mesmo papel da borda de cartão (1.4:1). **Proposta para o pacote:** usar
-  `border.strong` no campo em repouso. Quando isso for aceito, a regra sai.
+- Contorno dos campos: a regra própria em `globals.css` saiu. O FeitozaUI 0.4 tem o papel `border.control`,
+  que aponta para `line-strong`.
+- `src/lib/feitoza-theme.ts`: as fontes do FeitozaUI ainda são trocadas por um plugin do styled-components,
+  porque o pacote não tem variável de fonte. As cores usam as variáveis oficiais `--fz-*`.
+- `src/features/application-kit`, `resume`, `telegram-link` e `job-evaluation`: alguns botões usam
+  `aria-disabled` ou continuam ativos com `PendingLabel`, e não `loading`. O `loading` desabilita o botão,
+  e o foco do teclado se perderia.
 - `src/components/app-shell.tsx`: cabeçalho, menu e gaveta continuam sendo HTML próprio com classes de
   token. O catálogo do FeitozaUI não tem um componente de navegação.
 - `src/features/resume/components/resume-import.tsx`: o seletor de arquivo é um `input` nativo com rótulo
