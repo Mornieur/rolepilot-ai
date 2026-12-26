@@ -7,6 +7,36 @@ import {
 } from './job-mapper';
 
 describe('persisted job mapping', () => {
+  it('cleans a collected description stored with HTML and leaves a manual one as it was typed', () => {
+    const row = {
+      id: 'job',
+      provider: 'greenhouse',
+      target_company_id: 'company',
+      external_id: '1',
+      title: 'Engineer',
+      location: null,
+      description_text: '<p class="x">Experi&ecirc;ncia com React</p>',
+      original_url: 'https://example.test',
+      source_updated_at: null,
+      language: null,
+      departments: null,
+      offices: null,
+      first_seen_at: 'a',
+      last_seen_at: 'b',
+      created_at: 'c',
+      updated_at: 'd',
+    };
+    expect(toPersistedJob(row).descriptionText).toBe('Experiência com React');
+    const manual = {
+      ...row,
+      provider: 'manual',
+      target_company_id: null,
+      owner_profile_id: 'profile',
+      source_platform: 'linkedin',
+    };
+    expect(toPersistedJob(manual).descriptionText).toBe(row.description_text);
+  });
+
   it('maps rows and normalized previews without leaking database names', () => {
     const row = {
       id: 'job',

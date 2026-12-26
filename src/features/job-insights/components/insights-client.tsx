@@ -20,32 +20,27 @@ export function InsightsFilters({
   scope?: 'all' | 'relevant';
 }) {
   return (
-    <form method="get" aria-label="Filtros da visão geral" className="mt-6 flex flex-wrap gap-4">
-      <label>
-        Perfil
-        <Select name="profileId" defaultValue={profileId} className="ml-2">
-          {profiles.map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.name}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label>
-        Vagas analisadas
-        <Select name="scope" defaultValue={scope} className="ml-2">
-          <option value="all">Todas coletadas</option>
-          <option value="relevant">Compatíveis com o perfil</option>
-        </Select>
-      </label>
-      <label>
-        Período
-        <Select name="period" defaultValue={period} className="ml-2">
-          <option value="7d">Últimos 7 dias</option>
-          <option value="30d">Últimos 30 dias</option>
-          <option value="all">Todo o histórico</option>
-        </Select>
-      </label>
+    <form
+      method="get"
+      aria-label="Filtros da visão geral"
+      className="mt-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      <Select label="Perfil" name="profileId" defaultValue={profileId} fullWidth>
+        {profiles.map((profile) => (
+          <option key={profile.id} value={profile.id}>
+            {profile.name}
+          </option>
+        ))}
+      </Select>
+      <Select label="Vagas analisadas" name="scope" defaultValue={scope} fullWidth>
+        <option value="all">Todas coletadas</option>
+        <option value="relevant">Compatíveis com o perfil</option>
+      </Select>
+      <Select label="Período" name="period" defaultValue={period} fullWidth>
+        <option value="7d">Últimos 7 dias</option>
+        <option value="30d">Últimos 30 dias</option>
+        <option value="all">Todo o histórico</option>
+      </Select>
       <Button type="submit">Atualizar visão geral</Button>
     </form>
   );

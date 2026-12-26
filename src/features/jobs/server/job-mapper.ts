@@ -1,10 +1,15 @@
 import { manualJobPlatforms, type ManualJobPlatform, type PersistedJob } from '@/types/domain';
+import { greenhouseHtmlToText } from '@/features/job-sources/greenhouse/description';
 import type { ExternalJobPreview } from '@/features/job-sources/types';
 import type { PersistedJobRow } from '@/features/profiles/types/database';
 
 const arrays = (value: string[] | null) => value ?? [];
 const isManualPlatform = (value: unknown): value is ManualJobPlatform =>
   typeof value === 'string' && (manualJobPlatforms as readonly string[]).includes(value);
+
+/** Jobs collected before the cleaning was complete are still stored with HTML; the rest skip it. */
+const collectedText = (text: string | null) =>
+  text && /[<&]/.test(text) ? greenhouseHtmlToText(text) : text;
 
 export function toPersistedJob(row: PersistedJobRow): PersistedJob {
   const provider = row.provider;
@@ -27,7 +32,7 @@ export function toPersistedJob(row: PersistedJobRow): PersistedJob {
     externalId: row.external_id,
     title: row.title,
     location: row.location,
-    descriptionText: row.description_text,
+    descriptionText: manual ? row.description_text : collectedText(row.description_text),
     originalUrl: row.original_url,
     sourceUpdatedAt: row.source_updated_at,
     language: row.language,

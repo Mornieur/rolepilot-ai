@@ -19,6 +19,23 @@ describe('Greenhouse description normalization', () => {
     expect(greenhouseHtmlToText('Plain&nbsp;text &amp; details')).toBe('Plain text & details');
   });
 
+  it('reads HTML sent with its tags escaped, and accents sent as entities', () => {
+    const text =
+      'Requisitos & diferenciais\n\nExperiência com "React" – 3 anos\n\nInglês não é obrigatório';
+    const html =
+      '<div class="content"><h2>Requisitos &amp; diferenciais</h2><ul><li>Experi&ecirc;ncia com &quot;React&quot; &ndash; 3 anos</li><li>Ingl&ecirc;s n&atilde;o &eacute; obrigat&oacute;rio</li></ul></div>';
+    const escaped = html
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    expect(greenhouseHtmlToText(html)).toBe(text);
+    expect(greenhouseHtmlToText(escaped)).toBe(text);
+    // The collection compares the stored text with the new one: cleaning twice changes nothing.
+    expect(greenhouseHtmlToText(text)).toBe(text);
+    expect(greenhouseHtmlToText('Menos de 5 < 10 e > 2')).toBe('Menos de 5 < 10 e > 2');
+  });
+
   it('handles missing content and limits a UI preview', () => {
     expect(greenhouseHtmlToText(null)).toBeNull();
     expect(shortenPreview('123456', 4)).toBe('1234…');
