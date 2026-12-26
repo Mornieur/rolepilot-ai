@@ -46,7 +46,7 @@ const titleFamilyCandidate =
 const frontendRequirementCandidate =
   /\b(frontend|front end|react|typescript|ui engineer|web engineer)\b/i;
 
-function counted(values: string[], denominator?: number) {
+function counted(values: string[], denominator: number) {
   const map = new Map<string, number>();
   for (const value of values) map.set(value, (map.get(value) ?? 0) + 1);
   return [...map]
@@ -166,6 +166,7 @@ export function buildMatchingDiagnostics({
       diagnostics.flatMap((job) =>
         job.workModelMatch.detectedModels.length ? job.workModelMatch.detectedModels : ['unknown'],
       ),
+      diagnostics.length,
     ),
     seniorities: counted(
       diagnostics.flatMap((job) =>
@@ -173,6 +174,7 @@ export function buildMatchingDiagnostics({
           ? job.seniorityMatch.detectedSeniorities
           : ['unknown'],
       ),
+      diagnostics.length,
     ),
     topEligible: eligible.slice(0, 20),
     borderlineRejected: rejected.slice(0, 30),

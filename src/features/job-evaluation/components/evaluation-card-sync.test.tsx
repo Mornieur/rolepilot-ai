@@ -91,7 +91,7 @@ describe('evaluation card state', () => {
     render(<EvaluationResults results={[job]} statuses={{}} />);
     expect(stateBadges()).toHaveTextContent('Análise por IA: ainda não analisada');
 
-    fireEvent.click(within(card()).getByText('Abrir análise manual do Gemini'));
+    fireEvent.click(within(card()).getByText('Ver análise com Gemini'));
     fireEvent.click(within(card()).getByRole('button', { name: 'Analisar com Gemini' }));
 
     await waitFor(() =>
@@ -108,7 +108,7 @@ describe('evaluation card state', () => {
   it('keeps the badge unchanged when the analysis fails', async () => {
     server.analyze.mockResolvedValue({ status: 'error', message: 'Gemini indisponível.' });
     render(<EvaluationResults results={[job]} statuses={{}} />);
-    fireEvent.click(within(card()).getByText('Abrir análise manual do Gemini'));
+    fireEvent.click(within(card()).getByText('Ver análise com Gemini'));
     fireEvent.click(within(card()).getByRole('button', { name: 'Analisar com Gemini' }));
     expect(await within(card()).findByRole('alert')).toHaveTextContent('Gemini indisponível.');
     expect(stateBadges()).toHaveTextContent('Análise por IA: ainda não analisada');
@@ -118,7 +118,7 @@ describe('evaluation card state', () => {
   it('says the saved analyses are unavailable in the badge and in the panel', () => {
     render(<EvaluationResults results={[job]} statuses={{}} analysesUnavailable />);
     expect(stateBadges()).toHaveTextContent('Análise anterior indisponível');
-    fireEvent.click(within(card()).getByText('Abrir análise manual do Gemini'));
+    fireEvent.click(within(card()).getByText('Ver análise com Gemini'));
     expect(
       within(card()).getByText(/Não foi possível ler as análises salvas desta vaga agora/),
     ).toBeInTheDocument();

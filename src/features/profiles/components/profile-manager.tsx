@@ -1,7 +1,6 @@
 'use client';
 
 import { startTransition, useActionState, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 
 import {
   createCandidateProfileAction,
@@ -23,9 +22,11 @@ import {
   type Seniority,
   type WorkModel,
 } from '@/types/domain';
+import { Disclosure } from '@/components/disclosure';
+import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { useKeptForm } from '@/components/use-kept-form';
 import { ConfirmDelete } from '@/components/confirm-delete';
-import { Button, Checkbox, Input, Radio, RadioGroup, Surface } from '@/components/feitoza-ui';
+import { Button, Checkbox, Input, Radio, RadioGroup } from '@/components/feitoza-ui';
 
 type ProfileManagerProps = { profiles: CandidateProfile[] };
 const seniorityOptions: Seniority[] = [...seniorities];
@@ -44,50 +45,42 @@ const optionLabels: Record<string, string> = {
 };
 
 export function ProfileManager({ profiles }: ProfileManagerProps) {
+  // Only the first visit starts on the form; it stays open after saving, with its message.
+  const [createOpen] = useState(!profiles.length);
   return (
-    <main className="min-h-screen bg-canvas px-4 py-8 text-fg sm:px-8">
-      <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
-        <Link
-          href="/"
-          className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
-        >
-          Voltar ao início
-        </Link>
-        <header className="mt-6 border-b border-line pb-6">
-          <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
-            RolePilot AI
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Perfis de candidatura</h1>
-          <p className="mt-2 max-w-2xl text-fg-muted">
-            Os perfis de candidatura definem quais vagas interessam a você. Nos campos de lista,
-            separe os itens por vírgula.
-          </p>
-        </header>
-        <section className="mt-8" aria-labelledby="create-profile">
-          <h2 id="create-profile" className="text-xl font-semibold">
-            Criar perfil de candidatura
-          </h2>
-          <ProfileForm action={createCandidateProfileAction} submitLabel="Criar perfil" />
-        </section>
-        <section className="mt-10" aria-labelledby="saved-profiles">
+    <PageContainer>
+      <PageContent>
+        <PageHeader
+          title="Perfis de candidatura"
+          description="Os perfis definem quais vagas interessam a você. Nos campos de lista, separe os itens por vírgula."
+        />
+        <div className="mt-6">
+          <Disclosure
+            headingLevel="h2"
+            title={createOpen ? 'Criar perfil de candidatura' : 'Criar outro perfil'}
+            defaultOpen={createOpen}
+          >
+            <ProfileForm action={createCandidateProfileAction} submitLabel="Criar perfil" />
+          </Disclosure>
+        </div>
+        <section className="mt-8" aria-labelledby="saved-profiles">
           <h2 id="saved-profiles" className="text-xl font-semibold">
-            Perfis de candidatura salvos
+            Seus perfis
           </h2>
           {profiles.length === 0 ? (
             <p className="mt-3 rounded-lg border border-line bg-surface p-5 text-fg-muted">
-              Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão
-              geral.
+              Nenhum perfil de candidatura ainda. Crie o primeiro acima para receber vagas na Caixa.
             </p>
           ) : (
-            <div className="mt-4 space-y-4">
+            <div>
               {profiles.map((profile) => (
                 <ProfileCard key={profile.id} profile={profile} totalProfiles={profiles.length} />
               ))}
             </div>
           )}
         </section>
-      </Surface>
-    </main>
+      </PageContent>
+    </PageContainer>
   );
 }
 
@@ -99,20 +92,15 @@ function ProfileCard({
   totalProfiles: number;
 }) {
   return (
-    <article className="rounded-lg border border-line bg-surface p-5 shadow-sm">
-      <details>
-        <summary className="cursor-pointer rounded-sm text-lg font-semibold hover:text-link focus-ring">
-          {profile.name}
-        </summary>
-        <div className="mt-5">
-          <ProfileForm
-            action={updateCandidateProfileAction}
-            submitLabel="Salvar alterações"
-            profile={profile}
-          />
-          <DeleteProfile id={profile.id} disabled={!canDeleteCandidateProfile(totalProfiles)} />
-        </div>
-      </details>
+    <article>
+      <Disclosure title={profile.name} hint={profile.desiredRoles.join(', ')}>
+        <ProfileForm
+          action={updateCandidateProfileAction}
+          submitLabel="Salvar alterações"
+          profile={profile}
+        />
+        <DeleteProfile id={profile.id} disabled={!canDeleteCandidateProfile(totalProfiles)} />
+      </Disclosure>
     </article>
   );
 }
@@ -142,7 +130,7 @@ function ProfileForm({
       onSubmit={onSubmit}
       action={formAction}
       onChange={() => setPreviewStale(true)}
-      className="mt-4 grid gap-6 rounded-lg border border-line bg-surface p-5"
+      className="mt-4 grid gap-6"
       noValidate
     >
       {profile && <input type="hidden" name="id" value={profile.id} />}

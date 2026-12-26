@@ -68,6 +68,24 @@ const opportunity = (
   }) as InboxOpportunity;
 
 describe('OpportunityInbox interactivity', () => {
+  it('leads to the job, says how many filters are on, and starts from the filters in the address', () => {
+    window.history.replaceState(null, '', '/inbox?profileId=profile-1&nota=80&empresa=Acme');
+    render(
+      <OpportunityInbox
+        profileId="profile-1"
+        opportunities={[opportunity('one', 'Acme', 'new'), opportunity('two', 'Beta', 'new')]}
+      />,
+    );
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    const href = screen.getByRole('link', { name: 'Ver vaga' }).getAttribute('href')!;
+    expect(href).toMatch(/^\/opportunities\/one\?/);
+    expect(new URLSearchParams(href.split('?')[1]).get('empresa')).toBe('Acme');
+    const filters = screen.getByRole('button', { name: 'Filtros (2 ativos)' });
+    expect(filters).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(filters);
+    expect(filters).toHaveAttribute('aria-expanded', 'true');
+  });
+
   beforeEach(() =>
     dependencies.saveJobStatusAction
       .mockReset()
@@ -213,6 +231,7 @@ describe('OpportunityInbox interactivity', () => {
 
     // "Ignorar" leaves the default filter (sem decisão e salvas), but the card stays until the
     // filter changes, so the same control can undo it.
+    fireEvent.click(within(card).getByRole('button', { name: 'Mais ações' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Ignorar' }));
     const undo = await within(card).findByRole('button', { name: 'Desfazer ignorar' });
     expect(card).toHaveTextContent('Ignorada');

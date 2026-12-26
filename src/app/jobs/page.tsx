@@ -3,8 +3,10 @@ import { Alert, Card, EmptyState, Surface } from '@/components/feitoza-ui';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { loadPersistedJobs } from '@/features/jobs/server/load-jobs';
 import { requirePageUser } from '@/features/auth/server/auth';
-import { formatDateTime } from '@/lib/format';
-import { textLink } from '@/components/button-styles';
+import { formatDate } from '@/lib/format';
+import { secondaryLink, textLink } from '@/components/button-styles';
+import { jobCompanyName } from '@/features/jobs/server/job-mapper';
+import { loadTargetCompanies } from '@/features/companies/server/load-companies';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +24,10 @@ export default async function JobsPage({
 } = {}) {
   await requirePageUser();
   const page = parsePage((await searchParams)?.pagina);
-  const result = await loadPersistedJobs(page);
+  const [result, companies] = await Promise.all([loadPersistedJobs(page), loadTargetCompanies()]);
+  const companyNames = new Map(
+    (companies.companies ?? []).map((company) => [company.id, company.name]),
+  );
   if (result.error || !result.jobs)
     return (
       <PageContainer>
@@ -68,10 +73,10 @@ export default async function JobsPage({
           <EmptyState
             className="mt-6"
             title="Nenhuma vaga coletada ainda"
-            description="Faça uma prévia manual de uma empresa Greenhouse e salve as vagas."
+            description="As vagas das empresas monitoradas aparecem aqui depois da próxima coleta."
             action={
-              <Link href="/jobs/evaluate" className={linkClass}>
-                Avaliar vagas
+              <Link href="/jobs/manual" className={linkClass}>
+                Adicionar uma vaga
               </Link>
             }
           />
@@ -87,7 +92,8 @@ export default async function JobsPage({
                 <Card className="p-5">
                   <h2 className="break-words text-lg font-semibold">{job.title}</h2>
                   <p className="mt-1 text-sm text-fg-muted">
-                    {job.provider} · {job.location ?? 'Localização não informada'}
+                    {jobCompanyName(job, companyNames, 'Empresa não identificada')} ·{' '}
+                    {job.location ?? 'Localização não informada'}
                   </p>
                   {job.departments.length > 0 && (
                     <p className="mt-3 break-words text-sm">
@@ -99,20 +105,27 @@ export default async function JobsPage({
                       Escritórios: {job.offices.join(', ')}
                     </p>
                   )}
-                  <p className="mt-3 break-words text-xs text-fg-subtle">
-                    Fonte atualizada:{' '}
-                    {job.sourceUpdatedAt ? formatDateTime(job.sourceUpdatedAt) : 'Não informado'} ·
-                    Visto pela primeira vez: {formatDateTime(job.firstSeenAt)} · Visto por último:{' '}
-                    {formatDateTime(job.lastSeenAt)}
+                  <p className="mt-3 text-sm text-fg-muted">
+                    Encontrada em {formatDate(job.firstSeenAt)}
                   </p>
-                  <a
-                    href={job.originalUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`mt-3 inline-block ${linkClass}`}
-                  >
-                    Abrir fonte original <span className="sr-only">(abre em nova aba)</span>
-                  </a>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {/* The same action repeats on up to 50 cards, so it is not a filled button. */}
+                    <Link
+                      href={`/opportunities/${encodeURIComponent(job.id)}`}
+                      className={secondaryLink}
+                      aria-label={`Ver vaga: ${job.title}`}
+                    >
+                      Ver vaga
+                    </Link>
+                    <a
+                      href={job.originalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={linkClass}
+                    >
+                      Ver anúncio original <span className="sr-only">(abre em nova aba)</span>
+                    </a>
+                  </div>
                 </Card>
               </article>
             ))}

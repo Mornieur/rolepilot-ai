@@ -17,8 +17,7 @@ export function TelegramTestControl() {
         Teste de integração
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Envia somente a mensagem de teste configurada; não cria vaga, matching, decisão ou evento de
-        outbox.
+        Envia só uma mensagem de teste. Não cria vaga nem muda suas decisões.
       </p>
       <form action={action} className="mt-3">
         <Button type="submit" disabled={pending}>

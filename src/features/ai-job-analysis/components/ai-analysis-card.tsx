@@ -67,11 +67,9 @@ export function AiAnalysisCard({
   return (
     <Surface className="mt-4 p-4 [overflow-wrap:anywhere]" aria-labelledby={`ai-${jobId}`}>
       <h3 id={`ai-${jobId}`} className="font-semibold">
-        Análise manual com Gemini
+        Análise com Gemini
       </h3>
-      <p className="mt-1 text-sm">
-        Análise assistida por Gemini — revise antes de decidir candidatar-se.
-      </p>
+      <p className="mt-1 text-sm">Feita por IA: revise antes de decidir.</p>
       {displayed?.stale && (
         <p role="status" className="mt-3 text-sm text-warning-fg">
           {olderContract
@@ -96,7 +94,7 @@ export function AiAnalysisCard({
             Análise salva: {displayed.stale ? 'desatualizada' : 'atual'}.
           </p>
           <p className="text-fg-muted">
-            Pontuação determinística: {displayed.analysis.deterministicAssessment.score}/100
+            Nota de compatibilidade: {displayed.analysis.deterministicAssessment.score}/100
           </p>
         </div>
       )}
@@ -104,7 +102,12 @@ export function AiAnalysisCard({
         <form action={action} className="mt-3">
           <input type="hidden" name="profileId" value={profileId} />
           <input type="hidden" name="jobId" value={jobId} />
-          <Button type="submit" loading={pending}>
+          <Button
+            type="submit"
+            // Once there is an analysis, the next step is another one.
+            variant={displayed ? 'secondary' : 'primary'}
+            loading={pending}
+          >
             {pending
               ? 'Analisando com Gemini…'
               : olderContract
@@ -149,9 +152,7 @@ export function AiAnalysisCard({
               Compara o anúncio com os critérios do seu perfil. Seu currículo não é lido aqui.
             </p>
             <p>Analisada em: {formatDateTime(displayed.createdAt)}</p>
-            <p>
-              Provedor/modelo: {displayed.provider} / {displayed.model}
-            </p>
+            <p>Modelo de IA: {displayed.model}</p>
           </details>
         </div>
       )}

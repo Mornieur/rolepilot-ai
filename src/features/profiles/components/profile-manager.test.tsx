@@ -31,9 +31,17 @@ describe('ProfileManager', () => {
     expect(screen.getByRole('textbox', { name: 'Nome do perfil' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Nenhum perfil de candidatura ainda. Crie o primeiro acima para ver vagas na Visão geral.',
+        'Nenhum perfil de candidatura ainda. Crie o primeiro acima para receber vagas na Caixa.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('starts on the saved profiles, with the form to create another one closed', () => {
+    render(<ProfileManager profiles={[profile]} />);
+    const create = screen.getByRole('heading', { name: 'Criar outro perfil' });
+    expect(create.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByRole('heading', { name: 'Frontend specialist' })).toBeInTheDocument();
+    expect(screen.getByText('Frontend Engineer')).toBeInTheDocument();
   });
 
   it('renders a saved profile and disables deletion of the final profile', () => {

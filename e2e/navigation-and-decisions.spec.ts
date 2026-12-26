@@ -202,6 +202,7 @@ test('on a phone, the minimum score narrows the Caixa and can be cleared', async
     (await cards.getByText(/^\d+\/100$/).allTextContents()).map((text) => parseInt(text, 10));
   const all = await scores();
   for (const minimum of [70, 80, 90]) {
+    if (minimum === 70) await page.getByRole('button', { name: /^Filtros/ }).click();
     await page.getByLabel('Nota mínima').selectOption(`${minimum} ou mais`);
     await expect(cards).toHaveCount(all.filter((score) => score >= minimum).length);
     expect((await scores()).every((score) => score >= minimum)).toBe(true);
@@ -237,6 +238,7 @@ test('decisions in the Caixa are reverted by their active control and survive a 
   await expect(decisionState(card)).toHaveText('Estado atual: Sem decisão');
 
   // Ignoring takes the job out of the default filter, but the card stays to be undone.
+  await card.getByRole('button', { name: 'Mais ações' }).click();
   await card.getByRole('button', { name: 'Ignorar' }).click();
   await expect(card.getByRole('button', { name: 'Desfazer ignorar' })).toBeEnabled();
   await card.getByRole('button', { name: 'Desfazer ignorar' }).click();
@@ -289,7 +291,7 @@ test('undoing an application keeps its tracking and says so before confirming', 
   const opportunity = `/opportunities/${jobId}?profileId=${owner.profileId}`;
   await page.goto(opportunity);
   const controls = page.getByRole('group', { name: 'Sua decisão' });
-  await controls.getByRole('button', { name: 'Candidatada' }).click();
+  await controls.getByRole('button', { name: 'Já me candidatei' }).click();
   await expect(
     controls.getByRole('button', { name: 'Desfazer marcação de candidatura' }),
   ).toBeEnabled();
@@ -329,7 +331,7 @@ test('the Gemini badge and panel agree after analysing and after a reload', asyn
   const card = cardOf(page, `Senior Frontend Engineer ${seed.token} 2`);
   const badges = card.getByLabel('Estado da oportunidade');
   await expect(badges).toContainText('Análise por IA: ainda não analisada');
-  await card.getByText('Abrir análise manual do Gemini').click();
+  await card.getByText('Ver análise com Gemini').click();
   await card.getByRole('button', { name: 'Analisar com Gemini' }).click();
   await expect(card.getByText('Análise salva: atual.')).toBeVisible();
   await expect(badges).toContainText('Análise por IA: atual');
@@ -338,7 +340,7 @@ test('the Gemini badge and panel agree after analysing and after a reload', asyn
 
   await page.reload();
   await expect(badges).toContainText('Análise por IA: atual');
-  await card.getByText('Abrir análise manual do Gemini').click();
+  await card.getByText('Ver análise com Gemini').click();
   await expect(card.getByText('Análise salva: atual.')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Reanalisar com Gemini' })).toBeEnabled();
 });
@@ -380,5 +382,8 @@ test('decision buttons keep a visible focus, a pressed look and still spinners u
       return animated.some((duration) => duration !== '0s' && parseFloat(duration) > 0.01);
     });
   expect(spinning).toBe(false);
-  await expect(card.getByRole('button', { name: 'Remover dos salvos' })).toBeEnabled();
+  const undo = card.getByRole('button', { name: 'Remover dos salvos' });
+  await expect(undo).toBeEnabled();
+  // The spinner disabled the button; the keyboard goes on from the same place.
+  await expect(undo).toBeFocused();
 });

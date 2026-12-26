@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 
 import { Button } from '@/components/feitoza-ui';
 import { textLink } from '@/components/button-styles';
@@ -20,7 +20,7 @@ type Decision = Exclude<JobUserStatus, 'new'>;
 const order: Decision[] = ['saved', 'applied', 'ignored', 'rejected'];
 const labels: Record<Decision, string> = {
   saved: 'Salvar',
-  applied: 'Candidatada',
+  applied: 'Já me candidatei',
   ignored: 'Ignorar',
   rejected: 'Não tenho interesse',
 };
@@ -55,6 +55,10 @@ type Pending = { kind: 'save' | 'undo'; status: Decision } | null;
  * decision buttons are disabled (no second click races the first); the server side is safe to
  * repeat as well (upsert, and a conditional undo).
  *
+ * `compact` is for lists: "Salvar" stays next to the card's main link (`lead`), and the other
+ * decisions wait under "Mais ações". The card shows the decision itself, so it is only read out here.
+ * `appliedOnly` is the end of the job page: just the mark that the person applied.
+ *
  * Without `onChange`, the page is refreshed after a change so the server-rendered parts (the
  * header badge, the application panel) follow.
  */
@@ -63,11 +67,16 @@ export function JobStatusControls({
   jobId,
   currentStatus = 'new',
   onChange,
+  variant = 'full',
+  lead,
 }: {
   profileId: string;
   jobId: string;
   currentStatus?: JobUserStatus;
   onChange?: (status: JobUserStatus) => void;
+  variant?: 'full' | 'compact' | 'appliedOnly';
+  /** Shown before the decisions, in the same row. */
+  lead?: ReactNode;
 }) {
   const router = useRouter();
   const [decision, setDecision] = useState<JobUserStatus>(currentStatus);
@@ -76,13 +85,23 @@ export function JobStatusControls({
   const [result, setResult] = useState<JobStatusActionState>(initialJobStatusActionState);
   const [confirmStage, setConfirmStage] = useState<string | null>(null);
   const confirmHeading = useRef<HTMLHeadingElement>(null);
-  const undoAppliedButton = useRef<HTMLButtonElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const buttons = useRef<Partial<Record<Decision, HTMLButtonElement | null>>>({});
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const trackingLink = useRef<HTMLAnchorElement>(null);
+  /** The decision whose button had the focus when its request started. */
+  const returnFocus = useRef<Decision | null>(null);
   const statusId = useId();
   const confirmId = useId();
 
   // A refreshed server value (another tab, a router refresh) wins when nothing is in flight.
   const [seenStatus, setSeenStatus] = useState(currentStatus);
   if (seenStatus !== currentStatus) {
+    // Changed elsewhere (the other control on this page): the last answer here is out of date.
+    if (!pending && currentStatus !== decision) {
+      setResult(initialJobStatusActionState);
+      setConfirmStage(null);
+    }
     setSeenStatus(currentStatus);
     if (!pending) setDecision(currentStatus);
   }
@@ -90,6 +109,15 @@ export function JobStatusControls({
   useEffect(() => {
     if (confirmStage) confirmHeading.current?.focus();
   }, [confirmStage]);
+
+  // A loading button is disabled, and the browser drops its focus: give it back afterwards.
+  useEffect(() => {
+    if (pending || confirmStage !== null || !returnFocus.current) return;
+    const target =
+      buttons.current[returnFocus.current] ?? moreButton.current ?? trackingLink.current;
+    returnFocus.current = null;
+    if (!document.activeElement || document.activeElement === document.body) target?.focus();
+  }, [pending, confirmStage]);
 
   function apply(next: JobStatusActionState) {
     setResult(next);
@@ -102,6 +130,7 @@ export function JobStatusControls({
 
   function run(kind: 'save' | 'undo', status: Decision, confirmed = false) {
     if (pending) return;
+    returnFocus.current = status;
     setPending({ kind, status });
     setResult(initialJobStatusActionState);
     const formData = new FormData();
@@ -141,22 +170,38 @@ export function JobStatusControls({
   const stageLabel =
     confirmStage && isApplicationStage(confirmStage) ? applicationStageLabels[confirmStage] : null;
 
+  const compact = variant === 'compact';
+  const shown = order.filter((status) =>
+    variant === 'appliedOnly'
+      ? status === 'applied' && decision !== 'applied'
+      : !compact || moreOpen || status === 'saved' || status === decision,
+  );
+
   return (
     <div className="mt-3">
-      <h4 className="text-sm font-semibold">Sua decisão</h4>
-      <p id={statusId} className="mt-1 text-sm">
-        Estado atual: <strong>{jobDecisionLabels[decision]}</strong>
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Sua decisão">
-        {order.map((status) => {
+      {variant === 'full' && <h3 className="text-sm font-semibold">Sua decisão</h3>}
+      {variant !== 'appliedOnly' && (
+        <p id={statusId} className={compact ? 'sr-only' : 'mt-1 text-sm'}>
+          Estado atual: <strong>{jobDecisionLabels[decision]}</strong>
+        </p>
+      )}
+      <div
+        className="mt-2 flex flex-wrap gap-2"
+        role="group"
+        aria-label={variant === 'appliedOnly' ? 'Registrar candidatura' : 'Sua decisão'}
+      >
+        {lead}
+        {shown.map((status) => {
           const active = decision === status;
           const busy = pending?.status === status;
           return (
             <Button
               key={status}
-              ref={status === 'applied' ? undoAppliedButton : undefined}
+              ref={(element) => {
+                buttons.current[status] = element;
+              }}
               type="button"
-              variant={active ? 'primary' : 'secondary'}
+              variant={active && !compact ? 'primary' : 'secondary'}
               loading={busy}
               disabled={pending !== null || (confirmStage !== null && status !== 'applied')}
               aria-describedby={active ? statusId : undefined}
@@ -174,6 +219,20 @@ export function JobStatusControls({
             </Button>
           );
         })}
+        {compact && (
+          <Button
+            ref={moreButton}
+            type="button"
+            variant="ghost"
+            // Fits beside the other two on a 360 px phone.
+            className="px-2!"
+            aria-expanded={moreOpen}
+            disabled={pending !== null}
+            onClick={() => setMoreOpen(!moreOpen)}
+          >
+            {moreOpen ? 'Menos ações' : 'Mais ações'}
+          </Button>
+        )}
       </div>
       {confirmStage !== null && (
         <section
@@ -196,7 +255,7 @@ export function JobStatusControls({
           <p className="mt-1">
             O acompanhamento em Candidaturas continua salvo
             {stageLabel ? `, na etapa “${stageLabel}”,` : ''} com o histórico e as notas. Se marcar
-            “Candidatada” de novo, ele volta a ficar ligado a esta decisão.
+            “Já me candidatei” de novo, ele volta a ficar ligado a esta decisão.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
@@ -212,7 +271,7 @@ export function JobStatusControls({
               disabled={pending !== null}
               onClick={() => {
                 setConfirmStage(null);
-                undoAppliedButton.current?.focus();
+                buttons.current.applied?.focus();
               }}
             >
               Manter como candidatada
@@ -220,13 +279,17 @@ export function JobStatusControls({
           </div>
         </section>
       )}
-      <p className="mt-2 text-sm text-fg-muted">
-        Candidatada inicia o acompanhamento. “Não tenho interesse” é triagem sua, não recusa da
-        empresa. Toque na decisão ativa para desfazê-la.
-      </p>
+      {variant === 'full' && (
+        <p className="mt-2 text-sm text-fg-muted">
+          “Já me candidatei” inicia o acompanhamento. “Não tenho interesse” é triagem sua, não
+          recusa da empresa. Toque na decisão ativa para desfazê-la.
+        </p>
+      )}
       {decision === 'applied' && (
         <p className="mt-2 text-sm">
+          {variant === 'appliedOnly' && 'Candidatura registrada. '}
           <Link
+            ref={trackingLink}
             href={`/applications?profileId=${encodeURIComponent(profileId)}`}
             className={textLink}
           >

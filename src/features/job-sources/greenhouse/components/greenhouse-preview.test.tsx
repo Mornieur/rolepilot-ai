@@ -101,7 +101,7 @@ describe('GreenhousePreview', () => {
     render(<GreenhousePreview company={company} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver vagas' }));
     await waitFor(() => expect(screen.getByText('Engineer')).toBeInTheDocument());
-    expect(screen.getByRole('link', { name: 'Abrir vaga original' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Ver anúncio original/ })).toHaveAttribute(
       'rel',
       'noreferrer',
     );

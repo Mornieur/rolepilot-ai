@@ -35,7 +35,7 @@ describe('JobStatusControls', () => {
   it('starts without a decision and offers the four decisions', () => {
     render(<JobStatusControls profileId="profile" jobId="job" onChange={vi.fn()} />);
     expect(status()).toHaveTextContent('Estado atual: Sem decisão');
-    for (const name of ['Salvar', 'Candidatada', 'Ignorar', 'Não tenho interesse'])
+    for (const name of ['Salvar', 'Já me candidatei', 'Ignorar', 'Não tenho interesse'])
       expect(screen.getByRole('button', { name })).toBeEnabled();
   });
 
@@ -176,12 +176,68 @@ describe('JobStatusControls', () => {
 
   it('explains the tracking and links to Candidaturas only when applied', () => {
     const { rerender } = render(<JobStatusControls profileId="profile" jobId="job" />);
-    expect(screen.getByText(/Candidatada inicia o acompanhamento/)).toBeInTheDocument();
+    expect(screen.getByText(/“Já me candidatei” inicia o acompanhamento/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver em Candidaturas' })).not.toBeInTheDocument();
     rerender(<JobStatusControls profileId="profile" jobId="job" currentStatus="applied" />);
     expect(screen.getByRole('link', { name: 'Ver em Candidaturas' })).toHaveAttribute(
       'href',
       '/applications?profileId=profile',
     );
+  });
+
+  it('keeps only "Salvar" beside the main link in a list, and the rest under "Mais ações"', async () => {
+    server.save.mockResolvedValue({ status: 'success', current: 'ignored', message: 'Ok.' });
+    render(
+      <JobStatusControls
+        profileId="profile"
+        jobId="job"
+        onChange={vi.fn()}
+        variant="compact"
+        lead={<a href="/vaga">Ver vaga</a>}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Ver vaga' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Ignorar' })).not.toBeInTheDocument();
+    const more = screen.getByRole('button', { name: 'Mais ações' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Ignorar' }));
+    await screen.findByRole('button', { name: 'Desfazer ignorar' });
+    // The undo of the current decision never hides.
+    fireEvent.click(more);
+    expect(screen.getByRole('button', { name: 'Desfazer ignorar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Não tenho interesse' })).not.toBeInTheDocument();
+  });
+
+  it('registers the application at the end of the page and moves the focus to the tracking', async () => {
+    server.save.mockResolvedValue({ status: 'success', current: 'applied', message: 'Ok.' });
+    render(<JobStatusControls profileId="profile" jobId="job" variant="appliedOnly" />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    const apply = screen.getByRole('button', { name: 'Já me candidatei' });
+    apply.focus();
+    fireEvent.click(apply);
+    const link = await screen.findByRole('link', { name: 'Ver em Candidaturas' });
+    expect(sent(server.save)).toMatchObject({ status: 'applied' });
+    await waitFor(() => expect(link).toHaveFocus());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(server.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('drops its last message when the decision changes elsewhere on the page', async () => {
+    server.save.mockResolvedValue({
+      status: 'success',
+      current: 'applied',
+      message: 'Registrada.',
+    });
+    const props = { profileId: 'profile', jobId: 'job', variant: 'appliedOnly' as const };
+    const { rerender } = render(<JobStatusControls {...props} currentStatus="new" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Já me candidatei' }));
+    await screen.findByText('Registrada.');
+    rerender(<JobStatusControls {...props} currentStatus="applied" />);
+    expect(screen.getByText('Registrada.')).toBeInTheDocument();
+    rerender(<JobStatusControls {...props} currentStatus="new" />);
+    expect(screen.queryByText('Registrada.')).not.toBeInTheDocument();
   });
 });

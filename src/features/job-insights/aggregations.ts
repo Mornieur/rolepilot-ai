@@ -1,8 +1,13 @@
+import { providerLabels } from '@/features/job-sources/provider-labels';
 import { jobCompanyName } from '@/features/jobs/server/job-mapper';
 import type { JobUserStatus, PersistedJob } from '@/types/domain';
 import { periodStart } from './periods';
 import type { InsightInput, JobInsightResult, RankedInsight } from './types';
 
+const sourceLabels: Record<PersistedJob['provider'], string> = {
+  ...providerLabels,
+  manual: 'Adicionadas por você',
+};
 const limit = 5;
 const rank = (items: Iterable<string>): RankedInsight[] => {
   const counts = new Map<string, number>();
@@ -91,7 +96,7 @@ export function buildJobInsights(input: InsightInput): JobInsightResult {
     statuses,
     saveRate: explicit ? statuses.saved / explicit : 0,
     applicationRate: explicit ? statuses.applied / explicit : 0,
-    providers: rank(jobs.map((job) => job.provider)),
+    providers: rank(jobs.map((job) => sourceLabels[job.provider] ?? job.provider)),
     companies: rank(
       jobs.map((job) => jobCompanyName(job, input.companies, 'Empresa não identificada')),
     ),

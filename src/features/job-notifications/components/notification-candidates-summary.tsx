@@ -10,12 +10,9 @@ export function NotificationCandidatesSummary({ events }: { events: JobNotificat
   return (
     <Surface className="mt-6 p-5" aria-labelledby="notification-candidates-heading">
       <h2 id="notification-candidates-heading" className="text-lg font-semibold">
-        Candidatos de notificação
+        Avisos no Telegram
       </h2>
-      <p className="mt-1 text-sm text-fg-muted">
-        Eventos determinísticos para vagas novas e compatíveis. A entrega pelo Telegram é feita por
-        um worker protegido.
-      </p>
+      <p className="mt-1 text-sm text-fg-muted">Avisos recentes sobre vagas novas e compatíveis.</p>
       <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
         <div>
           <dt className="text-fg-muted">Pendentes</dt>
@@ -26,13 +23,13 @@ export function NotificationCandidatesSummary({ events }: { events: JobNotificat
           <dd className="text-lg font-semibold">{count('delivered')}</dd>
         </div>
         <div>
-          <dt className="text-fg-muted">Falhos</dt>
+          <dt className="text-fg-muted">Com falha</dt>
           <dd className="text-lg font-semibold">{count('failed')}</dd>
         </div>
       </dl>
       {events[0]?.errorClassification && (
         <p className="mt-3 text-sm text-fg-muted">
-          Última classificação de falha: {events[0].errorClassification}.
+          Motivo da última falha: {events[0].errorClassification}.
         </p>
       )}
     </Surface>

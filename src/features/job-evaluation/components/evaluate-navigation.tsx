@@ -65,7 +65,13 @@ export function EvaluateProfileForm({
         </Select>
       </div>
       {/* Stays enabled while pending: a new choice replaces the one in flight. */}
-      <Button type="submit" className="w-full sm:w-auto" aria-busy={pending}>
+      <Button
+        type="submit"
+        // With results on screen, the next step is opening a job, not evaluating again.
+        variant={selectedProfileId ? 'secondary' : 'primary'}
+        className="w-full sm:w-auto"
+        aria-busy={pending}
+      >
         <PendingLabel pending={pending} pendingText="Avaliando…">
           Avaliar vagas
         </PendingLabel>

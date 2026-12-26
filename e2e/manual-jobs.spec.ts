@@ -72,7 +72,7 @@ test('captures a LinkedIn job, keeps it after reload, deduplicates the link and 
     list.getByRole('heading', { name: 'Frontend Engineer Sênior (React)' }),
   ).toBeVisible();
 
-  await list.getByRole('link', { name: 'Abrir oportunidade' }).click();
+  await list.getByRole('link', { name: 'Ver vaga' }).click();
   await expect(
     page.getByRole('heading', { name: 'Frontend Engineer Sênior (React)' }),
   ).toBeVisible();
@@ -85,7 +85,10 @@ test('captures a LinkedIn job, keeps it after reload, deduplicates the link and 
   await expect(page.getByText('Estado atual: Salva')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remover dos salvos' })).toBeEnabled();
 
-  await page.getByRole('button', { name: 'Candidatada' }).click();
+  await page
+    .getByRole('group', { name: 'Sua decisão' })
+    .getByRole('button', { name: 'Já me candidatei' })
+    .click();
   await expect(page.getByText('Estado atual: Candidatada')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Estado atual: Candidatada')).toBeVisible();
@@ -107,7 +110,7 @@ test('another account cannot read a manual job captured by someone else', async 
     title: 'Vaga privada do Indeed',
     company: 'Privada E2E',
   });
-  const opened = ownerPage.getByRole('status').getByRole('link', { name: 'Abrir oportunidade' });
+  const opened = ownerPage.getByRole('status').getByRole('link', { name: 'Ver vaga' });
   await expect(opened).toBeVisible();
   const jobPath = new URL((await opened.getAttribute('href'))!, 'http://x').pathname;
   await ownerPage.goto(jobPath);
@@ -163,7 +166,7 @@ test('keeps a LinkedIn post as a reference and merges it with the official ad', 
   await page.reload();
   const list = page.getByRole('list', { name: 'Vagas adicionadas manualmente' });
   await expect(list.getByText('Disponibilidade a confirmar')).toBeVisible();
-  await list.getByRole('link', { name: 'Abrir oportunidade' }).click();
+  await list.getByRole('link', { name: 'Ver vaga' }).click();
   // The absence check below also passes on the page being left, so wait for the job page first.
   await expect(page).toHaveURL(/\/opportunities\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Frontend do post' })).toBeVisible();

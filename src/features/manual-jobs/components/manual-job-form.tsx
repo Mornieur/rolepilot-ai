@@ -122,7 +122,7 @@ export function ManualJobForm({ profileId }: { profileId: string }) {
             className="font-medium underline underline-offset-4"
             href={`/opportunities/${state.jobId}?profileId=${encodeURIComponent(state.profileId ?? profileId)}`}
           >
-            Abrir oportunidade
+            Ver vaga
           </Link>
         </Alert>
       )}

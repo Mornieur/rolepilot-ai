@@ -18,6 +18,7 @@ import type { ApplicationKit } from '@/features/application-kit/schema';
 import type { StoredApplicationKit } from '@/features/application-kit/server/kits';
 import { unsupportedCharacters } from '@/features/resume/pdf/blocks';
 import { RESUME_MAX_CHARS } from '@/features/resume/schema';
+import { Disclosure } from '@/components/disclosure';
 import { PendingLabel } from '@/components/pending-label';
 
 export type KitListItem = { kit: StoredApplicationKit; stale: boolean };
@@ -54,7 +55,6 @@ export function ApplicationKitPanel({
   profileId,
   jobId,
   jobTitle,
-  jobUrl,
   jobClosed = false,
   resumeUpdatedAt,
   steps = [],
@@ -64,7 +64,6 @@ export function ApplicationKitPanel({
   profileId: string;
   jobId: string;
   jobTitle: string;
-  jobUrl: string;
   jobClosed?: boolean;
   resumeUpdatedAt: string | null;
   /** What this page asks for before a résumé can be generated. */
@@ -202,6 +201,8 @@ export function ApplicationKitPanel({
               {/* aria-disabled keeps focus on the button while the request runs. */}
               <Button
                 type="submit"
+                // One highlighted action at a time: with a version ready, that is the PDF.
+                variant={blocked || latest ? 'secondary' : 'primary'}
                 disabled={blocked}
                 aria-disabled={pending}
                 aria-describedby={blocked ? `${headingId}-steps` : undefined}
@@ -260,16 +261,6 @@ export function ApplicationKitPanel({
               ))}
             </div>
           </details>
-        )}
-
-        {!jobClosed && (
-          <p className="text-sm text-fg-muted">
-            O RolePilot não envia candidaturas. Copie o que quiser e candidate-se pelo{' '}
-            <a href={jobUrl} target="_blank" rel="noreferrer" className="font-medium underline">
-              site da vaga <span className="sr-only">(abre em nova aba)</span>
-            </a>
-            .
-          </p>
         )}
       </Surface>
     </section>
@@ -459,6 +450,7 @@ function KitView({
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
+                variant={versionSuffix ? 'secondary' : 'primary'}
                 aria-label={`Baixar PDF do currículo adaptado${versionSuffix}`}
                 aria-disabled={exporting}
                 onClick={() => void downloadPdf()}
@@ -525,9 +517,12 @@ function KitView({
       </div>
 
       {content.requirementMatches.length > 0 && (
-        <div className="grid gap-3">
-          <h4 className="font-semibold">Requisitos do anúncio e evidências no currículo</h4>
-          <ul className="grid gap-3 text-sm">
+        <Disclosure
+          headingLevel="h4"
+          title="Requisitos do anúncio e evidências no currículo"
+          hint={`${content.requirementMatches.filter((match) => match.evidence.length).length} de ${content.requirementMatches.length} com evidência`}
+        >
+          <ul className="mt-4 grid gap-3 text-sm">
             {[...content.requirementMatches]
               .sort((a, b) => Number(b.evidence.length > 0) - Number(a.evidence.length > 0))
               .map((match, index) => (
@@ -557,28 +552,39 @@ function KitView({
                 </li>
               ))}
           </ul>
-        </div>
+        </Disclosure>
       )}
 
-      <div className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="font-semibold">Carta de apresentação</h4>
-          <CopyButton
-            text={content.coverLetter}
-            label={`Copiar carta${versionSuffix}`}
-            done="Carta copiada."
-            announce={announce}
-          />
+      <Disclosure
+        headingLevel="h4"
+        title="Carta de apresentação"
+        hint="Rascunho curto feito só com trechos do seu currículo"
+      >
+        <div className="mt-3 grid gap-2">
+          <p className="text-sm text-fg-muted">Ajuste o tom antes de enviar.</p>
+          <pre className={prose}>{content.coverLetter}</pre>
+          <div>
+            <CopyButton
+              text={content.coverLetter}
+              label={`Copiar carta${versionSuffix}`}
+              done="Carta copiada."
+              announce={announce}
+            />
+          </div>
         </div>
-        <p className="text-sm text-fg-muted">
-          Rascunho curto feito só com trechos do seu currículo. Ajuste o tom antes de enviar.
-        </p>
-        <pre className={prose}>{content.coverLetter}</pre>
-      </div>
+      </Disclosure>
 
-      <div className="grid gap-2">
-        <h4 className="font-semibold">Respostas de formulário</h4>
-        <ol className="grid gap-3 text-sm">
+      <Disclosure
+        headingLevel="h4"
+        title="Respostas de formulário"
+        hint={(() => {
+          const open = content.answers.filter((answer) => answer.status !== 'answered').length;
+          return open
+            ? `${open} de ${content.answers.length} precisam da sua resposta`
+            : 'Todas com rascunho';
+        })()}
+      >
+        <ol className="mt-4 grid gap-3 text-sm">
           {content.answers.map((answer, index) => (
             <li key={`${index}-${answer.question}`} className="grid gap-1">
               <p className="font-medium">{answer.question}</p>
@@ -607,7 +613,7 @@ function KitView({
             </li>
           ))}
         </ol>
-      </div>
+      </Disclosure>
     </article>
   );
 }

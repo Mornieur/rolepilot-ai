@@ -18,12 +18,11 @@ export function NotificationDiagnosticsDashboard({
 }) {
   return (
     <Surface className="mt-6 p-5" aria-labelledby="notification-diagnostics-heading">
-      <h1 id="notification-diagnostics-heading" className="text-xl font-semibold">
+      <h2 id="notification-diagnostics-heading" className="text-xl font-semibold">
         Diagnóstico de notificações
-      </h1>
+      </h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Visão administrativa da outbox e do canal Telegram. Credenciais e identificadores não são
-        exibidos.
+        Avisos enviados pelo Telegram. Credenciais e identificadores não são exibidos.
       </p>
       <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div>
@@ -40,7 +39,7 @@ export function NotificationDiagnosticsDashboard({
                 : status === 'delivered'
                   ? 'Entregues'
                   : status === 'failed'
-                    ? 'Falhos'
+                    ? 'Com falha'
                     : 'Não entregáveis'}
             </dt>
             <dd className="text-lg font-semibold">{diagnostics.counts[status]}</dd>
@@ -49,7 +48,7 @@ export function NotificationDiagnosticsDashboard({
       </dl>
       <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-fg-muted">Último evento criado</dt>
+          <dt className="text-fg-muted">Último aviso criado</dt>
           <dd>{dateTime(diagnostics.lastEventCreatedAt)}</dd>
         </div>
         <div>

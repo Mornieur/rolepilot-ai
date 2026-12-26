@@ -1,5 +1,5 @@
-import Link from 'next/link';
-
+import { Alert } from '@/components/feitoza-ui';
+import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { CompanyManager } from '@/features/companies/components/company-manager';
 import { loadTargetCompanies } from '@/features/companies/server/load-companies';
 import { getLatestCollectionRun } from '@/features/job-collection/server/collection-runs';
@@ -25,44 +25,42 @@ export default async function CompaniesPage() {
   ]);
   if (result.error !== null)
     return (
-      <main className="min-h-screen bg-canvas px-4 py-12 text-fg">
-        <div className="mx-auto max-w-xl rounded-lg border border-danger-line bg-surface p-6">
-          <h1 className="text-2xl font-semibold">Empresas monitoradas indisponíveis</h1>
-          <p className="mt-3 text-fg-muted">{result.error}</p>
-          <Link
-            href="/"
-            className="mt-5 inline-block font-medium text-link underline underline-offset-4"
+      <PageContainer>
+        <PageContent>
+          <PageHeader title="Empresas monitoradas" />
+          <Alert
+            className="mt-6"
+            variant="danger"
+            title="Não foi possível abrir esta página"
+            role="alert"
           >
-            Voltar ao início
-          </Link>
-        </div>
-      </main>
+            {result.error}
+          </Alert>
+        </PageContent>
+      </PageContainer>
     );
   return (
-    <>
-      <CompanyManager companies={result.companies} />
-      <div className="mx-auto max-w-4xl px-4 pb-8 sm:px-8">
-        {lastRun.ok ? (
-          <CollectionControl lastRun={lastRun.data} />
-        ) : (
-          <SectionFailureNotice
-            className="mt-6"
-            failure={lastRun.failure}
-            what="a última coleta"
-            note="Isso não significa que nenhuma coleta rodou."
-          />
-        )}
-        {notificationEvents.ok ? (
-          <NotificationCandidatesSummary events={notificationEvents.data} />
-        ) : (
-          <SectionFailureNotice
-            className="mt-6"
-            failure={notificationEvents.failure}
-            what="as notificações recentes"
-            note="Isso não significa que não houve notificações."
-          />
-        )}
-      </div>
-    </>
+    <CompanyManager companies={result.companies}>
+      {lastRun.ok ? (
+        <CollectionControl lastRun={lastRun.data} />
+      ) : (
+        <SectionFailureNotice
+          className="mt-6"
+          failure={lastRun.failure}
+          what="a última coleta"
+          note="Isso não significa que nenhuma coleta rodou."
+        />
+      )}
+      {notificationEvents.ok ? (
+        <NotificationCandidatesSummary events={notificationEvents.data} />
+      ) : (
+        <SectionFailureNotice
+          className="mt-6"
+          failure={notificationEvents.failure}
+          what="as notificações recentes"
+          note="Isso não significa que não houve notificações."
+        />
+      )}
+    </CompanyManager>
   );
 }

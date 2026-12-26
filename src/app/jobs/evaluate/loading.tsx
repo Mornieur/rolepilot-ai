@@ -8,7 +8,7 @@ export default function LoadingEvaluateJobs() {
       <PageContent>
         <PageHeader
           title="Avaliar vagas"
-          description="Priorize oportunidades compatíveis, registre sua decisão e use a análise manual do Gemini quando precisar."
+          description="Escolha um perfil para ver as vagas que combinam com ele, da maior nota para a menor."
         />
         <EvaluationSkeleton />
       </PageContent>

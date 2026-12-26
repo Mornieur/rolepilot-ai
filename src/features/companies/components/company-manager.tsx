@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { isCollectableProvider, providerLabels } from '@/features/job-sources/provider-labels';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 
 import {
   createTargetCompanyAction,
@@ -20,17 +20,11 @@ import {
   type SuggestedCompany,
 } from '@/features/companies/suggested-companies';
 import type { CompanyPriority, JobSourceProvider, TargetCompany } from '@/types/domain';
+import { Disclosure } from '@/components/disclosure';
+import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { useKeptForm } from '@/components/use-kept-form';
 import { ConfirmDelete } from '@/components/confirm-delete';
-import {
-  Badge,
-  Button,
-  Checkbox,
-  FeitozaLink,
-  Input,
-  Select,
-  Surface,
-} from '@/components/feitoza-ui';
+import { Badge, Button, Checkbox, FeitozaLink, Input, Select } from '@/components/feitoza-ui';
 
 const providers: JobSourceProvider[] = ['greenhouse', 'inhire', 'lever'];
 const boardHelpByProvider: Record<JobSourceProvider, string> = {
@@ -42,41 +36,36 @@ const boardHelpByProvider: Record<JobSourceProvider, string> = {
 const priorities: CompanyPriority[] = ['normal', 'high'];
 const priorityLabels: Record<CompanyPriority, string> = { normal: 'Normal', high: 'Alta' };
 
-export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
+export function CompanyManager({
+  companies,
+  children,
+}: {
+  companies: TargetCompany[];
+  /** Collection and notification summaries, after the list. */
+  children?: ReactNode;
+}) {
+  // Only the first visit starts on the form; it stays open after saving, with its message.
+  const [createOpen] = useState(!companies.length);
   return (
-    <main className="min-h-screen bg-canvas px-4 py-8 text-fg sm:px-8">
-      <Surface className="mx-auto max-w-4xl p-5 sm:p-6">
-        <Link
-          href="/"
-          className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
-        >
-          Voltar ao início
-        </Link>
-        <header className="mt-6 border-b border-line pb-6">
-          <p className="text-sm font-semibold tracking-[0.18em] text-link uppercase">
-            RolePilot AI
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Empresas monitoradas</h1>
-          <p className="mt-2 max-w-2xl text-fg-muted">
-            Configure painéis públicos do Greenhouse, da InHire ou do Lever. Empresas monitoradas do
-            Greenhouse e da InHire entram na coleta agendada; Lever ainda não é coletado.
-          </p>
-        </header>
-        <section className="mt-8" aria-labelledby="create-company">
-          <h2 id="create-company" className="text-xl font-semibold">
-            Adicionar empresa
-          </h2>
-          <CompanyForm action={createTargetCompanyAction} submitLabel="Configurar empresa" />
-        </section>
-        <SuggestedCompanies companies={companies} />
-        <section className="mt-10" aria-labelledby="configured-companies">
+    <PageContainer>
+      <PageContent>
+        <PageHeader
+          title="Empresas monitoradas"
+          description="As vagas das empresas ativas do Greenhouse e da InHire chegam na coleta agendada. Lever ainda não é coletado."
+        />
+        <div className="mt-6">
+          <Disclosure headingLevel="h2" title="Adicionar empresa" defaultOpen={createOpen}>
+            <CompanyForm action={createTargetCompanyAction} submitLabel="Adicionar empresa" />
+          </Disclosure>
+          <SuggestedCompanies companies={companies} />
+        </div>
+        <section className="mt-8" aria-labelledby="configured-companies">
           <h2 id="configured-companies" className="text-xl font-semibold">
-            Empresas configuradas
+            Suas empresas{companies.length > 0 && ` (${companies.length})`}
           </h2>
           {companies.length === 0 ? (
             <p className="mt-3 rounded-lg border border-line bg-surface p-5 text-fg-muted">
-              Nenhuma empresa está configurada. Adicione uma empresa para fazer prévias e salvar
-              vagas manualmente.
+              Nenhuma empresa ainda. Adicione a primeira acima para receber as vagas dela.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
@@ -86,8 +75,9 @@ export function CompanyManager({ companies }: { companies: TargetCompany[] }) {
             </div>
           )}
         </section>
-      </Surface>
-    </main>
+        {children}
+      </PageContent>
+    </PageContainer>
   );
 }
 
@@ -96,11 +86,12 @@ function SuggestedCompanies({ companies }: { companies: TargetCompany[] }) {
   if (!suggestions.length) return null;
   const [year, month, day] = SUGGESTIONS_VERIFIED_AT.split('-');
   return (
-    <section className="mt-10" aria-labelledby="suggested-companies">
-      <h2 id="suggested-companies" className="text-xl font-semibold">
-        Sugestões para front-end
-      </h2>
-      <p className="mt-1 text-sm text-fg-muted">
+    <Disclosure
+      headingLevel="h2"
+      title="Sugestões para front-end"
+      hint={`${suggestions.length} ${suggestions.length === 1 ? 'empresa' : 'empresas'} para adicionar`}
+    >
+      <p className="mt-4 text-sm text-fg-muted">
         Painéis públicos lidos em {`${day}/${month}/${year}`}; as vagas mudam. Ao adicionar, a
         empresa entra na próxima coleta. Você pode pausar ou excluir depois.
       </p>
@@ -112,7 +103,7 @@ function SuggestedCompanies({ companies }: { companies: TargetCompany[] }) {
           />
         ))}
       </ul>
-    </section>
+    </Disclosure>
   );
 }
 
@@ -172,7 +163,7 @@ function CompanyCard({ company }: { company: TargetCompany }) {
           externalLabel="(abre em nova aba)"
           className="mt-3 inline-block text-sm"
         >
-          URL de carreiras
+          Página de carreiras
         </FeitozaLink>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -222,12 +213,7 @@ function CompanyForm({
   const values = company ?? emptyCompany;
   const boardHelp = boardHelpByProvider[provider];
   return (
-    <form
-      {...form}
-      action={formAction}
-      className="mt-4 grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2"
-      noValidate
-    >
+    <form {...form} action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate>
       {company && <input type="hidden" name="id" value={company.id} />}
       <TextField
         name="name"
@@ -238,7 +224,7 @@ function CompanyForm({
       />
       <Select
         name="provider"
-        label="Provedor"
+        label="Site de vagas"
         errorMessage={state.fieldErrors?.provider?.[0]}
         invalid={Boolean(state.fieldErrors?.provider?.[0])}
         value={provider}
@@ -264,7 +250,7 @@ function CompanyForm({
       />
       <TextField
         name="careersUrl"
-        label="URL de carreiras (opcional)"
+        label="Página de carreiras (opcional)"
         value={values.careersUrl ?? ''}
         error={state.fieldErrors?.careersUrl?.[0]}
         type="url"

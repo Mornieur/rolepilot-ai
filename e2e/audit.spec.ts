@@ -130,6 +130,13 @@ for (const [device, viewport] of [
             path: `${shots}/${device}-${theme}-${name}.png`,
             fullPage: true,
           });
+        // What starts closed has to work as well.
+        const closed = page.getByRole('main').locator('details:not([open])');
+        if (await closed.count()) {
+          await closed.evaluateAll((all) => all.forEach((item) => item.setAttribute('open', '')));
+          await expectNoHorizontalScroll(page, `${path} (tudo aberto)`);
+          await expectNoAxeViolations(page);
+        }
       }
       expect(problems).toEqual([]);
     });

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DeterministicJobEvaluation } from '@/features/job-evaluation/types';
@@ -6,8 +7,11 @@ vi.mock('@/features/ai-job-analysis/components/ai-analysis-card', () => ({
   AiAnalysisCard: () => <p>Análise manual do Gemini carregada</p>,
 }));
 vi.mock('@/features/job-actions/components/job-status-controls', () => ({
-  JobStatusControls: ({ currentStatus }: { currentStatus: string }) => (
-    <p role="status">Decisão carregada: {currentStatus}</p>
+  JobStatusControls: ({ currentStatus, lead }: { currentStatus: string; lead?: ReactNode }) => (
+    <>
+      {lead}
+      <p role="status">Decisão carregada: {currentStatus}</p>
+    </>
   ),
 }));
 
@@ -88,14 +92,22 @@ describe('EvaluationResults', () => {
     expect(screen.getByRole('heading', { name: 'Pessoa analista de dados' })).toBeInTheDocument();
   });
 
+  it('leads each job to its page, where the research and the résumé are', () => {
+    render(<EvaluationResults results={[result('job-1', true)]} />);
+    expect(screen.getByRole('link', { name: 'Ver vaga' })).toHaveAttribute(
+      'href',
+      '/opportunities/job-1?profileId=profile-1',
+    );
+  });
+
   it('makes warnings more prominent while keeping normal passes in an accessible disclosure', () => {
     render(<EvaluationResults results={[result('eligible-job', true)]} />);
     const warning = screen.getByLabelText('Atenção necessária');
     expect(warning).toHaveClass('border-warning-line');
     expect(warning).toHaveTextContent('Uma skill obrigatória não foi encontrada');
-    expect(screen.getByText('Ver detalhes da avaliação determinística')).toBeInTheDocument();
+    expect(screen.getByText('Como a nota foi calculada')).toBeInTheDocument();
     expect(screen.getByText('Cargo-alvo compatível.')).not.toBeVisible();
-    fireEvent.click(screen.getByText('Ver detalhes da avaliação determinística'));
+    fireEvent.click(screen.getByText('Como a nota foi calculada'));
     expect(screen.getByText('Cargo-alvo compatível.')).toBeVisible();
   });
 
@@ -135,7 +147,7 @@ describe('EvaluationResults', () => {
     expect(screen.getByText('Resultados da avaliação')).toBeInTheDocument();
     expect(screen.getByText('Decisão: candidatada')).toBeInTheDocument();
     expect(screen.getByText('Análise por IA: desatualizada')).toBeInTheDocument();
-    expect(screen.getByText('Abrir análise manual do Gemini')).toBeInTheDocument();
+    expect(screen.getByText('Ver análise com Gemini')).toBeInTheDocument();
   });
 
   it('explains a zero-compatible result without hiding diagnostics', () => {

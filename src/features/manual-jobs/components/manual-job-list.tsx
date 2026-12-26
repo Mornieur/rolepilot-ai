@@ -55,7 +55,7 @@ export function ManualJobList({
                   className="font-medium text-link underline underline-offset-4"
                   href={`/opportunities/${job.id}?profileId=${encodeURIComponent(profile.id)}`}
                 >
-                  Abrir oportunidade
+                  Ver vaga
                 </Link>
                 <a
                   className="font-medium text-link underline underline-offset-4"
@@ -63,7 +63,7 @@ export function ManualJobList({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {postOnly ? 'Publicação no LinkedIn' : 'Vaga original'}
+                  {postOnly ? 'Ver publicação original' : 'Ver anúncio original'}
                   <span className="sr-only"> (abre em nova aba)</span>
                 </a>
                 {postUrl && (

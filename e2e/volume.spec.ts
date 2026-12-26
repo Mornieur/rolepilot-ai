@@ -168,7 +168,7 @@ test('Início, Caixa, Avaliar vagas and the matching diagnostics load with 1,200
   await expect(
     page.getByRole('button', { name: /Pesquisar empresa|Gerar kit|Candidatar|Atualizar pesquisa/ }),
   ).toHaveCount(0);
-  await expect(page.getByText(/candidate-se pelo/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Candidatar-se' })).toHaveCount(0);
 });
 
 test('another profile never sees the owner manual jobs or decisions at this volume', async ({

@@ -99,3 +99,24 @@ contornos com 3:1. Nenhum valor da paleta aprovada mudou.
 - A prancha mostra só quatro itens de menu. O app mantém todos os grupos e rotas atuais.
 - A busca da Caixa na prancha não existe no app. Os filtros atuais (perfil, status, prioridade e
   empresa) foram mantidos.
+
+## Botões e fluxo (2026-12-25)
+
+Revisão das 14 telas em celular e computador, nos dois temas. Paleta, tipografia e marca não mudaram.
+
+| Decisão                                                                                                                                                                                           | Motivo                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Um botão preenchido por cartão, o que leva à vaga.** “Ver vaga” é primário na Caixa e em Avaliar; “Salvar” fica ao lado e as outras decisões, em “Mais ações”.                                  | A prancha pede essa hierarquia. Antes, quatro botões iguais disputavam com um link pequeno. |
+| **Em Vagas, “Ver vaga” é secundário.**                                                                                                                                                            | São até 50 cartões por página, e o botão preenchido se repetiria em todos.                  |
+| **Página da vaga com quatro etapas** (analisar, pesquisar, gerar o currículo, candidatar-se), com a próxima em destaque. O que já foi feito vira botão secundário.                                | A ordem existia, mas só aparecia como texto.                                                |
+| **Conteúdo longo começa recolhido** (`src/components/disclosure.tsx`, um `details` nativo): cálculo da nota, partes da pesquisa, carta, respostas e evidências. Resumo e currículo ficam abertos. | A página passava de várias telas de rolagem no celular.                                     |
+| **“Já me candidatei”** é o nome do botão; “Candidatada” continua sendo o estado. O botão também aparece no fim da página da vaga.                                                                 | Botão diz a ação; etiqueta diz a situação.                                                  |
+| **Um nome por ação:** “Ver vaga” abre a vaga no RolePilot e “Ver anúncio original” abre a fonte.                                                                                                  | Eram seis nomes para duas ações.                                                            |
+| **Filtros da Caixa recolhidos no celular**, com a quantidade de filtros ativos no botão.                                                                                                          | A primeira vaga ficava fora da tela.                                                        |
+| **Configurações fixo no rodapé do menu.**                                                                                                                                                         | Em tela baixa, sumia na rolagem.                                                            |
+| **Perfis e Empresas usam o cabeçalho das outras telas**, com a lista visível e o cadastro recolhido (aberto quando ainda não há nada).                                                            | O formulário inteiro vinha antes do que já existia.                                         |
+| **O foco volta ao botão da decisão** depois da resposta do servidor.                                                                                                                              | O `loading` do FeitozaUI desabilita o botão e o navegador solta o foco.                     |
+
+Desvios: `primaryLink` e `secondaryLink` (`button-styles.ts`) copiam a forma do `Button`, porque o
+FeitozaUI 0.4 não renderiza link com aparência de botão; `disclosure.tsx` é próprio porque o catálogo
+não tem um componente de seção recolhível.

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Badge, Button, Card, EmptyState } from '@/components/feitoza-ui';
+import { primaryLink, textLink } from '@/components/button-styles';
 import type { DeterministicJobEvaluation, EvaluationReason } from '@/features/job-evaluation/types';
 import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysis-card';
 import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
@@ -77,13 +78,26 @@ function JobCard({
   const closed = result.job.isActive === false;
   const verifying = !closed && (result.job.missingSuccessfulRuns ?? 0) > 0;
   const warnings = warningReasons(result.reasons);
+  const opportunityHref = `/opportunities/${encodeURIComponent(result.job.id)}?profileId=${encodeURIComponent(result.profileId)}`;
+  const openJob = (
+    <Link href={opportunityHref} className={primaryLink}>
+      Ver vaga
+    </Link>
+  );
   const detailsId = `deterministic-details-${result.job.id}`;
   return (
     <article>
       <Card className="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h3 className="break-words text-lg font-semibold">{result.job.title}</h3>
+            <h3 className="break-words text-lg font-semibold">
+              <Link
+                href={opportunityHref}
+                className="rounded-sm underline-offset-4 hover:underline focus-ring"
+              >
+                {result.job.title}
+              </Link>
+            </h3>
             <p className="mt-1 text-sm text-fg-muted">
               {companyName ?? 'Empresa não identificada'} ·{' '}
               {result.job.location ?? 'Localização não informada'}
@@ -142,7 +156,7 @@ function JobCard({
         )}
         <details id={detailsId} className="mt-4 text-sm">
           <summary className="cursor-pointer rounded-sm font-medium hover:text-link focus-ring">
-            Ver detalhes da avaliação determinística
+            Como a nota foi calculada
           </summary>
           <ul className="mt-2 space-y-1">
             {result.reasons.map((reason) => (
@@ -160,6 +174,7 @@ function JobCard({
             ))}
           </ul>
         </details>
+        {(closed || decision.kind !== 'known') && <div className="mt-4">{openJob}</div>}
         {closed ? (
           <p className="mt-3 text-sm text-fg-muted">
             Esta vaga foi encerrada na fonte: fica só como histórico, sem candidatura nem análise
@@ -171,6 +186,8 @@ function JobCard({
             jobId={result.job.id}
             currentStatus={decision.status}
             onChange={(status) => setDecision({ kind: 'known', status })}
+            variant="compact"
+            lead={openJob}
           />
         ) : (
           <p className="mt-3 text-sm text-fg-muted">
@@ -180,7 +197,7 @@ function JobCard({
         {closed ? null : result.eligible ? (
           <details className="mt-4">
             <summary className="cursor-pointer rounded-sm text-sm font-medium hover:text-link focus-ring">
-              Abrir análise manual do Gemini
+              Ver análise com Gemini
             </summary>
             <AiAnalysisCard
               profileId={result.profileId}
@@ -199,9 +216,9 @@ function JobCard({
           href={result.job.originalUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-4 inline-block text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
+          className={`mt-4 inline-block text-sm ${textLink}`}
         >
-          Abrir fonte <span className="sr-only">(abre em nova aba)</span>
+          Ver anúncio original <span className="sr-only">(abre em nova aba)</span>
         </a>
       </Card>
     </article>
@@ -302,7 +319,7 @@ export function EvaluationResults({
                 : 'oportunidades compatíveis'}
             </h3>
             <p className="mt-1 text-sm text-fg-muted">
-              Estas são as oportunidades prioritárias para sua revisão.
+              Abra a vaga para analisar, pesquisar a empresa e gerar o currículo.
             </p>
             {eligibleResults.length === 0 ? (
               <EmptyState

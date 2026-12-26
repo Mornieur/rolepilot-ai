@@ -57,11 +57,11 @@ describe('ApplicationCard', () => {
     expect(screen.getByText(/Candidatada em/)).toBeInTheDocument();
     expect(screen.getByText(/Última mudança em/)).toBeInTheDocument();
     expect(screen.getByText(/Recusada: A empresa recusou\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver oportunidade' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver vaga' })).toHaveAttribute(
       'href',
       '/opportunities/job-1?profileId=profile-1',
     );
-    const original = screen.getByRole('link', { name: /Abrir vaga original/ });
+    const original = screen.getByRole('link', { name: /Ver anúncio original/ });
     expect(original).toHaveAttribute('target', '_blank');
     expect(original).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.queryByText('Vaga encerrada')).not.toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('ApplicationCard', () => {
     // The migration time is not a real change, so it is not shown as one.
     expect(screen.queryByText(/Última mudança em/)).not.toBeInTheDocument();
     expect(screen.getByText('Vaga encerrada')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Abrir vaga original/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ver anúncio original/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver kit de candidatura' })).toHaveAttribute(
       'href',
       '/opportunities/job-1?profileId=profile-1#application-kit',

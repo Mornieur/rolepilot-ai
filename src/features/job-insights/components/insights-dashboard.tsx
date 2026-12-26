@@ -73,7 +73,7 @@ export function InsightsDashboard({
         <List title="Localizações na amostra" items={insight.locations} />
         <List title="Modelos de trabalho na amostra" items={insight.workModels} />
         <List title="Senioridades na amostra" items={insight.seniorities} />
-        <List title="Provedores" items={insight.providers} />
+        <List title="Sites de origem" items={insight.providers} />
         <List title="Termos do perfil encontrados" items={insight.profileTerms.found} />
         <List title="Termos do perfil em vagas salvas" items={insight.profileTerms.saved} />
         <List title="Termos do perfil em vagas candidatadas" items={insight.profileTerms.applied} />

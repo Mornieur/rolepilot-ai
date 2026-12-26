@@ -10,6 +10,13 @@ vi.mock('@/features/jobs/server/load-jobs', () => ({
   loadPersistedJobs: dependencies.loadPersistedJobs,
 }));
 
+vi.mock('@/features/companies/server/load-companies', () => ({
+  loadTargetCompanies: vi.fn().mockResolvedValue({
+    companies: [{ id: 'company-1', name: 'Acme Brasil' }],
+    error: null,
+  }),
+}));
+
 import JobsPage from './page';
 
 const job = {
@@ -39,9 +46,15 @@ describe('JobsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Vagas coletadas' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: job.title })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /abrir fonte original/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /ver anúncio original/i })).toHaveAttribute(
       'href',
       job.originalUrl,
+    );
+    expect(screen.getByText('Acme Brasil · Remote')).toBeInTheDocument();
+    expect(screen.queryByText(/greenhouse/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: `Ver vaga: ${job.title}` })).toHaveAttribute(
+      'href',
+      '/opportunities/job-1',
     );
     expect(screen.getByRole('link', { name: 'Avaliar vagas' })).toHaveAttribute(
       'href',

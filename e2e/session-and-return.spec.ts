@@ -71,15 +71,16 @@ test('the Caixa keeps its filters and shows a decision made on the opportunity p
   await signIn(page, owner);
   await page.goto(`/inbox?profileId=${owner.profileId}`);
   await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Filtros' }).click();
   await page.getByLabel('Empresa').selectOption('Beta');
   await expect(page.getByRole('article')).toHaveCount(1);
 
   await page.getByRole('link', { name: 'Senior Frontend Engineer Beta' }).click();
-  await page.getByRole('link', { name: 'Voltar para a Caixa' }).click();
+  await page.getByRole('link', { name: 'Voltar para a Caixa' }).first().click();
   await expect(page.getByLabel('Empresa')).toHaveValue('Beta');
   await expect(page.getByRole('article')).toHaveCount(1);
 
-  await page.getByRole('link', { name: 'Ver oportunidade' }).click();
+  await page.getByRole('link', { name: 'Ver vaga' }).click();
   await page.waitForURL(/\/opportunities\//);
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Ignorar' }).click();

@@ -41,12 +41,16 @@ describe('CompanyManager', () => {
     expect(screen.getByRole('textbox', { name: 'Nome da empresa' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Nenhuma empresa está configurada. Adicione uma empresa para fazer prévias e salvar vagas manualmente.',
+        'Nenhuma empresa ainda. Adicione a primeira acima para receber as vagas dela.',
       ),
     ).toBeInTheDocument();
   });
   it('shows enabled and disabled status plus priority', () => {
     render(<CompanyManager companies={companies} />);
+    expect(screen.getByRole('heading', { name: 'Suas empresas (2)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Adicionar empresa' }).closest('details'),
+    ).not.toHaveAttribute('open');
     expect(screen.getByText('Monitoramento ativo')).toBeInTheDocument();
     expect(screen.getByText('Pausada')).toBeInTheDocument();
     expect(screen.getByText('Prioridade Alta')).toBeInTheDocument();

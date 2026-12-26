@@ -178,7 +178,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
         {application.decisionUndone && (
           <p className="mt-3 text-sm text-fg-muted">
             A marcação “Candidatada” foi desfeita na triagem. Este acompanhamento continua salvo;
-            marque “Candidatada” em Ver oportunidade para ligá-lo de novo à decisão.
+            marque “Já me candidatei” em Ver vaga para ligá-lo de novo à decisão.
           </p>
         )}
         <p className="mt-3 text-sm text-fg-muted">
@@ -187,9 +187,9 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             : 'Data da candidatura desconhecida'}
           {lastChangedAt && ` · Última mudança em ${dateTime(lastChangedAt)}`}
         </p>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-3 text-sm font-medium">
           <Link href={opportunityHref} className={linkClass}>
-            Ver oportunidade
+            Ver vaga
           </Link>
           {job.originalUrl && (
             <a
@@ -198,7 +198,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
               rel="noopener noreferrer"
               className={linkClass}
             >
-              Abrir vaga original <span className="sr-only">(abre em nova aba)</span>
+              Ver anúncio original <span className="sr-only">(abre em nova aba)</span>
             </a>
           )}
           {application.hasKit && (
@@ -315,7 +315,7 @@ export function ApplicationCard({ application }: { application: TrackedApplicati
             </span>
           </p>
           <div>
-            <Button type="submit" loading={notesPending}>
+            <Button type="submit" variant="secondary" loading={notesPending}>
               {notesPending ? 'Salvando…' : 'Salvar notas'}
             </Button>
           </div>

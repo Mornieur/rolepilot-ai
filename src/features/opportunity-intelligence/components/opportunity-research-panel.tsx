@@ -9,6 +9,7 @@ export function OpportunityResearchPanel({
   profileId,
   jobId,
   jobClosed = false,
+  isNextStep = true,
 }: {
   dossier: ResearchDossier | null;
   isCurrent: boolean;
@@ -16,6 +17,8 @@ export function OpportunityResearchPanel({
   jobId: string;
   /** A closed job shows its past research only: no new research is offered. */
   jobClosed?: boolean;
+  /** False while an earlier step is missing: the page highlights one action at a time. */
+  isNextStep?: boolean;
 }) {
   const hasCompletedDossier = dossier?.status === 'completed' && dossier.structuredResult;
 
@@ -33,6 +36,7 @@ export function OpportunityResearchPanel({
                 profileId={profileId}
                 jobId={jobId}
                 label="Atualizar pesquisa da oportunidade"
+                variant="secondary"
               />
             </div>
           </section>
@@ -45,12 +49,16 @@ export function OpportunityResearchPanel({
 
   return (
     <section className="mt-8">
-      <h2 className="text-2xl font-semibold">Inteligência da oportunidade</h2>
+      <h2 className="text-2xl font-semibold">Pesquisa da empresa e entrevista</h2>
       <p className="mt-1 text-sm text-fg-muted">
         A pesquisa é manual e não altera sua decisão nem a compatibilidade calculada pelas regras.
       </p>
       <div className="mt-4">
-        <ResearchTrigger profileId={profileId} jobId={jobId} />
+        <ResearchTrigger
+          profileId={profileId}
+          jobId={jobId}
+          variant={isNextStep ? 'primary' : 'secondary'}
+        />
       </div>
     </section>
   );

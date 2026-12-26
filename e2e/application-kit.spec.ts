@@ -75,6 +75,10 @@ test('the résumé unlocks only after the analysis and the research', async ({ p
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await expect(generate(page)).toBeDisabled();
+  const current = page
+    .getByRole('navigation', { name: 'Etapas desta vaga' })
+    .locator('[aria-current="step"]');
+  await expect(current).toContainText('Analisar a vaga');
   const steps = kitRegion(page).getByRole('listitem');
   await expect(steps).toHaveText([/Falta.*Análise da vaga/, /Falta.*Pesquisa da empresa/]);
   await expectNoAxeViolations(page);
@@ -87,6 +91,7 @@ test('the résumé unlocks only after the analysis and the research', async ({ p
   await seedDossier(owner, jobId);
   await openJob(page, owner, jobId);
   await expect(steps).toHaveCount(0);
+  await expect(current).toContainText('Gerar o currículo');
   await expect(generate(page)).toBeEnabled();
   await generate(page).click();
   await expect(kitRegion(page).getByRole('article', { name: 'Versão gerada agora' })).toBeVisible();
@@ -152,14 +157,15 @@ test('generates a kit only from résumé facts, keeps it after reload and export
     .filter(Boolean))
     expect(resume).toContain(line);
 
+  await latest.getByText('Carta de apresentação', { exact: true }).click();
+  await latest.getByText('Respostas de formulário', { exact: true }).click();
   await expect(latest.getByText('Olá, equipe Acme.')).toBeVisible();
   await expect(latest.getByText('Fale sobre performance web.')).toBeVisible();
   const salary = latest.getByRole('listitem').filter({ hasText: 'pretensão salarial' });
   await expect(salary.getByText('Precisa da sua resposta')).toBeVisible();
-  await expect(kitRegion(page).getByRole('link', { name: /site da vaga/ })).toHaveAttribute(
-    'href',
-    /vagas\.example\.test/,
-  );
+  await expect(
+    page.getByRole('region', { name: 'Candidatar-se' }).getByRole('link', { name: /site da vaga/ }),
+  ).toHaveAttribute('href', /vagas\.example\.test/);
   await expectNoAxeViolations(page);
 
   const downloadEvent = page.waitForEvent('download');

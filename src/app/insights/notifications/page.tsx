@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Alert } from '@/components/feitoza-ui';
+import { textLink } from '@/components/button-styles';
 import { PageContainer, PageContent, PageHeader } from '@/components/page-layout';
 import { requirePageUser } from '@/features/auth/server/auth';
 import { NotificationDiagnosticsDashboard } from '@/features/job-notifications/components/notification-diagnostics-dashboard';
@@ -19,8 +20,12 @@ export default async function NotificationDiagnosticsPage() {
       <PageContent>
         <PageHeader
           title="Notificações"
-          description="Diagnóstico operacional administrativo da entrega Telegram."
-          actions={<Link href="/insights">Voltar à visão geral</Link>}
+          description="Como está a entrega dos avisos no Telegram."
+          actions={
+            <Link href="/insights" className={`text-sm ${textLink}`}>
+              Voltar à visão geral
+            </Link>
+          }
         />
         {result.diagnostics ? (
           <NotificationDiagnosticsDashboard diagnostics={result.diagnostics} />

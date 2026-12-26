@@ -1,3 +1,4 @@
+import { textLink } from '@/components/button-styles';
 import Link from 'next/link';
 import { Badge, Card, EmptyState } from '@/components/feitoza-ui';
 import type { DiagnosticJob, MatchingDiagnostics } from '../types';
@@ -41,7 +42,7 @@ function CountList({
       {items.map((item) => (
         <li key={item.label} className="flex justify-between gap-4">
           <span>{item.label}</span>
-          <span className="font-medium">
+          <span className="whitespace-nowrap font-medium">
             {item.count}
             {item.percentage !== undefined ? ` · ${percent(item.percentage)}` : ''}
           </span>
@@ -95,24 +96,19 @@ function JobRow({
       </p>
       {job.exactlyOneHardRule && rejected && (
         <p className="mt-2 text-sm font-medium text-warning-fg">
-          Bloqueada por exatamente uma regra dura.
+          Descartada por um único critério.
         </p>
       )}
       <p className="mt-2 text-sm">
         <Link
-          className="text-link underline underline-offset-4"
-          href={`/jobs/evaluate?profileId=${profileId}`}
+          className={textLink}
+          href={`/opportunities/${encodeURIComponent(job.job.id)}?profileId=${encodeURIComponent(profileId)}`}
         >
-          Abrir avaliação
+          Ver vaga
         </Link>
         {' · '}
-        <a
-          className="text-link underline underline-offset-4"
-          href={job.job.originalUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Abrir fonte<span className="sr-only"> (abre em nova aba)</span>
+        <a className={textLink} href={job.job.originalUrl} target="_blank" rel="noreferrer">
+          Ver anúncio original<span className="sr-only"> (abre em nova aba)</span>
         </a>
       </p>
     </article>
@@ -195,8 +191,8 @@ export function MatchingDiagnosticsDashboard({
       {metrics.total === 0 ? (
         <EmptyState
           className="mt-6"
-          title="Não há vagas persistidas para diagnosticar"
-          description="A página não altera a coleta nem as regras de matching."
+          title="Ainda não há vagas para diagnosticar"
+          description="Elas aparecem aqui depois da próxima coleta."
         />
       ) : (
         <>
@@ -233,37 +229,37 @@ export function MatchingDiagnosticsDashboard({
             </Card>
           </section>
           <JobGroup
-            title="Top oportunidades compatíveis"
-            description="Até 20 vagas, na ordenação determinística existente."
+            title="Melhores vagas compatíveis"
+            description="Até 20 vagas, da maior nota para a menor."
             jobs={diagnostics.topEligible}
             profileId={diagnostics.profile.id}
           />
           <JobGroup
             title="Descartadas por pouco"
-            description="Até 30 descartadas por pontuação; destaque para uma única regra dura."
+            description="Até 30 descartadas, das maiores notas; as que falharam em um só critério têm destaque."
             jobs={diagnostics.borderlineRejected}
             profileId={diagnostics.profile.id}
             rejected
           />
           <JobGroup
-            title="Possíveis falsos positivos"
-            description="Sinais textuais diagnósticos em vagas compatíveis; não alteram a elegibilidade."
+            title="Compatíveis que talvez não sejam para você"
+            description="O texto cita outra área. É só um aviso: a nota não muda."
             jobs={diagnostics.falsePositives}
             profileId={diagnostics.profile.id}
           />
           <JobGroup
-            title="Possíveis falsos negativos"
-            description="Sinais frontend em vagas descartadas; não alteram a elegibilidade."
+            title="Descartadas que talvez valham a pena"
+            description="O texto cita front-end. É só um aviso: a nota não muda."
             jobs={diagnostics.falseNegatives}
             profileId={diagnostics.profile.id}
             rejected
           />
           <section className="mt-8" aria-labelledby="decisoes">
             <h2 id="decisoes" className="text-xl font-semibold">
-              Decisões vs matching
+              Suas decisões e a nota
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
-              Amostra descritiva, sem aprendizado automático.
+              O RolePilot não aprende com elas.
               {diagnostics.decisions.saved +
                 diagnostics.decisions.applied +
                 diagnostics.decisions.ignored +

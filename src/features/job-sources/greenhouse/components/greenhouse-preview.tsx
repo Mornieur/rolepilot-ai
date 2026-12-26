@@ -198,7 +198,7 @@ function JobList({
                   rel="noreferrer"
                   className="text-sm rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
                 >
-                  Abrir vaga original
+                  Ver anúncio original <span className="sr-only">(abre em nova aba)</span>
                 </a>
               </div>
               {job.descriptionText && (

@@ -52,7 +52,7 @@ export default async function MatchingDiagnosticsPage({
       <PageContent>
         <PageHeader
           title="Diagnóstico do matching"
-          description="Visão administrativa, descritiva e somente leitura das regras determinísticas atuais."
+          description="Como as regras de cada perfil estão separando as vagas. Só leitura."
           actions={
             <Link
               href="/insights"

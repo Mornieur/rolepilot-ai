@@ -59,7 +59,7 @@ export default async function EvaluateJobsPage({
         <EvaluateNavigation>
           <PageHeader
             title="Avaliar vagas"
-            description="Priorize oportunidades compatíveis, registre sua decisão e use a análise manual do Gemini quando precisar."
+            description="Escolha um perfil para ver as vagas que combinam com ele, da maior nota para a menor."
             actions={
               <Link href="/jobs" className={`text-sm ${textLink}`}>
                 Voltar às vagas
@@ -91,7 +91,7 @@ export default async function EvaluateJobsPage({
               <EmptyState
                 className="mt-6"
                 title="Escolha um perfil para começar"
-                description="A avaliação usa apenas regras determinísticas; ela não chama o Gemini nem envia candidaturas."
+                description="A nota vem dos critérios do perfil. Avaliar não usa IA nem envia candidaturas."
               />
             )}
             {error && (

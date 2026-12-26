@@ -64,9 +64,7 @@ describe('AiAnalysisCard persisted analysis UI', () => {
     expect(screen.getByText('Timezone overlap')).toBeInTheDocument();
     expect(screen.getByText('Architecture tradeoffs')).toBeInTheDocument();
     expect(screen.getByText(/Analisada em:/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Provedor\/modelo: gemini \/ gemini-2.5-flash-lite/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Modelo de IA: gemini-2.5-flash-lite/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reanalisar com Gemini' })).toBeEnabled();
   });
 

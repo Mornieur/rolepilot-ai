@@ -1,4 +1,5 @@
 import { Badge, Card } from '@/components/feitoza-ui';
+import { Disclosure } from '@/components/disclosure';
 import { formatDateTime } from '@/lib/format';
 import type {
   DossierEvidenceClass,
@@ -152,7 +153,7 @@ export function OpportunityDossierView({
   return (
     <section className="mt-8 [overflow-wrap:anywhere]" aria-labelledby="dossier-heading">
       <h2 id="dossier-heading" className="text-2xl font-semibold">
-        Inteligência da oportunidade
+        Pesquisa da empresa e entrevista
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
         {isCurrent ? 'Pesquisa atualizada em ' : 'Pesquisa histórica, realizada em '}
@@ -169,9 +170,8 @@ export function OpportunityDossierView({
         value.candidateFit.refresh.length ||
         value.candidateFit.realGaps.length ||
         value.candidateFit.unknowns.length) && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Seu encaixe</h3>
-          <p className="mt-1 text-sm text-fg-muted">
+        <Disclosure title="Seu encaixe" hint="O que a pesquisa indica como forte e o que revisar">
+          <p className="mt-3 text-sm text-fg-muted">
             Compara a pesquisa da vaga com os critérios do seu perfil. As evidências do seu
             currículo ficam em “Currículo e kit para esta vaga”.
           </p>
@@ -183,152 +183,161 @@ export function OpportunityDossierView({
               <ListSection title="Ainda sem confirmação" items={value.candidateFit.unknowns} />
             </div>
           </div>
-        </Card>
+        </Disclosure>
       )}
 
-      <h3 id="interview-preparation" className="mt-8 scroll-mt-20 text-xl font-semibold">
-        Preparação para entrevista
-      </h3>
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <h3 className="font-semibold">Processo seletivo</h3>
-          <ListSection
-            title="Informações oficiais"
-            items={value.hiringProcess.officialKnownStages}
-          />
-          <ListSection
-            title="Relatos de candidatos"
-            items={value.hiringProcess.anecdotalReportedStages}
-          />
-          {value.hiringProcess.anecdotalReportedStages.length > 0 && (
-            <p className="mt-2 text-xs text-fg-muted">Experiências individuais podem variar.</p>
-          )}
-          <ListSection
-            title="Expectativas prováveis"
-            items={value.hiringProcess.likelyExpectations}
-          />
-        </Card>
-        <Card className="p-5">
-          <h3 className="font-semibold">Plano de estudo</h3>
-          {studyGroups.map(([title, topics]) =>
-            topics.length ? (
-              <div key={title} className="mt-4">
-                <h4 className="text-sm font-semibold">{title}</h4>
-                <StudyTopics topics={topics} />
-              </div>
-            ) : null,
-          )}
-        </Card>
-      </div>
-
-      {(value.applicationPositioning.emphasize.length ||
-        value.applicationPositioning.storiesToPrepare.length ||
-        value.applicationPositioning.evidenceToQuantify.length) && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Como se posicionar</h3>
-          <div className="grid grid-cols-1 gap-1 md:grid-cols-3">
-            <ListSection title="Dê ênfase a" items={value.applicationPositioning.emphasize} />
+      <Disclosure
+        id="interview-preparation"
+        title="Preparação para entrevista"
+        hint="Processo seletivo, plano de estudo e perguntas"
+      >
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="p-5">
+            <h4 className="font-semibold">Processo seletivo</h4>
             <ListSection
-              title="Histórias para preparar"
-              items={value.applicationPositioning.storiesToPrepare}
+              title="Informações oficiais"
+              items={value.hiringProcess.officialKnownStages}
             />
             <ListSection
-              title="Resultados para quantificar"
-              items={value.applicationPositioning.evidenceToQuantify}
+              title="Relatos de candidatos"
+              items={value.hiringProcess.anecdotalReportedStages}
             />
-          </div>
-        </Card>
-      )}
+            {value.hiringProcess.anecdotalReportedStages.length > 0 && (
+              <p className="mt-2 text-xs text-fg-muted">Experiências individuais podem variar.</p>
+            )}
+            <ListSection
+              title="Expectativas prováveis"
+              items={value.hiringProcess.likelyExpectations}
+            />
+          </Card>
+          <Card className="p-5">
+            <h4 className="font-semibold">Plano de estudo</h4>
+            {studyGroups.map(([title, topics]) =>
+              topics.length ? (
+                <div key={title} className="mt-4">
+                  <h4 className="text-sm font-semibold">{title}</h4>
+                  <StudyTopics topics={topics} />
+                </div>
+              ) : null,
+            )}
+          </Card>
+        </div>
 
-      {value.questionsToInvestigate.length > 0 && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Perguntas para levar ao processo</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {value.questionsToInvestigate.map((question) => (
-              <li key={question}>{question}</li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <h3 className="mt-8 text-xl font-semibold">Empresa e contexto</h3>
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <h3 className="font-semibold">Empresa</h3>
-          <CompanyFacts company={value.company} />
-          {value.company.categories.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {value.company.categories.map((category) => (
-                <Badge
-                  key={category.label}
-                  variant="neutral"
-                  className="text-left whitespace-normal!"
-                >
-                  {category.label} · {evidenceLabels[category.confidence]}
-                </Badge>
-              ))}
-            </div>
-          )}
-          <p className="mt-4 text-sm text-fg-muted">{value.company.overview}</p>
-        </Card>
-        <Card className="p-5">
-          <h3 className="font-semibold">Remuneração estimada</h3>
-          {value.compensation.estimatedRange ? (
-            <>
-              <p className="mt-2 text-sm font-medium">
-                {formatCompensationRange(value.compensation.estimatedRange)}
-                {hasAnnualPeriod(value.compensation.currencyUnit) ? ' / ano' : ''}
-              </p>
-              {!hasAnnualPeriod(value.compensation.currencyUnit) && (
-                <p className="mt-1 text-sm text-fg-muted">Período não confirmado.</p>
-              )}
-              <p className="mt-2 text-sm">
-                Confiança da estimativa: {confidenceLabels[value.compensation.confidence]}
-              </p>
+        {(value.applicationPositioning.emphasize.length ||
+          value.applicationPositioning.storiesToPrepare.length ||
+          value.applicationPositioning.evidenceToQuantify.length) && (
+          <Card className="mt-4 p-5">
+            <h4 className="font-semibold">Como se posicionar</h4>
+            <div className="grid grid-cols-1 gap-1 md:grid-cols-3">
+              <ListSection title="Dê ênfase a" items={value.applicationPositioning.emphasize} />
               <ListSection
-                title="Com base nas evidências pesquisadas"
-                items={value.compensation.observations}
+                title="Histórias para preparar"
+                items={value.applicationPositioning.storiesToPrepare}
               />
-            </>
-          ) : (
-            <p className="mt-2 text-sm">
-              Não encontramos evidência suficiente para estimar uma faixa confiável.
-            </p>
-          )}
-          <ListSection
-            title="Pontos a confirmar"
-            items={[...value.compensation.conflicts, ...value.compensation.unknowns]}
-          />
-        </Card>
-      </div>
+              <ListSection
+                title="Resultados para quantificar"
+                items={value.applicationPositioning.evidenceToQuantify}
+              />
+            </div>
+          </Card>
+        )}
 
-      {(moment.knownFacts.length ||
-        moment.recentDevelopments.length ||
-        moment.inferences.length) && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Momento da empresa</h3>
-          <ListSection title="Acontecimentos e fatos observados" items={moment.knownFacts} />
-          <ListSection title="Desenvolvimentos recentes" items={moment.recentDevelopments} />
-          <ListSection title="Leituras a confirmar" items={moment.inferences} />
-        </Card>
-      )}
+        {value.questionsToInvestigate.length > 0 && (
+          <Card className="mt-4 p-5">
+            <h4 className="font-semibold">Perguntas para levar ao processo</h4>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {value.questionsToInvestigate.map((question) => (
+                <li key={question}>{question}</li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </Disclosure>
 
-      {impacts.length > 0 && (
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Impacto na sua carreira</h3>
-          <ul className="mt-3 space-y-3 text-sm">
-            {impacts.map((impact) => (
-              <li key={impact.explanation}>
-                <p className="font-medium">{impact.dimensions.join(', ')}</p>
-                <p className="mt-1 text-fg-muted">{impact.explanation}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <Disclosure
+        title="Empresa e contexto"
+        hint="Porte, remuneração, momento e impacto na carreira"
+      >
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="p-5">
+            <h4 className="font-semibold">Empresa</h4>
+            <CompanyFacts company={value.company} />
+            {value.company.categories.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {value.company.categories.map((category) => (
+                  <Badge
+                    key={category.label}
+                    variant="neutral"
+                    className="text-left whitespace-normal!"
+                  >
+                    {category.label} · {evidenceLabels[category.confidence]}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <p className="mt-4 text-sm text-fg-muted">{value.company.overview}</p>
+          </Card>
+          <Card className="p-5">
+            <h4 className="font-semibold">Remuneração estimada</h4>
+            {value.compensation.estimatedRange ? (
+              <>
+                <p className="mt-2 text-sm font-medium">
+                  {formatCompensationRange(value.compensation.estimatedRange)}
+                  {hasAnnualPeriod(value.compensation.currencyUnit) ? ' / ano' : ''}
+                </p>
+                {!hasAnnualPeriod(value.compensation.currencyUnit) && (
+                  <p className="mt-1 text-sm text-fg-muted">Período não confirmado.</p>
+                )}
+                <p className="mt-2 text-sm">
+                  Confiança da estimativa: {confidenceLabels[value.compensation.confidence]}
+                </p>
+                <ListSection
+                  title="Com base nas evidências pesquisadas"
+                  items={value.compensation.observations}
+                />
+              </>
+            ) : (
+              <p className="mt-2 text-sm">
+                Não encontramos evidência suficiente para estimar uma faixa confiável.
+              </p>
+            )}
+            <ListSection
+              title="Pontos a confirmar"
+              items={[...value.compensation.conflicts, ...value.compensation.unknowns]}
+            />
+          </Card>
+        </div>
 
-      <Card className="mt-4 p-5">
-        <h3 className="font-semibold">Fontes</h3>
+        {(moment.knownFacts.length ||
+          moment.recentDevelopments.length ||
+          moment.inferences.length) && (
+          <Card className="mt-4 p-5">
+            <h4 className="font-semibold">Momento da empresa</h4>
+            <ListSection title="Acontecimentos e fatos observados" items={moment.knownFacts} />
+            <ListSection title="Desenvolvimentos recentes" items={moment.recentDevelopments} />
+            <ListSection title="Leituras a confirmar" items={moment.inferences} />
+          </Card>
+        )}
+
+        {impacts.length > 0 && (
+          <Card className="mt-4 p-5">
+            <h4 className="font-semibold">Impacto na sua carreira</h4>
+            <ul className="mt-3 space-y-3 text-sm">
+              {impacts.map((impact) => (
+                <li key={impact.explanation}>
+                  <p className="font-medium">{impact.dimensions.join(', ')}</p>
+                  <p className="mt-1 text-fg-muted">{impact.explanation}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </Disclosure>
+
+      <Disclosure
+        title="Fontes"
+        hint={`${dossier.sources.length} ${dossier.sources.length === 1 ? 'consultada' : 'consultadas'}`}
+      >
         {hasIndirectSources && (
           <p className="mt-1 text-sm text-fg-muted">
             Algumas evidências são indiretas ou comunitárias.
@@ -346,7 +355,7 @@ export function OpportunityDossierView({
             </li>
           ))}
         </ul>
-      </Card>
+      </Disclosure>
     </section>
   );
 }

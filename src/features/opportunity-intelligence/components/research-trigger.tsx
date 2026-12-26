@@ -9,11 +9,13 @@ export function ResearchTrigger({
   jobId,
   disabled = false,
   label = 'Pesquisar empresa e preparar candidatura',
+  variant = 'primary',
 }: {
   profileId: string;
   jobId: string;
   disabled?: boolean;
   label?: string;
+  variant?: 'primary' | 'secondary';
 }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(
@@ -27,7 +29,7 @@ export function ResearchTrigger({
     <form action={action}>
       <input type="hidden" name="profileId" value={profileId} />
       <input type="hidden" name="jobId" value={jobId} />
-      <Button type="submit" loading={pending} disabled={disabled}>
+      <Button type="submit" variant={variant} loading={pending} disabled={disabled}>
         {pending ? 'Pesquisando…' : label}
       </Button>
       {state.message && (

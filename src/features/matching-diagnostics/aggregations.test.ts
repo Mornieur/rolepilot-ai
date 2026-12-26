@@ -86,6 +86,9 @@ describe('matching diagnostics aggregations', () => {
         ?.count,
     ).toBe(1);
     expect(diagnostics.scoreBuckets.reduce((total, item) => total + item.count, 0)).toBe(6);
+    // A share of the active jobs, never "4 · 0%".
+    for (const item of [...diagnostics.workModels, ...diagnostics.seniorities])
+      expect(item.percentage).toBeCloseTo(item.count / 6);
   });
   it('keeps deterministic ordering bounded and exposes one-hard-rule and suspicious candidates', () => {
     const diagnostics = result();

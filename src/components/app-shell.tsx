@@ -241,52 +241,59 @@ function NavLinks({
   idSuffix?: string;
 }) {
   const current = activeHref(usePathname());
+  const renderGroups = (shown: typeof groups) =>
+    shown.map((group) => {
+      const items = group.items.filter((item) => !item.adminOnly || currentUser.role === 'admin');
+      if (!items.length) return null;
+      // The drawer and the sidebar can both be in the DOM: keep their ids distinct.
+      const headingId = group.title ? `${group.id}${idSuffix}` : undefined;
+      return (
+        <div key={group.id} className="mb-4 last:mb-0">
+          {group.title && (
+            <p
+              id={headingId}
+              className={`mb-1 px-3 text-xs font-semibold tracking-wider text-fg-subtle uppercase ${group.id === 'nav-conta' ? 'sr-only' : ''}`}
+            >
+              {group.title}
+            </p>
+          )}
+          <ul className="grid gap-0.5" aria-labelledby={headingId}>
+            {items.map((item) => {
+              const active = item.href === current;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${focusRing} ${
+                      active
+                        ? 'bg-primary-subtle text-fg'
+                        : 'text-fg-muted hover:bg-surface-sunken hover:text-fg active:bg-secondary-hover'
+                    }`}
+                  >
+                    <Icon
+                      name={item.icon}
+                      className={`h-5 w-5 ${active ? 'text-primary' : 'text-fg-subtle group-hover:text-current'}`}
+                    />
+                    {item.label}
+                    <NavPendingHint />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      );
+    });
+  // Settings (where Telegram is linked) never scrolls out of sight on a short window.
+  const pinned = groups.filter((group) => group.id === 'nav-conta');
   return (
-    <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto px-3 py-4">
-      {groups.map((group) => {
-        const items = group.items.filter((item) => !item.adminOnly || currentUser.role === 'admin');
-        if (!items.length) return null;
-        // The drawer and the sidebar can both be in the DOM: keep their ids distinct.
-        const headingId = group.title ? `${group.id}${idSuffix}` : undefined;
-        return (
-          <div key={group.id} className="mb-4 last:mb-0">
-            {group.title && (
-              <p
-                id={headingId}
-                className="mb-1 px-3 text-xs font-semibold tracking-wider text-fg-subtle uppercase"
-              >
-                {group.title}
-              </p>
-            )}
-            <ul className="grid gap-0.5" aria-labelledby={headingId}>
-              {items.map((item) => {
-                const active = item.href === current;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      aria-current={active ? 'page' : undefined}
-                      className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${focusRing} ${
-                        active
-                          ? 'bg-primary-subtle text-fg'
-                          : 'text-fg-muted hover:bg-surface-sunken hover:text-fg active:bg-secondary-hover'
-                      }`}
-                    >
-                      <Icon
-                        name={item.icon}
-                        className={`h-5 w-5 ${active ? 'text-primary' : 'text-fg-subtle group-hover:text-current'}`}
-                      />
-                      {item.label}
-                      <NavPendingHint />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        );
-      })}
+    <nav aria-label="Navegação principal" className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        {renderGroups(groups.filter((group) => !pinned.includes(group)))}
+      </div>
+      <div className="border-t border-line px-3 py-2">{renderGroups(pinned)}</div>
     </nav>
   );
 }

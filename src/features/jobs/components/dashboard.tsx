@@ -50,8 +50,26 @@ function Metric({
   tone?: string;
 }) {
   const body = (
-    <Card className="h-full p-5">
-      <p className="text-sm text-fg-muted">{label}</p>
+    <Card
+      className={`h-full p-4 sm:p-5 ${href ? 'transition-colors duration-150 group-hover:border-primary' : ''}`}
+    >
+      <p className="flex items-start justify-between gap-2 text-sm text-fg-muted">
+        {label}
+        {href && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="mt-0.5 h-4 w-4 shrink-0 text-link"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        )}
+      </p>
       <p className={`mt-2 text-3xl font-semibold ${tone}`}>{value}</p>
       {description && <p className="mt-1 text-xs text-fg-subtle">{description}</p>}
     </Card>
@@ -59,7 +77,7 @@ function Metric({
   return href ? (
     <Link
       href={href}
-      className="block rounded-lg transition-shadow duration-150 focus-ring hover:shadow-md active:shadow-none"
+      className="group block rounded-lg transition-shadow duration-150 focus-ring hover:shadow-md active:shadow-none"
     >
       {body}
     </Link>
@@ -210,7 +228,7 @@ function ProfileSummary({
         <h2 id="active-jobs-heading" className="text-lg font-semibold">
           Vagas deste perfil
         </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           <Metric
             label="Vagas ativas"
             value={summary.activeJobs}
@@ -239,7 +257,7 @@ function ProfileSummary({
             </Link>
           }
         />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Metric label="Compatíveis e ativas" value={summary.inbox.compatible} href={inboxHref} />
           <Metric
             label="Novas nas últimas 24 h"
@@ -270,7 +288,7 @@ function ProfileSummary({
             </Link>
           }
         />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Metric
             label="Salvas (todas as ativas)"
             value={summary.decisions.saved}

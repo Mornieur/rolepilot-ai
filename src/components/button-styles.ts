@@ -16,6 +16,12 @@ export const iconButton = `inline-grid size-10 shrink-0 place-items-center round
 /** Filled primary action, for the rare app-styled one. */
 export const primaryButton = `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-pressed ${base}`;
 
-/** Inline text link. */
+const buttonLink = `inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 py-2 text-[15px] font-semibold ${base}`;
+
+/** Links that lead to the next step, with the look of FeitozaUI's Button (it renders no link). */
+export const primaryLink = `${buttonLink} bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed`;
+export const secondaryLink = `${buttonLink} border border-line bg-surface text-fg hover:bg-surface-sunken active:bg-secondary-hover`;
+
+/** Inline text link; the pseudo-element makes the touch area taller than the text. */
 export const textLink =
-  'rounded-sm font-medium text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring';
+  "relative rounded-sm font-medium after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring";

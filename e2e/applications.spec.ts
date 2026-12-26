@@ -37,12 +37,16 @@ test('tracks an application from the decision to stage change, notes, reload and
   await signIn(page, owner);
   await page.goto(`/opportunities/${jobId}?profileId=${owner.profileId}`);
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Candidatada', exact: true }).click();
-  // The active decision's control now undoes it.
+  // From the end of the page, where the person lands after the résumé.
+  const apply = page.getByRole('region', { name: 'Candidatar-se' });
+  await expect(apply.getByRole('link', { name: /site da vaga/ })).toBeVisible();
+  await apply.getByRole('button', { name: 'Já me candidatei' }).click();
+  // The decision at the top follows, and its control now undoes it.
   await expect(
     page.getByRole('button', { name: 'Desfazer marcação de candidatura' }),
   ).toBeEnabled();
-  await page.getByRole('link', { name: 'Ver em Candidaturas' }).click();
+  await expect(page.getByText('Estado atual: Candidatada')).toBeVisible();
+  await apply.getByRole('link', { name: 'Ver em Candidaturas' }).click();
   await expect(page).toHaveURL(/\/applications\?profileId=/);
 
   const item = card(page, title);
@@ -89,8 +93,11 @@ test('another account does not see the application nor open it with the other pr
   await signIn(ownerPage, owner);
   await ownerPage.goto(`/opportunities/${jobId}?profileId=${owner.profileId}`);
   await ownerPage.waitForLoadState('networkidle');
-  await ownerPage.getByRole('button', { name: 'Candidatada', exact: true }).click();
-  await expect(ownerPage.getByRole('link', { name: 'Ver em Candidaturas' })).toBeVisible();
+  await ownerPage
+    .getByRole('group', { name: 'Sua decisão' })
+    .getByRole('button', { name: 'Já me candidatei' })
+    .click();
+  await expect(ownerPage.getByRole('link', { name: 'Ver em Candidaturas' }).first()).toBeVisible();
 
   const otherPage = await (await browser.newContext()).newPage();
   await signIn(otherPage, other);

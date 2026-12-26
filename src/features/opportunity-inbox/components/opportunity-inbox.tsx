@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Select, Surface } from '@/components/feitoza-ui';
+import { primaryLink, textLink } from '@/components/button-styles';
 import { isPostOnlyJob } from '@/features/manual-jobs/linkedin';
 import { JobStatusControls } from '@/features/job-actions/components/job-status-controls';
 import {
@@ -82,9 +83,9 @@ function OpportunityCard({
           <Badge variant={opportunity.priority === 'excellent' ? 'success' : 'primary'}>
             {priorityLabels[opportunity.priority]}
           </Badge>
-          <Badge variant={opportunity.decision === 'new' ? 'neutral' : 'primary'}>
-            {decisionLabels[opportunity.decision]}
-          </Badge>
+          {opportunity.decision !== 'new' && (
+            <Badge variant="primary">{decisionLabels[opportunity.decision]}</Badge>
+          )}
         </div>
         <p className="mt-3 text-sm text-fg-muted">{relativeDate(opportunity.job.firstSeenAt)}</p>
         {opportunity.matchedRequiredKeywords.length > 0 && (
@@ -121,24 +122,27 @@ function OpportunityCard({
           jobId={opportunity.job.id}
           currentStatus={opportunity.decision}
           onChange={onDecision}
+          variant="compact"
+          lead={
+            <Link
+              href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?${query}`}
+              className={primaryLink}
+            >
+              Ver vaga
+            </Link>
+          }
         />
-        <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
-          <Link
-            href={`/opportunities/${encodeURIComponent(opportunity.job.id)}?${query}`}
-            className="rounded-sm text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
-          >
-            Ver oportunidade
-          </Link>
+        <p className="mt-2 text-sm">
           <a
             href={opportunity.job.originalUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded-sm text-link underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-ring"
+            className={textLink}
           >
-            {isPostOnlyJob(opportunity.job) ? 'Abrir publicação' : 'Abrir fonte'}{' '}
+            {isPostOnlyJob(opportunity.job) ? 'Ver publicação original' : 'Ver anúncio original'}{' '}
             <span className="sr-only">(abre em nova aba)</span>
           </a>
-        </div>
+        </p>
       </Card>
     </article>
   );
@@ -159,6 +163,7 @@ export function OpportunityInbox({
   const { status, minimumScore } = filters;
   // Jobs decided here stay on screen under the current filters, with their new state and the
   // control that undoes it, until the person changes a filter.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   // Switching profiles in the selector keeps this component mounted: start over from the new
   // profile's opportunities and filters instead of showing the previous profile's list.
@@ -203,6 +208,9 @@ export function OpportunityInbox({
       ),
     );
   }
+  const activeFilters = [status !== 'actionable', minimumScore > 0, company !== 'all'].filter(
+    Boolean,
+  ).length;
   const narrowed = minimumScore > 0 || company !== 'all';
   const empty = narrowed
     ? 'Nenhuma oportunidade com estes filtros.'
@@ -217,7 +225,7 @@ export function OpportunityInbox({
     <section className="mt-6" aria-labelledby="inbox-heading">
       <div
         role="group"
-        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+        className="flex flex-wrap gap-x-4 gap-y-1 sm:grid sm:grid-cols-2 sm:gap-3 xl:grid-cols-4"
         aria-label="Resumo diário"
       >
         {[
@@ -226,13 +234,31 @@ export function OpportunityInbox({
           [summary.saved, 'salvas entre as compatíveis'],
           [summary.excellent, 'excelentes (nota 80+)'],
         ].map(([count, label]) => (
-          <Surface key={String(label)} className="p-4">
-            <strong className="text-2xl">{count}</strong>
-            <p className="text-sm text-fg-muted">{label}</p>
-          </Surface>
+          // One line of text on a phone, so the first job is not pushed down; cards from sm up.
+          <p
+            key={String(label)}
+            className="flex items-baseline gap-1 text-sm text-fg-muted sm:block sm:rounded-md sm:border sm:border-line sm:bg-surface sm:p-4"
+          >
+            <strong className="text-fg sm:block sm:text-2xl">{count}</strong>
+            {label}
+          </p>
         ))}
       </div>
-      <Surface className="mt-6 p-4">
+      <Button
+        type="button"
+        variant="secondary"
+        className="mt-4 w-full sm:hidden!"
+        aria-expanded={filtersOpen}
+        aria-controls="inbox-filters"
+        onClick={() => setFiltersOpen(!filtersOpen)}
+      >
+        Filtros
+        {activeFilters ? ` (${activeFilters} ${activeFilters === 1 ? 'ativo' : 'ativos'})` : ''}
+      </Button>
+      <Surface
+        id="inbox-filters"
+        className={`mt-3 p-4 sm:mt-6 ${filtersOpen ? '' : 'max-sm:hidden!'}`}
+      >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Select
             label="Status"
@@ -280,7 +306,8 @@ export function OpportunityInbox({
         Oportunidades para revisar
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Ordenadas por prioridade e, dentro de cada grupo, por descoberta mais recente.
+        Ordenadas por prioridade e, dentro de cada grupo, por descoberta mais recente. Para desfazer
+        uma decisão, toque nela de novo.
       </p>
       {visible.length ? (
         <div className="mt-4 space-y-4">
