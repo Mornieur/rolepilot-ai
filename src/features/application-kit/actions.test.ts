@@ -10,6 +10,9 @@ const deps = vi.hoisted(() => ({
   insert: vi.fn(),
   lock: vi.fn(),
   release: vi.fn(),
+  analysis: vi.fn(),
+  dossier: vi.fn(),
+  evaluate: vi.fn(),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/features/auth/server/auth', () => ({
@@ -27,6 +30,15 @@ vi.mock('@/features/resume/server/resumes', () => ({
   getResume: deps.resume,
   ResumeDataError: class extends Error {},
 }));
+vi.mock('@/features/ai-job-analysis/server/job-ai-analyses', () => ({
+  getLatestAiAnalysis: deps.analysis,
+  JobAiAnalysisDataError: class extends Error {},
+}));
+vi.mock('@/features/opportunity-intelligence/server/dossiers', () => ({
+  getLatestResearchDossier: deps.dossier,
+  OpportunityResearchDataError: class extends Error {},
+}));
+vi.mock('@/features/job-evaluation/evaluate', () => ({ evaluateJob: deps.evaluate }));
 vi.mock('@/features/application-kit/server/generate-kit', async () => {
   class ApplicationKitError extends Error {}
   return { generateApplicationKit: deps.generate, ApplicationKitError };
@@ -91,6 +103,19 @@ describe('generateApplicationKitAction', () => {
       source: 'pasted',
       updatedAt: '2026-12-07T00:00:00Z',
     });
+    deps.evaluate.mockReturnValue({ eligible: true });
+    deps.analysis.mockResolvedValue({
+      analysis: { strengths: [{ title: 'React', evidence: 'No perfil.' }], gaps: [] },
+    });
+    deps.dossier.mockResolvedValue({
+      status: 'completed',
+      structuredResult: {
+        company: { engineeringContext: 'React' },
+        preparation: { mustReview: [] },
+        candidateFit: { alreadyStrong: [], realGaps: [] },
+        applicationPositioning: { emphasize: ['Design system'] },
+      },
+    });
     deps.find.mockResolvedValue(null);
     deps.lock.mockResolvedValue('lock-token');
     deps.release.mockResolvedValue(undefined);
@@ -123,6 +148,26 @@ describe('generateApplicationKitAction', () => {
     expect(stored.resumeFingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(stored.questions).toEqual(['Fale de React.', 'Pretensão salarial?']);
     expect(deps.release).toHaveBeenCalledWith(own, sharedJob, 'lock-token');
+  });
+
+  it('waits for the analysis and the research, and then sends what they found', async () => {
+    for (const [missing, name] of [
+      [deps.analysis, 'a análise da vaga'],
+      [deps.dossier, 'a pesquisa da empresa'],
+    ] as const) {
+      missing.mockResolvedValueOnce(null);
+      await expect(act()).resolves.toEqual({
+        status: 'error',
+        message: `Faça primeiro ${name}, acima nesta página.`,
+      });
+    }
+    expect(deps.lock).not.toHaveBeenCalled();
+    expect(deps.generate).not.toHaveBeenCalled();
+    await act();
+    expect(deps.generate.mock.calls[0][0].insights).toMatchObject({
+      strengths: ['React: No perfil.'],
+      emphasize: ['Design system'],
+    });
   });
 
   it('does not read the résumé or call Gemini for another account profile', async () => {

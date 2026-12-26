@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { DATES_ONLY } from '@/features/resume/text/dates';
 import { isSectionTitle } from '@/features/resume/text/sections';
 
 /**
@@ -39,8 +40,6 @@ const HEADING = /^#{1,3}\s+(.+)$/;
 const ITEM = /^(?:[-*]\s+|[•▪●◦]\s*)(.+)$/;
 const SENTENCE_END = /[.!?:;]$/;
 const LOWERCASE_START = /^\p{Ll}/u;
-/** "07/2024 – Present": a PDF often puts the dates column in the middle of the description. */
-const DATES_ONLY = /^\d{2}\/\d{4}\s*[–—-]\s*(?:\d{2}\/\d{4}|\p{L}+)$/u;
 const MIN_CUT_LINES = 3;
 
 /** Joins lines a PDF cut in the middle of a sentence; a résumé typed by hand is left as it is. */
@@ -124,6 +123,7 @@ export function parseResumeStructure(content: string): ResumeStructure {
   };
   const addUnit = (current: ResumeSection, kind: ResumeUnit['kind'], text: string) => {
     let target = block as ResumeBlockNode | null;
+    // A PDF often puts the dates column in the middle of the description.
     const lateDates = body.wrapped && kind === 'line' && DATES_ONLY.test(text);
     if (!target || (kind === 'line' && target.items.length > 0 && !lateDates))
       target = openBlock(current);

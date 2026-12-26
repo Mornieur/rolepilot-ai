@@ -29,6 +29,14 @@ ID inexistente, item ou bloco movido e campo extra continuam invalidando tudo. O
 
 Em currículo sem `# `, títulos usuais ("Experiência") abrem seções. Sem eles, as linhas do topo até o último dado de contato formam o cabeçalho e não vão ao modelo. Um nome sem nenhum contato por perto ainda pode ir.
 
+**Revisão (2026-12-25).**
+
+- **Referência errada é descartada, não derruba o kit.** ID inexistente, item ou bloco fora do lugar e campo extra saem da resposta, e o log guarda só a contagem. Isto substitui a regra acima. É seguro porque o texto exibido continua vindo só do currículo e da vaga. A resposta só é recusada quando nada nela aponta para um dos dois.
+- **Texto copiado de PDF.** As linhas cortadas na largura da coluna são unidas antes de gerar os IDs.
+- **Ordem cronológica.** Blocos com data (empregos, cursos) ficam na ordem do currículo-base; a IA ordena seções, itens e blocos sem data.
+- **O currículo é a última etapa.** A geração exige uma análise de IA salva e uma pesquisa concluída da vaga, e o servidor confere. Resultado antigo vale. A análise não é exigida em vaga incompatível com o perfil, onde o app não a oferece.
+- **Uso da análise e da pesquisa.** Um resumo curto delas vai ao modelo, sem nome nem contato, só para decidir o que vem primeiro. Nunca vira evidência nem texto exibido.
+
 **Consequências.
 
 - Nenhum fato fora do currículo-base pode aparecer no kit.

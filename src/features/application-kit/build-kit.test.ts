@@ -81,11 +81,12 @@ describe('kit built only from résumé facts', () => {
     answers: [{ question: 'Q1', evidence: ['U3', 'U6'] }],
   });
 
-  it('reorders blocks, selects items inside their own block and keeps everything else', () => {
+  it('keeps dated jobs in their order, selects items inside their own block and keeps everything else', () => {
     const lines = valid.tailoredResume.split('\n');
     expect(lines.slice(0, 2)).toEqual(structure.header);
-    expect(valid.tailoredResume.indexOf('Coração Labs')).toBeLessThan(
-      valid.tailoredResume.indexOf('Ação Digital'),
+    // The model asked for Coração Labs (2018) first; the most recent job still opens the section.
+    expect(valid.tailoredResume.indexOf('Ação Digital')).toBeLessThan(
+      valid.tailoredResume.indexOf('Coração Labs'),
     );
     expect(valid.tailoredResume).not.toContain('Criou biblioteca'); // U6 not selected
     expect(valid.tailoredResume).toContain('- Aumentou a cobertura de testes para 85%.');
@@ -95,9 +96,36 @@ describe('kit built only from résumé facts', () => {
     for (const line of lines.map(strip).filter(Boolean)) expect(resumeLines).toContain(line);
   });
 
+  it.each([
+    ['keeps', 'jan/24 – atual', '05/22 – 12/23', true],
+    ['reorders', 'Em casa', 'Em grupo', false],
+  ])('%s blocks with the lines "%s" and "%s"', (_, first, second, kept) => {
+    const projects = parseResumeStructure(
+      `# Projetos\nLoja\n${first}\n- Em Vue.\n\nPainel\n${second}\n- Em React.`,
+    );
+    const kit = buildApplicationKit({
+      structure: projects,
+      questions: [],
+      job,
+      selection: {
+        ...empty,
+        sections: [
+          {
+            section: 'S1',
+            blocks: [
+              { block: 'B2', items: [] },
+              { block: 'B1', items: [] },
+            ],
+          },
+        ],
+      },
+    });
+    expect(kit.tailoredResume.indexOf('Loja') < kit.tailoredResume.indexOf('Painel')).toBe(kept);
+  });
+
   it('keeps each result attached to the experience it came from', () => {
     const text = valid.tailoredResume;
-    const coracao = text.slice(text.indexOf('Coração Labs'), text.indexOf('Ação Digital'));
+    const coracao = text.slice(text.indexOf('Coração Labs'), text.indexOf('# Formação'));
     expect(coracao).toContain('85%');
     expect(coracao).not.toContain('40%');
   });

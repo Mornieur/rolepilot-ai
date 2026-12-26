@@ -1,4 +1,5 @@
 import { BULLET_LINE, cleanCharacters } from '../text/characters';
+import { DATES_ONLY } from '../text/dates';
 
 export type ResumeBlock =
   | { kind: 'heading'; text: string }
@@ -34,6 +35,77 @@ export function parseResumeBlocks(content: string): ResumeBlock[] {
   }
   flush();
   return blocks;
+}
+
+export type ResumeNode =
+  | ResumeBlock
+  /** A job, course or project followed by its items. */
+  | { kind: 'entry'; title: string; dates: string | null; lines: string[] }
+  /** "Frontend: React, TypeScript": the label helps to scan the skills. */
+  | { kind: 'labelled'; label: string; text: string };
+
+const MAX_NAME = 60;
+const MAX_HEADER_LINES = 6;
+const MAX_ENTRY_LINES = 5;
+const MAX_ENTRY_TITLE = 120;
+const LABELLED = /^([^:]{2,40}): (.*(?:, | • | · ).*)$/;
+
+/** What each part of the résumé is, so the page can show name, jobs and dates at a glance. */
+export function layoutResume(content: string): {
+  name: string | null;
+  contact: string[];
+  nodes: ResumeNode[];
+} {
+  const blocks = parseResumeBlocks(content);
+  // Only the lines above the first title are known to be the name and the contact details.
+  const top = blocks.slice(
+    0,
+    blocks.findIndex((block) => block.kind === 'heading'),
+  );
+  const [name = '', ...contact] = top.flatMap((block) => block.text.split('\n'));
+  const hasHeader =
+    Boolean(name) &&
+    name.length <= MAX_NAME &&
+    contact.length < MAX_HEADER_LINES &&
+    top.every((block) => block.kind === 'paragraph');
+  const nodes: ResumeNode[] = [];
+  const body = hasHeader ? blocks.slice(top.length) : blocks;
+  body.forEach((block, index) => {
+    if (block.kind !== 'paragraph') {
+      nodes.push(block);
+      return;
+    }
+    const lines = block.text.split('\n');
+    const [title, ...rest] = lines;
+    // A sentence or a list of skills before the items is text, not the title of a job.
+    const isTitle =
+      title.length <= MAX_ENTRY_TITLE && !/[.:;]$/.test(title) && !LABELLED.test(title);
+    if (body[index + 1]?.kind === 'bullet' && lines.length <= MAX_ENTRY_LINES && isTitle) {
+      const dates = rest.findIndex((line) => DATES_ONLY.test(line));
+      nodes.push({
+        kind: 'entry',
+        title,
+        dates: rest[dates] ?? null,
+        lines: rest.filter((_, position) => position !== dates),
+      });
+      return;
+    }
+    let plain: string[] = [];
+    const flush = () => {
+      if (plain.length) nodes.push({ kind: 'paragraph', text: plain.join('\n') });
+      plain = [];
+    };
+    for (const line of lines) {
+      const labelled = LABELLED.exec(line);
+      if (!labelled) plain.push(line);
+      else {
+        flush();
+        nodes.push({ kind: 'labelled', label: labelled[1], text: labelled[2] });
+      }
+    }
+    flush();
+  });
+  return { name: hasHeader ? name : null, contact: hasHeader ? contact : [], nodes };
 }
 
 // The built-in PDF fonts (Helvetica) use WinAnsi encoding: every Portuguese letter is covered.

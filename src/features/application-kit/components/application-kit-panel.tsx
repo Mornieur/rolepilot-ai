@@ -12,6 +12,7 @@ import {
   initialApplicationKitActionState,
   initialKitResumeEditState,
 } from '@/features/application-kit/action-state';
+import type { KitStep } from '@/features/application-kit/insights';
 import { KIT_MAX_QUESTIONS, KIT_MAX_QUESTIONS_INPUT } from '@/features/application-kit/questions';
 import type { ApplicationKit } from '@/features/application-kit/schema';
 import type { StoredApplicationKit } from '@/features/application-kit/server/kits';
@@ -20,6 +21,11 @@ import { RESUME_MAX_CHARS } from '@/features/resume/schema';
 import { PendingLabel } from '@/components/pending-label';
 
 export type KitListItem = { kit: StoredApplicationKit; stale: boolean };
+
+const stepLinks: Record<KitStep['id'], { label: string; href: string }> = {
+  analysis: { label: 'Análise da vaga com IA', href: '#analysis' },
+  research: { label: 'Pesquisa da empresa', href: '#research' },
+};
 
 const dateTime = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', {
@@ -51,6 +57,7 @@ export function ApplicationKitPanel({
   jobUrl,
   jobClosed = false,
   resumeUpdatedAt,
+  steps = [],
   kits,
   loadError,
 }: {
@@ -60,6 +67,8 @@ export function ApplicationKitPanel({
   jobUrl: string;
   jobClosed?: boolean;
   resumeUpdatedAt: string | null;
+  /** What this page asks for before a résumé can be generated. */
+  steps?: KitStep[];
   kits: KitListItem[];
   loadError?: string | null;
 }) {
@@ -75,6 +84,7 @@ export function ApplicationKitPanel({
   const submitting = useRef(false);
   const freshHeading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
+  const blocked = steps.some((step) => !step.done);
 
   // Released when the server answers, so a second click during the request is ignored. A new
   // kit takes focus, so it is not left off screen.
@@ -131,7 +141,7 @@ export function ApplicationKitPanel({
             className="grid gap-3"
             onSubmit={(event) => {
               // One generation per click: ignore repeated submits while one is running.
-              if (pending || submitting.current) {
+              if (blocked || pending || submitting.current) {
                 event.preventDefault();
                 return;
               }
@@ -143,11 +153,38 @@ export function ApplicationKitPanel({
             <input type="hidden" name="profileId" value={profileId} />
             <input type="hidden" name="jobId" value={jobId} />
             <input ref={requestId} type="hidden" name="requestId" defaultValue="" />
+            {blocked && (
+              <div id={`${headingId}-steps`} className="text-sm">
+                <p className="font-medium">
+                  Para liberar o currículo, conclua o que falta. É isso que mostra o que destacar:
+                </p>
+                <ul className="mt-2 grid gap-2">
+                  {steps.map(({ id, done }) => (
+                    <li key={id} className="flex flex-wrap items-center gap-2">
+                      <Badge variant={done ? 'success' : 'warning'}>
+                        {done ? 'Pronta' : 'Falta'}
+                      </Badge>
+                      {done ? (
+                        stepLinks[id].label
+                      ) : (
+                        <a
+                          className="text-link underline underline-offset-4"
+                          href={stepLinks[id].href}
+                        >
+                          {stepLinks[id].label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <p className="text-sm text-fg-muted">
               Para montar o kit, enviamos ao Gemini o currículo-base deste perfil (salvo em{' '}
-              {dateTime(resumeUpdatedAt)}), a descrição desta vaga e as perguntas que você colar,
-              exceto as pessoais. As linhas de nome e contato do topo ficam de fora. O resultado só
-              reaproveita trechos do seu currículo e da vaga; revise tudo antes de usar.
+              {dateTime(resumeUpdatedAt)}), a descrição desta vaga, um resumo da análise e da
+              pesquisa acima e as perguntas que você colar, exceto as pessoais. As linhas de nome e
+              contato do topo ficam de fora. O resultado só reaproveita trechos do seu currículo e
+              da vaga; revise tudo antes de usar.
             </p>
             <Textarea
               id="kit-questions"
@@ -163,7 +200,12 @@ export function ApplicationKitPanel({
             />
             <div>
               {/* aria-disabled keeps focus on the button while the request runs. */}
-              <Button type="submit" aria-disabled={pending}>
+              <Button
+                type="submit"
+                disabled={blocked}
+                aria-disabled={pending}
+                aria-describedby={blocked ? `${headingId}-steps` : undefined}
+              >
                 <PendingLabel pending={pending} pendingText="Gerando currículo…">
                   {latest ? 'Gerar nova versão para esta vaga' : 'Gerar currículo para esta vaga'}
                 </PendingLabel>

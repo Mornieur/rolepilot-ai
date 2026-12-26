@@ -111,6 +111,26 @@ describe('generateApplicationKit', () => {
     expect(section.blocks.flatMap((b) => b.lines.map((l) => l.text))).toEqual(facts);
   });
 
+  it('sends the insights as context without the name or contact, and never shows them', async () => {
+    generateContent.mockResolvedValue(reply({ requirements: [], sections: [], answers: [] }));
+    const { kit } = await generateApplicationKit({
+      resumeContent,
+      job,
+      questions,
+      insights: {
+        strengths: ['Maria Souza domina Next.js'],
+        gaps: ['Kubernetes'],
+        emphasize: ['Escreva a maria@exemplo.test'],
+        expectedTopics: ['Certificação AWS'],
+        companyContext: 'React',
+      },
+    });
+    const sent = JSON.parse(generateContent.mock.calls[0][0].contents);
+    expect(sent.insights.gaps).toEqual(['Kubernetes']);
+    expect(JSON.stringify(sent.insights)).not.toMatch(/Maria Souza|maria@/);
+    expect(JSON.stringify(kit)).not.toMatch(/Kubernetes|Certificação AWS/);
+  });
+
   it('builds a kit from a valid selection', async () => {
     generateContent.mockResolvedValue(
       reply({

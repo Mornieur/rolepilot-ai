@@ -7,6 +7,7 @@ import type {
   ApplicationKitActionState,
   KitResumeEditState,
 } from '@/features/application-kit/action-state';
+import { kitSteps, shapeKitInsights } from '@/features/application-kit/insights';
 import { KIT_MAX_QUESTIONS_INPUT, parseKitQuestions } from '@/features/application-kit/questions';
 import { resumeFingerprint } from '@/features/application-kit/resume-structure';
 import { APPLICATION_KIT_SCHEMA_VERSION } from '@/features/application-kit/schema';
@@ -23,10 +24,19 @@ import {
   saveKitResumeEdit,
   tryLockApplicationKit,
 } from '@/features/application-kit/server/kits';
+import {
+  getLatestAiAnalysis,
+  JobAiAnalysisDataError,
+} from '@/features/ai-job-analysis/server/job-ai-analyses';
 import { AuthenticationRequiredError, requireCurrentUser } from '@/features/auth/server/auth';
 import { getTargetCompanyById } from '@/features/companies/server/target-companies';
+import { evaluateJob } from '@/features/job-evaluation/evaluate';
 import { isJobVisibleToProfile } from '@/features/jobs/server/job-mapper';
 import { getPersistedJobById } from '@/features/jobs/server/persisted-jobs';
+import {
+  getLatestResearchDossier,
+  OpportunityResearchDataError,
+} from '@/features/opportunity-intelligence/server/dossiers';
 import { listCandidateProfilesForUser } from '@/features/profiles/server/candidate-profiles';
 import { RESUME_MAX_CHARS, RESUME_MIN_CHARS } from '@/features/resume/schema';
 import { getResume, ResumeDataError } from '@/features/resume/server/resumes';
@@ -78,7 +88,8 @@ export async function generateApplicationKitAction(
       };
     const { profileId, jobId, requestId } = parsed.data;
     const profiles = await listCandidateProfilesForUser(user);
-    if (!profiles.some((profile) => profile.id === profileId)) return unavailable;
+    const profile = profiles.find((candidate) => candidate.id === profileId);
+    if (!profile) return unavailable;
     const job = await getPersistedJobById(jobId);
     if (!job || !isJobVisibleToProfile(job, profileId)) return unavailable;
 
@@ -100,6 +111,20 @@ export async function generateApplicationKitAction(
         message: 'Este perfil ainda não tem currículo-base. Cadastre-o antes de gerar o kit.',
       };
 
+    const [analysis, dossier] = await Promise.all([
+      getLatestAiAnalysis(profileId, jobId),
+      getLatestResearchDossier(profileId, jobId),
+    ]);
+    const canAnalyze = evaluateJob(profile, job).eligible;
+    const missing = kitSteps({ analysis, dossier, canAnalyze }).filter((step) => !step.done);
+    if (missing.length) {
+      const names = { analysis: 'a análise da vaga', research: 'a pesquisa da empresa' };
+      return {
+        status: 'error',
+        message: `Faça primeiro ${missing.map((step) => names[step.id]).join(' e ')}, acima nesta página.`,
+      };
+    }
+
     const lock = await tryLockApplicationKit(profileId, jobId);
     if (!lock)
       return {
@@ -120,6 +145,7 @@ export async function generateApplicationKitAction(
         job: { title: job.title, company, description: job.descriptionText ?? '' },
         questions,
         displayName: user.displayName,
+        insights: shapeKitInsights({ analysis, dossier }),
       });
       const kit = await insertApplicationKit({
         profileId,
@@ -151,6 +177,8 @@ export async function generateApplicationKitAction(
       error instanceof AuthenticationRequiredError ||
       error instanceof ApplicationKitError ||
       error instanceof ApplicationKitDataError ||
+      error instanceof JobAiAnalysisDataError ||
+      error instanceof OpportunityResearchDataError ||
       error instanceof ResumeDataError
     )
       return { status: 'error', message: error.message };

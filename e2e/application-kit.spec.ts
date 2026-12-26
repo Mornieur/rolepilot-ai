@@ -7,6 +7,8 @@ import {
   createAccount,
   deleteAccount,
   renameJob,
+  seedAnalysis,
+  seedDossier,
   seedManualJob,
   seedResume,
   signIn,
@@ -56,6 +58,40 @@ async function openJob(page: Page, account: Account, jobId: string) {
   await page.waitForLoadState('networkidle');
 }
 
+/** The two steps a person does on the page before the résumé. */
+async function prepare(account: Account, jobId: string) {
+  await seedAnalysis(account, jobId);
+  await seedDossier(account, jobId);
+}
+
+test('the résumé unlocks only after the analysis and the research', async ({ page, owner }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await seedResume(owner, resume);
+  const jobId = await seedManualJob(owner, {
+    title: 'Senior Frontend Engineer (Remote)',
+    company: 'Acme',
+    description: 'Vaga remota no Brasil para React e TypeScript, senior frontend engineer.',
+  });
+  await signIn(page, owner);
+  await openJob(page, owner, jobId);
+  await expect(generate(page)).toBeDisabled();
+  const steps = kitRegion(page).getByRole('listitem');
+  await expect(steps).toHaveText([/Falta.*Análise da vaga/, /Falta.*Pesquisa da empresa/]);
+  await expectNoAxeViolations(page);
+
+  // The real analysis button: the page notices the new analysis without a reload.
+  await page.getByRole('button', { name: /Analisar/ }).click();
+  await expect(steps).toHaveText([/Pronta.*Análise da vaga/, /Falta.*Pesquisa da empresa/]);
+  await expect(generate(page)).toBeDisabled();
+
+  await seedDossier(owner, jobId);
+  await openJob(page, owner, jobId);
+  await expect(steps).toHaveCount(0);
+  await expect(generate(page)).toBeEnabled();
+  await generate(page).click();
+  await expect(kitRegion(page).getByRole('article', { name: 'Versão gerada agora' })).toBeVisible();
+});
+
 test('without a base résumé the page links to the editor and never calls Gemini', async ({
   page,
   owner,
@@ -65,6 +101,7 @@ test('without a base résumé the page links to the editor and never calls Gemin
     company: 'Acme',
     description,
   });
+  await prepare(owner, jobId);
   const before = await geminiCalls();
   await signIn(page, owner);
   await openJob(page, owner, jobId);
@@ -88,6 +125,7 @@ test('generates a kit only from résumé facts, keeps it after reload and export
     company: 'Acme',
     description,
   });
+  await prepare(owner, jobId);
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await expect(kitRegion(page).getByText(/enviamos ao Gemini o currículo-base/)).toBeVisible();
@@ -104,9 +142,10 @@ test('generates a kit only from résumé facts, keeps it after reload and export
 
   const tailored = latest.locator('pre').first();
   await expect(tailored).toContainText('Maria Souza');
-  // The fake reverses blocks: Coração Labs now comes first, each result stays with its company.
+  // The fake asks for everything reversed: items follow it, dated jobs keep their order.
   const text = (await tailored.textContent()) ?? '';
-  expect(text.indexOf('Coração Labs')).toBeLessThan(text.indexOf('Ação Digital'));
+  expect(text.indexOf('Ação Digital')).toBeLessThan(text.indexOf('Coração Labs'));
+  expect(text.indexOf('Liderou 4 pessoas')).toBeLessThan(text.indexOf('Reduziu o tempo'));
   for (const line of text
     .split('\n')
     .map((l) => l.replace(/^#\s+|^-\s+/, '').trim())
@@ -128,6 +167,7 @@ test('generates a kit only from résumé facts, keeps it after reload and export
   const bytes = new Uint8Array(await readFile(await (await downloadEvent).path()));
   const { text: pdfText } = await extractText(await getDocumentProxy(bytes), { mergePages: true });
   expect(pdfText).toContain('Aumentou a cobertura de testes para 85%.');
+  expect(pdfText.trim().startsWith('Maria Souza')).toBe(true);
 
   // Review: the edit is what the PDF uses, survives a reload and can be undone.
   await latest.getByRole('button', { name: 'Revisar e editar currículo adaptado' }).click();
@@ -168,6 +208,7 @@ test('on a phone, a résumé without bullets gets its kit even when the AI mixes
     company: 'Acme',
     description,
   });
+  await prepare(owner, jobId);
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await generate(page).click();
@@ -195,6 +236,7 @@ test('a failed or unfaithful generation keeps the previous kit and the résumé 
     company: 'Acme',
     description,
   });
+  await prepare(owner, jobId);
   await signIn(page, owner);
   await openJob(page, owner, jobId);
   await generate(page).click();
@@ -235,6 +277,7 @@ test('another account cannot see the job, its kit or generate one', async ({
     company: 'Acme',
     description,
   });
+  await prepare(owner, jobId);
   const ownerPage = await (await browser.newContext()).newPage();
   await signIn(ownerPage, owner);
   await openJob(ownerPage, owner, jobId);

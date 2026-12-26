@@ -1,0 +1,11 @@
+import { it, expect } from 'vitest';
+import { evaluateJob } from './evaluate';
+it('tmp', () => {
+  const profile: any = { id:'p', name:'x', desiredRoles:['Desenvolvedor Front-end','React Developer','Engenheiro de IA','AI Engineer'], acceptedSeniorities:['senior'], requiredSkills:['React'], preferredSkills:['TypeScript'], excludedSkills:['Inglês','Full Stack','Backend'], acceptedWorkModels:['remote','hybrid'], locations:['Brasil','São Paulo'], seniorityBlocking:true, remoteScope:'brazil', requiredCoveragePercent:50 };
+  const d = 'Vaga remota no Brasil. Trabalhar com React e TypeScript para o nosso produto, com uma equipe de tecnologia que cuida da interface.';
+  const titles = ['Desenvolvedor(a) Front-end Sênior','Pessoa Desenvolvedora Frontend Sênior','Engenheiro de IA Sênior','Pessoa Engenheira de Inteligência Artificial Sênior','Especialista Front-end','Desenvolvedor Front-end III','Desenvolvedor Front-end Pleno/Sênior','Desenvolvedor React Native Sênior','Engenheiro de Software Sênior (Front-end)','Analista Desenvolvedor Front-end Sênior','Desenvolvedor Fullstack React Sênior','Tech Lead Front-end','Analista de Sistemas Front-end Sênior','Desenvolvedor Front End SR.','AI Software Engineer Senior','Engenheiro de Machine Learning Sênior','Especialista em IA Generativa','Desenvolvedor de Soluções de IA Sênior','Desenvolvedor Angular Sênior','Staff Frontend Engineer','Front-end Developer | Sênior','Pessoa Desenvolvedora React Sr', 'Desenvolvedor Frontend Júnior'];
+  const out = titles.map((title) => { const r = evaluateJob(profile, { id:'1', title, descriptionText:d, location:'Remoto - Brasil', departments:[], offices:[] } as any); return `${r.eligible?'OK ':'NO '}${r.score} ${title} :: ${r.reasons.filter(x=>x.outcome==='fail').map(x=>x.code)}`; });
+  const eng = evaluateJob(profile, { id:'2', title:'Desenvolvedor Front-end Sênior', descriptionText:'Vaga remota. React. Inglês técnico para leitura. Inglês avançado é um diferencial.', location:null, departments:[], offices:[] } as any);
+  const eng2 = evaluateJob(profile, { id:'2', title:'Desenvolvedor Front-end Sênior', descriptionText:'Vaga remota. React. Inglês: avançado.', location:null, departments:[], offices:[] } as any);
+  expect(out.join('\n') + `\nread-only:${eng.eligible} avancado:${eng2.eligible}`).toBe('');
+});

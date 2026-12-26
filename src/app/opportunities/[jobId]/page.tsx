@@ -16,7 +16,7 @@ import {
   isCurrentOpportunityResearchDossier,
   opportunityResearchFingerprint,
 } from '@/features/opportunity-intelligence/server/research/cache';
-import { AiAnalysisCard } from '@/features/ai-job-analysis/components/ai-analysis-card';
+import { OpportunityAnalysis } from '@/features/ai-job-analysis/components/opportunity-analysis';
 import { getAiAnalysisStaleness } from '@/features/ai-job-analysis/fingerprint';
 import { getLatestAiAnalysis } from '@/features/ai-job-analysis/server/job-ai-analyses';
 import { isPostOnlyJob, postReferenceUrl } from '@/features/manual-jobs/linkedin';
@@ -28,6 +28,7 @@ import {
   ApplicationKitPanel,
   type KitListItem,
 } from '@/features/application-kit/components/application-kit-panel';
+import { kitSteps } from '@/features/application-kit/insights';
 import { resumeFingerprint } from '@/features/application-kit/resume-structure';
 import { listApplicationKits } from '@/features/application-kit/server/kits';
 import { getResume, type CandidateResume } from '@/features/resume/server/resumes';
@@ -216,7 +217,7 @@ export default async function OpportunityPage({
             Análise da vaga
           </h2>
           {analysis || canAnalyze || !savedAnalysis.ok ? (
-            <AiAnalysisCard
+            <OpportunityAnalysis
               profileId={profile.id}
               jobId={job.id}
               latestAnalysis={analysis}
@@ -272,6 +273,12 @@ export default async function OpportunityPage({
           jobUrl={job.originalUrl}
           jobClosed={job.isActive === false}
           resumeUpdatedAt={resume?.updatedAt ?? null}
+          steps={kitSteps({
+            analysis: saved,
+            dossier,
+            // A failed read is not a missing analysis; the server checks it again.
+            canAnalyze: evaluation.eligible && savedAnalysis.ok,
+          })}
           kits={kits}
           loadError={kitLoadError}
         />

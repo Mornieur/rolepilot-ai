@@ -163,7 +163,6 @@ describe('export and import round trip', () => {
     expect(result.text).not.toContain('?');
     for (const char of invisible) expect(result.text).not.toContain(char);
     expect(result.text.split('\n').filter(Boolean)).toEqual([
-      'Currículo',
       'Pessoa Fictícia',
       'pessoa@exemplo.test',
       '# Experiência',

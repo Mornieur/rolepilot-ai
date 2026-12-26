@@ -7,6 +7,8 @@ import {
 import type { ApplicationKit, KitSelection } from '@/features/application-kit/schema';
 
 export const KIT_LETTER_MAX_MATCHES = 3;
+/** "2024", "05/22" or "jan/22". */
+const DATED = /\b(?:19|20)\d{2}\b|(?<![\p{L}\d/])(?:0[1-9]|1[0-2]|\p{L}{3})\/\d{2}(?![\d/])/u;
 
 /** The model referenced something that does not exist or broke a structural rule. */
 export class KitSelectionError extends Error {
@@ -128,8 +130,12 @@ export function buildApplicationKit(input: {
     structure.header,
     orderedSections.map((section) => {
       const choice = blockChoices.get(section.id);
-      // In text copied from a PDF a block may be the end of the previous one, so none moves.
-      const order = structure.wrapped ? [] : (choice?.blockOrder ?? []);
+      // Jobs and courses stay in the order the person dated them, as recruiters expect; and in text
+      // copied from a PDF a block may be the end of the previous one.
+      const fixed =
+        structure.wrapped ||
+        section.blocks.some((block) => block.lines.some((line) => DATED.test(line.text)));
+      const order = fixed ? [] : (choice?.blockOrder ?? []);
       const blocks = [
         ...order.map((id) => section.blocks.find((b) => b.id === id)!),
         ...section.blocks.filter((b) => !order.includes(b.id)),

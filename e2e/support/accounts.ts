@@ -101,6 +101,33 @@ export async function renameJob(jobId: string, title: string) {
   if (error) throw error;
 }
 
+/** Stores a saved AI analysis of the job, as the analysis action would. */
+export async function seedAnalysis(account: Account, jobId: string) {
+  const { error } = await admin()
+    .from('job_ai_analyses')
+    .insert({
+      profile_id: account.profileId,
+      job_id: jobId,
+      provider: 'gemini',
+      model: 'e2e-fake-model',
+      schema_version: '1',
+      recommendation: 'apply',
+      confidence: 'medium',
+      input_fingerprint: 'e2e-other-context',
+      result: {
+        recommendation: 'apply',
+        confidence: 'medium',
+        summary: 'Análise fictícia.',
+        strengths: [{ title: 'React', evidence: 'O anúncio cita React.' }],
+        gaps: [],
+        risks: [],
+        interviewFocus: [],
+        deterministicAssessment: { score: 70, eligible: true },
+      },
+    });
+  if (error) throw error;
+}
+
 /** Stores a finished company research with long content, as the research action would. */
 export async function seedDossier(account: Account, jobId: string) {
   const sourceId = randomUUID();

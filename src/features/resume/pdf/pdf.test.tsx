@@ -5,7 +5,7 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { describe, expect, it } from 'vitest';
 
-import { parseResumeBlocks, toWinAnsi, unsupportedCharacters } from './blocks';
+import { layoutResume, parseResumeBlocks, toWinAnsi, unsupportedCharacters } from './blocks';
 import {
   extractResumeText,
   incompleteReasons,
@@ -104,6 +104,86 @@ describe('résumé PDF export', () => {
     expect(unsupportedCharacters('Ação 😀 → 😀 日')).toEqual(['😀', '日']);
     expect(toWinAnsi('𝗥𝗲𝗮𝗰𝘁 ő ﬁm')).toBe('React o fim');
     expect(toWinAnsi('# Título\n- item\tfim')).toBe('# Título\n- item\tfim');
+  });
+
+  it('opens with the name, not the job, and sets jobs, dates and skill labels apart', async () => {
+    const content = [
+      'Pessoa Fictícia',
+      'pessoa@exemplo.test',
+      '',
+      '# Experiência',
+      'Desenvolvedora, Alfa',
+      'Atuo em produtos financeiros.',
+      '07/2024 – atual',
+      '- Criou telas.',
+      '',
+      '# Competências',
+      'Frontend: React, TypeScript',
+      'Curso da IA: como usar no dia a dia',
+    ].join('\n');
+    expect(layoutResume(content)).toEqual({
+      name: 'Pessoa Fictícia',
+      contact: ['pessoa@exemplo.test'],
+      nodes: [
+        { kind: 'heading', text: 'Experiência' },
+        {
+          kind: 'entry',
+          title: 'Desenvolvedora, Alfa',
+          dates: '07/2024 – atual',
+          lines: ['Atuo em produtos financeiros.'],
+        },
+        { kind: 'bullet', text: 'Criou telas.' },
+        { kind: 'heading', text: 'Competências' },
+        { kind: 'labelled', label: 'Frontend', text: 'React, TypeScript' },
+        { kind: 'paragraph', text: 'Curso da IA: como usar no dia a dia' },
+      ],
+    });
+    const buffer = await renderToBuffer(
+      <ResumeDocument title="Currículo — Vaga X" content={content} />,
+    );
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    expect(text.trim().startsWith('Pessoa Fictícia')).toBe(true);
+    expect(text).not.toContain('Vaga X');
+    for (const line of content.split('\n').map((l) => l.replace(/^[#-] /, '')))
+      expect(text).toContain(line);
+  });
+
+  it('keeps every line, and does not turn a paragraph before items into a job title', () => {
+    const summary = 'Atuo com produtos digitais há mais de quatro anos, da ideia à produção.';
+    const { name, contact, nodes } = layoutResume(
+      [
+        'Pessoa Fictícia',
+        '',
+        'pessoa@exemplo.test',
+        '',
+        '# Resumo',
+        summary,
+        '- Destaque.',
+        '',
+        '# Competências',
+        'Frontend: React, Vue',
+        '- Git',
+        '',
+        '# Experiência',
+        'Dev, Alfa',
+        '01/2020 – 12/2021',
+        '03/2023 – atual',
+        '- Criou telas.',
+      ].join('\n'),
+    );
+    expect({ name, contact }).toEqual({
+      name: 'Pessoa Fictícia',
+      contact: ['pessoa@exemplo.test'],
+    });
+    expect(nodes).toContainEqual({ kind: 'paragraph', text: summary });
+    expect(nodes).toContainEqual({ kind: 'labelled', label: 'Frontend', text: 'React, Vue' });
+    expect(nodes).toContainEqual({
+      kind: 'entry',
+      title: 'Dev, Alfa',
+      dates: '01/2020 – 12/2021',
+      lines: ['03/2023 – atual'],
+    });
   });
 
   it('renders long Portuguese content over several pages and reads back the same text', async () => {
