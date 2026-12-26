@@ -85,6 +85,9 @@ contornos com 3:1. Nenhum valor da paleta aprovada mudou.
   estilizado por token. O FeitozaUI não tem seletor de arquivo.
 - `src/features/resume/pdf/resume-pdf.tsx`: as cores do PDF continuam em hex. O PDF não segue o tema
   da tela.
+- `src/features/opportunity-intelligence/components/opportunity-dossier.tsx`: o `Badge` das categorias da
+  empresa quebra linha (`whitespace-normal!`). O FeitozaUI corta o texto em uma linha, e a pesquisa
+  devolve frases de até 80 caracteres, que alargavam a página no celular.
 
 ### Diferenças em relação à prancha
 

@@ -104,13 +104,21 @@ export function repairKitSelection(
   return { selection: { ...output, requirements, sections, answers }, droppedQuotes };
 }
 
-/** Drops keywords outside the subset Gemini accepted for v1 contracts; Zod still enforces them. */
+/** Gemini refuses a schema with long array limits (HTTP 400), above all nested ones. */
+const GEMINI_MAX_ITEMS = 10;
+
+/** Drops what Gemini does not accept in a response schema; Zod still enforces all of it. */
 function stripUnsupported(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(stripUnsupported);
   if (!node || typeof node !== 'object') return node;
   return Object.fromEntries(
     Object.entries(node)
-      .filter(([key]) => key !== '$schema' && key !== 'pattern')
+      .filter(
+        ([key, value]) =>
+          key !== '$schema' &&
+          key !== 'pattern' &&
+          !(key === 'maxItems' && (value as number) > GEMINI_MAX_ITEMS),
+      )
       .map(([key, value]) => [key, stripUnsupported(value)]),
   );
 }

@@ -160,6 +160,51 @@ describe('generateApplicationKit', () => {
     await expect(run()).rejects.toEqual(new ApplicationKitError('unavailable'));
   });
 
+  it('sends no long array limit, which the API refuses with 400', async () => {
+    generateContent.mockResolvedValue(reply({ requirements: [], sections: [], answers: [] }));
+    await run();
+    const sent = JSON.stringify(generateContent.mock.calls[0][0].config.responseJsonSchema);
+    const limits = [...sent.matchAll(/"maxItems":(\d+)/g)].map((match) => Number(match[1]));
+    expect(limits.length).toBeGreaterThan(0);
+    expect(Math.max(...limits)).toBeLessThanOrEqual(10);
+  });
+
+  it('asks again without the schema when the API refuses it, and still validates the answer', async () => {
+    const refused = Object.assign(new Error('INVALID_ARGUMENT'), { status: 400 });
+    generateContent
+      .mockRejectedValueOnce(refused)
+      .mockResolvedValueOnce(reply({ requirements: [], sections: [], answers: [] }));
+    await expect(run()).resolves.toMatchObject({ kit: { droppedQuotes: 0 } });
+    const retry = generateContent.mock.calls[1][0].config;
+    expect(retry.responseJsonSchema).toBeUndefined();
+    expect(retry.systemInstruction).toContain('"requirements"');
+
+    generateContent
+      .mockRejectedValueOnce(refused)
+      .mockResolvedValueOnce(reply({ requirements: [], sections: [], answers: [], note: 'AWS' }));
+    await expect(run()).rejects.toEqual(new ApplicationKitError('invalid'));
+  });
+
+  it('tries once more when the API is overloaded, and logs only the status', async () => {
+    const overloaded = Object.assign(new Error('Maria Souza overloaded'), { status: 503 });
+    generateContent
+      .mockRejectedValueOnce(overloaded)
+      .mockResolvedValueOnce(reply({ requirements: [], sections: [], answers: [] }));
+    await expect(run()).resolves.toBeDefined();
+    generateContent.mockReset().mockRejectedValue(overloaded);
+    await expect(run()).rejects.toEqual(new ApplicationKitError('unavailable'));
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    const logged = vi.mocked(console.warn).mock.calls.flat().join(' ');
+    expect(logged).toContain('provider_error:503');
+    expect(logged).not.toContain('Maria');
+  });
+
+  it('recognizes a timeout wrapped by the SDK', async () => {
+    const cause = new DOMException('t', 'TimeoutError');
+    generateContent.mockRejectedValueOnce(new Error('exception sending request', { cause }));
+    await expect(run()).rejects.toEqual(new ApplicationKitError('timeout'));
+  });
+
   it('refuses a résumé with only a header without calling the model', async () => {
     await expect(
       generateApplicationKit({

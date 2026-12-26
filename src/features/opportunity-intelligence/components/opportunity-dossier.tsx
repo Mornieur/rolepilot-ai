@@ -94,7 +94,7 @@ function CompanyFacts({ company }: { company: OpportunityDossier['company'] }) {
     ['Atuação', company.markets.length ? company.markets.join(', ') : 'Unknown.'],
   ];
   return (
-    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+    <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
       {facts.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</dt>
@@ -177,7 +177,7 @@ export function OpportunityDossierView({
             Compara a pesquisa da vaga com os critérios do seu perfil. As evidências do seu
             currículo ficam em “Currículo e kit para esta vaga”.
           </p>
-          <div className="grid gap-1 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1 md:grid-cols-2">
             <ListSection title="Pontos fortes" items={value.candidateFit.alreadyStrong} />
             <div>
               <ListSection title="Lacunas e riscos" items={value.candidateFit.realGaps} />
@@ -191,7 +191,7 @@ export function OpportunityDossierView({
       <h3 id="interview-preparation" className="mt-8 scroll-mt-20 text-xl font-semibold">
         Preparação para entrevista
       </h3>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h3 className="font-semibold">Processo seletivo</h3>
           <ListSection
@@ -228,7 +228,7 @@ export function OpportunityDossierView({
         value.applicationPositioning.evidenceToQuantify.length) && (
         <Card className="mt-4 p-5">
           <h3 className="font-semibold">Como se posicionar</h3>
-          <div className="grid gap-1 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-1 md:grid-cols-3">
             <ListSection title="Dê ênfase a" items={value.applicationPositioning.emphasize} />
             <ListSection
               title="Histórias para preparar"
@@ -254,14 +254,18 @@ export function OpportunityDossierView({
       )}
 
       <h3 className="mt-8 text-xl font-semibold">Empresa e contexto</h3>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h3 className="font-semibold">Empresa</h3>
           <CompanyFacts company={value.company} />
           {value.company.categories.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {value.company.categories.map((category) => (
-                <Badge key={category.label} variant="neutral">
+                <Badge
+                  key={category.label}
+                  variant="neutral"
+                  className="text-left whitespace-normal!"
+                >
                   {category.label} · {evidenceLabels[category.confidence]}
                 </Badge>
               ))}

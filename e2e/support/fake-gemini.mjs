@@ -7,6 +7,12 @@
 // schema-valid analysis that echoes the deterministic score, as the contract requires.
 import { createServer } from 'node:http';
 
+/** The real API answers 400 to a response schema with long array limits. */
+function hasLongArrayLimit(node) {
+  if (!node || typeof node !== 'object') return false;
+  return node.maxItems > 20 || Object.values(node).some(hasLongArrayLimit);
+}
+
 const port = Number(process.env.FAKE_GEMINI_PORT ?? 3199);
 let calls = 0;
 
@@ -59,6 +65,12 @@ createServer((req, res) => {
     const payload = JSON.parse(body);
     const request = JSON.parse(payload.contents[0].parts[0].text);
     res.setHeader('content-type', 'application/json');
+    if (hasLongArrayLimit(payload.generationConfig?.responseJsonSchema)) {
+      res.statusCode = 400;
+      return res.end(
+        JSON.stringify({ error: { code: 400, message: 'schema', status: 'INVALID_ARGUMENT' } }),
+      );
+    }
     if (request.job.title.includes('[falha]')) {
       res.statusCode = 503;
       return res.end(

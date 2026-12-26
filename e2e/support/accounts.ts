@@ -123,7 +123,11 @@ export async function seedDossier(account: Account, jobId: string) {
       opportunitySummary: `Resumo da oportunidade. ${long}`,
       company: {
         overview: long,
-        categories: [{ label: 'SaaS', confidence: 'known', evidence: [] }],
+        // The research returns whole sentences as labels, not only short tags.
+        categories: [
+          { label: 'SaaS', confidence: 'known', evidence: [] },
+          { label: long.slice(0, 80).trim(), confidence: 'likely', evidence: [] },
+        ],
         businessModel: 'SaaS',
         stage: 'Unknown.',
         publicPrivateStatus: 'Capital fechado',

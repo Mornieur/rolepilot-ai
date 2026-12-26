@@ -35,6 +35,11 @@ Never write new text, facts, skills, job titles, companies, certifications, date
 - sections: order the resume sections and their blocks from most to least relevant for this job. Inside each block, list the item ids to keep, most relevant first; an empty list keeps every item. Never place an item in a block other than its own.
 - answers: for each question, up to 3 unit ids that directly answer it. Use an empty list when the resume does not answer it.`;
 
+/** Used instead of the response schema when the API refuses it; Zod validates the same contract. */
+const KIT_JSON_SHAPE = `Return one JSON object with exactly these keys and no others:
+{"requirements":[{"quote":"text","evidence":["U1"]}],"sections":[{"section":"S1","blocks":[{"block":"B1","items":["U2"]}]}],"answers":[{"question":"Q1","evidence":["U1"]}]}`;
+const RETRY_DELAY_MS = 800;
+
 export type ApplicationKitErrorCode =
   | 'configuration'
   | 'empty_resume'
@@ -101,6 +106,11 @@ function logRejection(classification: string, model: string) {
   console.warn(`Application kit rejected: classification=${classification} model=${model}`);
 }
 
+function errorStatus(error: unknown) {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : null;
+}
+
 export type GeneratedApplicationKit = {
   kit: ApplicationKit;
   model: string;
@@ -127,30 +137,46 @@ export async function generateApplicationKit(input: {
   let usage:
     | { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number }
     | undefined;
-  try {
-    const response = await new GoogleGenAI(
-      geminiClientOptions(process.env.GEMINI_API_KEY),
-    ).models.generateContent({
+  const client = new GoogleGenAI(geminiClientOptions(process.env.GEMINI_API_KEY));
+  const contents = JSON.stringify(
+    shapeKitRequest(structure, input.job, input.questions, input.displayName),
+  );
+  const ask = (withSchema: boolean) =>
+    client.models.generateContent({
       model,
-      contents: JSON.stringify(
-        shapeKitRequest(structure, input.job, input.questions, input.displayName),
-      ),
+      contents,
       config: {
-        systemInstruction: APPLICATION_KIT_INSTRUCTIONS,
+        systemInstruction: withSchema
+          ? APPLICATION_KIT_INSTRUCTIONS
+          : `${APPLICATION_KIT_INSTRUCTIONS}\n${KIT_JSON_SHAPE}`,
         responseMimeType: 'application/json',
-        responseJsonSchema: kitSelectionJsonSchema,
+        ...(withSchema ? { responseJsonSchema: kitSelectionJsonSchema } : {}),
         temperature: 0,
         maxOutputTokens: KIT_MAX_OUTPUT_TOKENS,
         abortSignal: AbortSignal.timeout(KIT_TIMEOUT_MS),
       },
     });
+  try {
+    // One more try, only when it can help: a refused schema or an overloaded API.
+    const response = await ask(true).catch(async (error: unknown) => {
+      const status = errorStatus(error);
+      if (status !== 400 && status !== 500 && status !== 503) throw error;
+      logRejection(`provider_error:${status}`, model);
+      if (status !== 400) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+      return ask(status !== 400);
+    });
     text = response.text;
     cut = /max.?tokens/i.test(String(response.candidates?.[0]?.finishReason ?? ''));
     usage = response.usageMetadata;
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError')
-      throw new ApplicationKitError('timeout');
-    const status = (error as { status?: unknown } | null)?.status;
+    const status = errorStatus(error);
+    // The SDK wraps the abort, so the timeout may be the cause of the error it throws.
+    const cause = (error as { cause?: unknown } | null)?.cause;
+    const timedOut = [error, cause].some(
+      (reason) => reason instanceof DOMException && reason.name === 'TimeoutError',
+    );
+    logRejection(`provider_error:${timedOut ? 'timeout' : (status ?? 'network')}`, model);
+    if (timedOut) throw new ApplicationKitError('timeout');
     if (status === 429) throw new ApplicationKitError('rate_limit');
     if (/blocked|safety/i.test(String((error as { message?: unknown } | null)?.message)))
       throw new ApplicationKitError('refused');
